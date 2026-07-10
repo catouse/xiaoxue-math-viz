@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>万以内的加法和减法（一） · 几百几十的口算与估算</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.7rem,5vw,2.7rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(820px,100%)}
+
+  /* ── 大模式切换：口算 / 估算 ── */
+  .modes{display:flex;gap:10px;justify-content:center;margin-bottom:clamp(18px,3vw,26px)}
+  .mode{background:#efe7d6;border:1px solid transparent;padding:9px 22px;border-radius:999px;
+    font-weight:800;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:1.02rem}
+  .mode:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .mode.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink);box-shadow:0 4px 12px rgba(43,58,85,.2)}
+
+  /* ── 加/减小切换 ── */
+  .ops{display:flex;gap:8px;justify-content:center;margin-bottom:clamp(14px,2.5vw,20px)}
+  .op-btn{background:#fdfaf3;border:1px solid var(--paper-line);width:44px;height:44px;border-radius:14px;
+    font-weight:800;font-size:1.5rem;color:var(--ink-soft);cursor:pointer;transition:all .2s;line-height:1}
+  .op-btn:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .op-btn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+  /* ── 算式读数 ── */
+  .algo{text-align:center;font-size:clamp(1.7rem,6.5vw,2.7rem);font-weight:800;margin:2px 0 4px;letter-spacing:.02em;line-height:1.2}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .14em}
+  .algo .res{color:var(--green)}
+  .algo .res.hidden{color:var(--ink-faint);opacity:.5}
+  .algo .approx{color:var(--gold)}
+
+  /* ══════════ 口算画面 ══════════ */
+  /* 每个数：百位一格(蓝圆片=100) + 十位一格(橙棒=10)，纵向做成"数位" */
+  .yard{display:flex;justify-content:center;align-items:flex-start;gap:clamp(10px,3vw,30px);
+    margin:clamp(16px,3vw,26px) 0 clamp(10px,2vw,16px);flex-wrap:wrap}
+  .operand{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+  .operand .cap{font-weight:700;font-size:.9rem;color:var(--ink-soft);white-space:nowrap}
+  .operand.opA .cap .v{color:var(--blue);font-weight:800}
+  .operand.opB .cap .v{color:var(--accent);font-weight:800}
+  .between{align-self:center;font-size:clamp(1.6rem,5vw,2.1rem);font-weight:800;color:var(--ink-faint);padding-top:clamp(34px,6vw,50px)}
+
+  .cols{display:flex;gap:clamp(8px,2vw,14px);align-items:flex-start}
+  .place-box{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .place-cap{font-weight:700;font-size:.78rem;color:#fff;padding:3px 12px;border-radius:999px}
+  .place-cap.huns{background:var(--blue)} .place-cap.tens{background:var(--accent)}
+  .bin{min-height:128px;width:clamp(72px,18vw,96px);padding:10px 8px;border-radius:16px;
+    display:flex;align-items:flex-end;justify-content:center;gap:clamp(5px,1.2vw,8px);flex-wrap:wrap;
+    border:2px dashed transparent;transition:background .3s,border-color .3s}
+  .bin.huns{background:var(--blue-wash);align-content:flex-end}
+  .bin.tens{background:#efe7d6}
+  .bin.active{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,150,62,.18)}
+  .bin.empty{opacity:.5}
+  .bin .hint{color:var(--ink-faint);font-weight:700;font-size:.8rem;align-self:center;text-align:center;line-height:1.4;width:100%}
+
+  /* 百片：一枚圆片=100 */
+  .disc{width:clamp(26px,6vw,34px);height:clamp(26px,6vw,34px);border-radius:50%;
+    background:var(--blue);box-shadow:inset -3px -3px 0 rgba(0,0,0,.12), 0 3px 7px rgba(63,120,181,.28);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.72rem;
+    animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
+  .disc.res{background:var(--green);box-shadow:inset -3px -3px 0 rgba(0,0,0,.12),0 3px 7px rgba(92,154,106,.3)}
+  .disc.take{background:var(--accent)}
+  /* 十棒：一根=10 */
+  .stick{width:clamp(6px,1.4vw,9px);height:clamp(64px,13vw,84px);border-radius:5px;
+    background:var(--accent);box-shadow:inset -2px 0 0 rgba(0,0,0,.12);
+    animation:grow .28s cubic-bezier(.34,1.56,.64,1)}
+  .stick.res{background:var(--green)}
+  .stick.take{background:var(--accent);box-shadow:0 0 0 2px var(--accent-wash)}
+  .gone{opacity:.16;transform:scale(.7)}
+  /* 满十根十棒 → 凑成 1 个百片：用一枚金圈提示 */
+  .stick.bundleHi{background:var(--gold);box-shadow:0 0 0 2px rgba(200,150,62,.3)}
+
+  @keyframes grow{from{transform:scaleY(.05);opacity:0}to{transform:scaleY(1);opacity:1}}
+  @keyframes pop{from{transform:scale(.35);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* 按数位读数卡：百位 3+2=5、十位 5+8=13 */
+  .byplace{display:flex;justify-content:center;gap:clamp(14px,4vw,30px);margin:clamp(16px,3vw,24px) 0 6px;flex-wrap:wrap}
+  .pcard{border-radius:16px;overflow:hidden;border:2px solid var(--paper-line);background:#fdfaf3;
+    min-width:clamp(140px,40vw,200px);transition:border-color .3s,box-shadow .3s,opacity .3s}
+  .pcard.huns .phead{background:var(--blue)} .pcard.tens .phead{background:var(--accent)}
+  .phead{color:#fff;font-weight:700;font-size:.86rem;text-align:center;padding:6px 0}
+  .pbody{text-align:center;font-size:clamp(1.05rem,4vw,1.35rem);font-weight:800;padding:11px 6px 13px;line-height:1.35;color:var(--ink)}
+  .pbody .r{color:var(--green)} .pbody .q{color:var(--ink-faint);opacity:.55}
+  .pbody .carry{display:block;font-size:.78rem;font-weight:700;color:var(--gold);margin-top:3px}
+  .pcard.dim{opacity:.4} .pcard.active{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,150,62,.18)}
+
+  /* ══════════ 估算画面 ══════════ */
+  .estwrap{margin:clamp(14px,3vw,22px) 0 6px}
+  .numline{position:relative;height:74px;margin:6px clamp(10px,4vw,34px) 30px;
+    border-radius:12px}
+  .numline .axis{position:absolute;left:0;right:0;top:38px;height:3px;background:var(--paper-line);border-radius:3px}
+  .numline .tick{position:absolute;top:30px;width:2px;height:19px;background:var(--ink-faint);transform:translateX(-50%)}
+  .numline .tlab{position:absolute;top:52px;font-size:.72rem;color:var(--ink-faint);font-weight:700;transform:translateX(-50%);white-space:nowrap}
+  .numline .tick.hund{height:26px;top:26px;background:var(--ink-soft);width:3px}
+  .numline .tlab.hund{color:var(--ink-soft);font-size:.78rem;top:56px}
+  /* 精确点(实心) 与 估算点(空心，落在整百) */
+  .numline .dot{position:absolute;top:38px;width:20px;height:20px;border-radius:50%;
+    transform:translate(-50%,-50%);transition:left .55s cubic-bezier(.22,1,.36,1);z-index:3;
+    display:flex;align-items:center;justify-content:center}
+  .numline .dot.exact{background:var(--blue);box-shadow:0 0 0 3px #fff,0 3px 8px rgba(63,120,181,.35)}
+  .numline .dot.exact.bb{background:var(--accent);box-shadow:0 0 0 3px #fff,0 3px 8px rgba(217,97,59,.35)}
+  .numline .dot.est{background:#fff;border:3px solid var(--gold);width:22px;height:22px;z-index:2}
+  .numline .vlab{position:absolute;top:8px;font-size:.82rem;font-weight:800;transform:translateX(-50%);
+    transition:left .55s cubic-bezier(.22,1,.36,1);white-space:nowrap}
+  .numline .vlab.exact{color:var(--blue)} .numline .vlab.exact.bb{color:var(--accent)}
+  .numline .arrow{position:absolute;top:33px;height:12px;border-top:2px dashed var(--gold);opacity:0;transition:opacity .3s}
+
+  .estcard{display:flex;justify-content:center;gap:clamp(12px,3vw,26px);flex-wrap:wrap;margin-top:6px}
+  .ecard{background:#fdfaf3;border:2px solid var(--paper-line);border-radius:18px;padding:14px 20px;text-align:center;min-width:clamp(150px,42vw,210px);transition:all .3s}
+  .ecard.gold{border-color:var(--gold);background:#fbf3e2}
+  .ecard.green{border-color:var(--green);background:#eef5ef}
+  .ecard.dim{opacity:.35}
+  .ecard .et{font-size:.8rem;font-weight:700;color:var(--ink-soft);margin-bottom:6px}
+  .ecard .ev{font-size:clamp(1.5rem,5vw,2rem);font-weight:800;line-height:1.1}
+  .ecard.gold .ev{color:var(--gold)} .ecard.green .ev{color:var(--green)}
+  .ecard .es{font-size:.78rem;color:var(--ink-faint);font-weight:700;margin-top:5px}
+
+  /* 够不够（估算应用） */
+  .budget{margin-top:clamp(16px,3vw,22px);border-top:1px dashed var(--paper-line);padding-top:clamp(14px,2.5vw,20px);text-align:center}
+  .budget .brow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+  .budget .blab{font-weight:700;color:var(--ink-soft)}
+  .badge{display:inline-block;font-weight:800;font-size:1.05rem;padding:6px 18px;border-radius:999px;margin-top:4px}
+  .badge.ok{background:#e4efe6;color:var(--green);border:1px solid var(--green)}
+  .badge.no{background:var(--accent-wash);color:var(--accent);border:1px solid var(--accent-soft)}
+
+  /* ── 说明条 ── */
+  .story{text-align:center;min-height:3.4em;margin:clamp(14px,2.5vw,20px) 0 clamp(16px,3vw,22px);
+    color:var(--ink-soft);font-size:1.05rem;line-height:1.6;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* ── 步骤按钮 ── */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:clamp(20px,3vw,26px)}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover{background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* ── 选数 ── */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:5em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:2.6em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(280px,62vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .r-a::-moz-range-thumb{border-color:var(--blue)} .r-b::-moz-range-thumb{border-color:var(--accent)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.9rem;min-height:1.3em;margin-top:4px}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">三年级上册 · 万以内的加法和减法（一）</div>
+    <h1>几百几十，先<em>口算</em>，也会<em>估算</em></h1>
+    <p class="sub">像 350＋280、600－240 这样的数，能一口报出来——百位加百位、十位加十位。<br>算之前先把数看成最接近的整百，估一估，就能马上判断大概多少、够不够。</p>
+  </header>
+
+  <div class="stage">
+    <div class="modes">
+      <span class="mode on" data-mode="calc" id="m-calc">口算</span>
+      <span class="mode" data-mode="est" id="m-est">估算</span>
+    </div>
+
+    <div class="ops">
+      <button class="op-btn on" data-op="+" id="op-add">＋</button>
+      <button class="op-btn" data-op="-" id="op-sub">－</button>
+    </div>
+
+    <div class="algo" id="algo"></div>
+
+    <!-- ══ 口算区 ══ -->
+    <div id="pane-calc">
+      <div class="yard">
+        <div class="operand opA">
+          <div class="cap">第一个数 <span class="v" id="capA">350</span></div>
+          <div class="cols">
+            <div class="place-box"><div class="place-cap huns">百位</div><div class="bin huns" id="A-huns"></div></div>
+            <div class="place-box"><div class="place-cap tens">十位</div><div class="bin tens" id="A-tens"></div></div>
+          </div>
+        </div>
+        <div class="between" id="between">＋</div>
+        <div class="operand opB">
+          <div class="cap">第二个数 <span class="v" id="capB">280</span></div>
+          <div class="cols">
+            <div class="place-box"><div class="place-cap huns">百位</div><div class="bin huns" id="B-huns"></div></div>
+            <div class="place-box"><div class="place-cap tens">十位</div><div class="bin tens" id="B-tens"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="byplace">
+        <div class="pcard huns" id="pc-huns"><div class="phead">百位（几个百）</div><div class="pbody" id="pb-huns"></div></div>
+        <div class="pcard tens" id="pc-tens"><div class="phead">十位（几个十）</div><div class="pbody" id="pb-tens"></div></div>
+      </div>
+    </div>
+
+    <!-- ══ 估算区 ══ -->
+    <div id="pane-est" style="display:none">
+      <div class="estwrap">
+        <div class="numline" id="nl-a"></div>
+        <div class="numline" id="nl-b"></div>
+      </div>
+      <div class="estcard">
+        <div class="ecard gold" id="ec-est"><div class="et">估算（看成整百再算）</div><div class="ev" id="ev-est">≈ ?</div><div class="es" id="es-est"></div></div>
+        <div class="ecard green" id="ec-exact"><div class="et">精确值（真正算出来）</div><div class="ev" id="ev-exact">?</div><div class="es" id="es-exact"></div></div>
+      </div>
+      <div class="budget" id="budget">
+        <div class="brow">
+          <span class="blab">如果我带 <span id="bud-v" style="color:var(--gold);font-weight:800">700</span> 元，够买这两样吗？</span>
+        </div>
+        <input type="range" class="r-b" id="s-bud" min="200" max="1600" value="700" step="50" style="--fb:36%">
+        <div class="badge no" id="bud-badge">按估算：先看看</div>
+      </div>
+    </div>
+
+    <div class="story" id="story"></div>
+
+    <div class="steps">
+      <button id="btn-prev">‹ 上一步</button>
+      <button id="btn-next" class="primary">下一步 ›</button>
+      <button id="btn-reset">↺ 重来</button>
+    </div>
+
+    <div class="pick">
+      <div class="row">
+        <span class="lab">第一个数</span>
+        <input type="range" class="r-a" id="s-a" min="100" max="990" value="350" step="10">
+        <span class="val a" id="v-a">350</span>
+      </div>
+      <div class="row">
+        <span class="lab" id="lab-b">第二个数</span>
+        <input type="range" class="r-b" id="s-b" min="100" max="990" value="280" step="10">
+        <span class="val b" id="v-b">280</span>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ═══════ 与 verify_add1000a.mjs 逐字一致的数学逻辑（全整数）═══════
+  const hundreds = n => Math.floor(n / 100) % 10;   // 百位数字
+  const tensDig  = n => Math.floor(n / 10) % 10;    // 十位数字
+  const round100 = n => Math.round(n / 100) * 100;  // 四舍五入到最近整百
+  const calc = (a, b, op) => op === "+" ? a + b : a - b;
+  const estimate = (a, b, op) => op === "+"
+    ? round100(a) + round100(b)
+    : round100(a) - round100(b);
+
+  // ═══════ 状态 ═══════
+  // mode: "calc" 口算 | "est" 估算
+  // op:   "+" | "-"
+  // step: 口算 0起始/1百位/2十位/3合起来 ; 估算 0起始/1看成整百/2估算/3对比精确
+  const st = { mode:"calc", op:"+", a:350, b:280, step:0, budget:700 };
+
+  // 减法保证 a>=b（口算不出负）——归一化时处理
+  function normalize(){
+    // 夹到几百几十范围
+    st.a = Math.min(990, Math.max(100, Math.round(st.a/10)*10));
+    st.b = Math.min(990, Math.max(100, Math.round(st.b/10)*10));
+    if(st.op === "-" && st.b > st.a){ const t=st.a; st.a=st.b; st.b=t; } // 交换保证够减
+  }
+
+  const result   = () => calc(st.a, st.b, st.op);
+  const estResult= () => estimate(st.a, st.b, st.op);
+  const isAdd    = () => st.op === "+";
+
+  // 结果的"百的个数""十的个数"（口算过程用，可含进位/退位）
+  const rHuns = () => isAdd() ? hundreds(st.a)+hundreds(st.b) : hundreds(st.a)-hundreds(st.b);
+  const rTens = () => isAdd() ? tensDig(st.a)+tensDig(st.b)   : tensDig(st.a)-tensDig(st.b);
+
+  // ═══════ 口算：造百片 / 十棒 ═══════
+  function makeDisc(cls){ const d=document.createElement("div"); d.className="disc"+(cls?(" "+cls):""); d.textContent="100"; return d; }
+  function makeStick(cls){ const s=document.createElement("div"); s.className="stick"+(cls?(" "+cls):""); return s; }
+  function fillBin(binId, kind, count, cls){
+    const bin=$(binId); bin.innerHTML="";
+    if(count<=0){
+      bin.classList.add("empty");
+      bin.innerHTML='<span class="hint">'+(kind==="huns"?"0 个百":"0 个十")+'</span>';
+      return;
+    }
+    bin.classList.remove("empty");
+    for(let i=0;i<count;i++) bin.appendChild(kind==="huns"?makeDisc(cls):makeStick(cls));
+  }
+
+  function paintYard(){
+    const step=st.step, add=isAdd();
+    const ah=hundreds(st.a), at=tensDig(st.a), bh=hundreds(st.b), bt=tensDig(st.b);
+    ["A-huns","A-tens","B-huns","B-tens"].forEach(id=>$(id).classList.remove("active"));
+
+    if(step===0){
+      fillBin("A-huns","huns",ah,""); fillBin("A-tens","tens",at,"");
+      fillBin("B-huns","huns",bh,""); fillBin("B-tens","tens",bt,"");
+    } else if(step===1){
+      // 算百位：两个数百位点亮
+      $("A-huns").classList.add("active"); $("B-huns").classList.add("active");
+      fillBin("A-tens","tens",at,""); fillBin("B-tens","tens",bt,"");
+      if(add){ fillBin("A-huns","huns",ah,"res"); fillBin("B-huns","huns",bh,"res"); }
+      else {
+        // 减：A 百位后 bh 个标记拿走
+        const bin=$("A-huns"); bin.innerHTML=""; bin.classList.toggle("empty",ah===0);
+        if(ah===0) bin.innerHTML='<span class="hint">0 个百</span>';
+        for(let i=0;i<ah;i++) bin.appendChild(makeDisc(i>=ah-bh?"take":"res"));
+        fillBin("B-huns","huns",bh,"take");
+      }
+    } else if(step===2){
+      // 算十位：百位定型，十位点亮
+      $("A-tens").classList.add("active"); $("B-tens").classList.add("active");
+      if(add){ fillBin("A-huns","huns",ah,"res"); fillBin("B-huns","huns",bh,"res"); }
+      else {
+        const bin=$("A-huns"); bin.innerHTML=""; bin.classList.toggle("empty",ah===0);
+        if(ah===0) bin.innerHTML='<span class="hint">0 个百</span>';
+        for(let i=0;i<ah;i++) bin.appendChild(makeDisc(i>=ah-bh?"take gone":"res"));
+        fillBin("B-huns","huns",bh,"take gone");
+      }
+      if(add){
+        // 十位相加：若满十(进位)，前 (rTens-10) 之外的十棒里，凑满10根用金色提示
+        const rt=rTens();
+        const binA=$("A-tens"); binA.innerHTML=""; binA.classList.toggle("empty",at===0);
+        if(at===0) binA.innerHTML='<span class="hint">0 个十</span>';
+        for(let i=0;i<at;i++) binA.appendChild(makeStick("res"));
+        const binB=$("B-tens"); binB.innerHTML=""; binB.classList.toggle("empty",bt===0);
+        if(bt===0) binB.innerHTML='<span class="hint">0 个十</span>';
+        for(let i=0;i<bt;i++) binB.appendChild(makeStick("res"));
+        // 满十提示：把两边合起来看，前10根染金（凑成1个百）
+        if(rt>=10){
+          const all=[...binA.querySelectorAll(".stick"), ...binB.querySelectorAll(".stick")];
+          for(let i=0;i<10 && i<all.length;i++) all[i].classList.add("bundleHi");
+        }
+      } else {
+        const binA=$("A-tens"); binA.innerHTML=""; binA.classList.toggle("empty",at===0);
+        if(at===0) binA.innerHTML='<span class="hint">0 个十</span>';
+        // 十位不够减时，从百位退一当十——本页几百几十减法，若 at<bt 则退位
+        if(at>=bt){
+          for(let i=0;i<at;i++) binA.appendChild(makeStick(i>=at-bt?"take":"res"));
+        } else {
+          for(let i=0;i<at;i++) binA.appendChild(makeStick("take"));
+        }
+        fillBin("B-tens","tens",bt,"take");
+      }
+    } else {
+      // 合起来：全绿；被拿走的淡出
+      if(add){
+        fillBin("A-huns","huns",ah,"res"); fillBin("B-huns","huns",bh,"res");
+        fillBin("A-tens","tens",at,"res"); fillBin("B-tens","tens",bt,"res");
+      } else {
+        const bh2=$("A-huns"); bh2.innerHTML=""; bh2.classList.toggle("empty",ah===0);
+        if(ah===0) bh2.innerHTML='<span class="hint">0 个百</span>';
+        for(let i=0;i<ah;i++) bh2.appendChild(makeDisc(i>=ah-bh?"take gone":"res"));
+        fillBin("B-huns","huns",bh,"take gone");
+        const bt2=$("A-tens"); bt2.innerHTML=""; bt2.classList.toggle("empty",at===0);
+        if(at===0) bt2.innerHTML='<span class="hint">0 个十</span>';
+        for(let i=0;i<at;i++) bt2.appendChild(makeStick(i>=at-bt?"take gone":"res"));
+        fillBin("B-tens","tens",bt,"take gone");
+      }
+    }
+  }
+
+  function paintByPlace(){
+    const op = isAdd()?"＋":"－";
+    const ah=hundreds(st.a),at=tensDig(st.a),bh=hundreds(st.b),bt=tensDig(st.b);
+    const step=st.step;
+    const pcH=$("pc-huns"), pcT=$("pc-tens");
+    pcH.className="pcard huns"; pcT.className="pcard tens";
+    const rh=rHuns(), rt=rTens();
+
+    if(step===0){
+      $("pb-huns").innerHTML=`<span class="q">? ${op} ?</span>`;
+      $("pb-tens").innerHTML=`<span class="q">? ${op} ?</span>`;
+      pcH.classList.add("dim"); pcT.classList.add("dim");
+    } else if(step===1){
+      $("pb-huns").innerHTML=`${ah} ${op} ${bh} = <span class="r">${rh}</span>（个百）`;
+      $("pb-tens").innerHTML=`<span class="q">${at} ${op} ${bt}</span>`;
+      pcH.classList.add("active"); pcT.classList.add("dim");
+    } else {
+      $("pb-huns").innerHTML=`${ah} ${op} ${bh} = <span class="r">${rh}</span>（个百）`;
+      let tenHtml=`${at} ${op} ${bt} = <span class="r">${rt}</span>（个十）`;
+      if(isAdd() && rt>=10) tenHtml+=`<span class="carry">满十啦！${rt} 个十 = 1 个百 + ${rt-10} 个十，向百位进 1</span>`;
+      if(!isAdd() && at<bt)  tenHtml+=`<span class="carry">十位不够减，从百位退 1 当作 10 个十</span>`;
+      $("pb-tens").innerHTML=tenHtml;
+      if(step===2) pcT.classList.add("active");
+    }
+  }
+
+  // ═══════ 估算：数轴 ═══════
+  // 把 [floor百, ceil百] 一段放大展示，标出精确点与它四舍五入到的整百点
+  function paintNumline(nlId, val, isB){
+    const nl=$(nlId); nl.innerHTML="";
+    const lo=Math.floor(val/100)*100, hi=lo+100, est=round100(val);
+    // 轴
+    const axis=document.createElement("div"); axis.className="axis"; nl.appendChild(axis);
+    // 整百刻度(两端) + 中间半百
+    [[lo,"hund"],[lo+50,""],[hi,"hund"]].forEach(([v,cls])=>{
+      const pct=(v-lo)/100*100;
+      const t=document.createElement("div"); t.className="tick "+cls; t.style.left=pct+"%"; nl.appendChild(t);
+      const l=document.createElement("div"); l.className="tlab "+cls; l.style.left=pct+"%"; l.textContent=v; nl.appendChild(l);
+    });
+    const pct=(val-lo)/100*100;
+    const estPct=(est-lo)/100*100;
+    // 估算空心点（step≥1 出现）
+    if(st.step>=1){
+      const ed=document.createElement("div"); ed.className="dot est"; ed.style.left=estPct+"%"; nl.appendChild(ed);
+    }
+    // 精确实心点
+    const d=document.createElement("div"); d.className="dot exact"+(isB?" bb":""); d.style.left=pct+"%"; nl.appendChild(d);
+    const vl=document.createElement("div"); vl.className="vlab exact"+(isB?" bb":""); vl.style.left=pct+"%"; vl.textContent=val; nl.appendChild(vl);
+    // 箭头：从精确点指向估算整百（step≥1）
+    if(st.step>=1){
+      const a=Math.min(pct,estPct), w=Math.abs(estPct-pct);
+      const ar=document.createElement("div"); ar.className="arrow"; ar.style.left=a+"%"; ar.style.width=w+"%"; ar.style.opacity=1; nl.appendChild(ar);
+    }
+  }
+
+  function paintEst(){
+    paintNumline("nl-a", st.a, false);
+    paintNumline("nl-b", st.b, true);
+    const ea=round100(st.a), eb=round100(st.b), est=estResult(), exact=result();
+    const opc=isAdd()?"＋":"－";
+    // 估算卡
+    if(st.step>=2){
+      $("ev-est").textContent="≈ "+est;
+      $("es-est").innerHTML=`${ea} ${opc} ${eb} = ${est}`;
+      $("ec-est").classList.remove("dim");
+    } else {
+      $("ev-est").textContent="≈ ?";
+      $("es-est").innerHTML= st.step>=1 ? `${st.a}→${ea}，${st.b}→${eb}` : "把每个数看成最接近的整百";
+      $("ec-est").classList.toggle("dim", st.step<1);
+    }
+    // 精确卡（最后一步才揭晓）
+    if(st.step>=3){
+      $("ev-exact").textContent=exact;
+      $("es-exact").innerHTML=`真正算：${st.a} ${opc} ${st.b} = ${exact}`;
+      $("ec-exact").classList.remove("dim");
+    } else {
+      $("ev-exact").textContent="?";
+      $("es-exact").innerHTML="先估，再看真正的答案";
+      $("ec-exact").classList.add("dim");
+    }
+    // 够不够（仅加法有意义；减法时隐藏预算）
+    $("budget").style.display = isAdd() ? "block" : "none";
+    if(isAdd()){
+      $("bud-v").textContent=st.budget;
+      const badge=$("bud-badge");
+      if(st.step>=2){
+        const enoughEst = est <= st.budget;
+        badge.className="badge "+(enoughEst?"ok":"no");
+        let txt = enoughEst
+          ? `按估算 ${est} 元 ≤ ${st.budget} 元 → 够！`
+          : `按估算 ${est} 元 > ${st.budget} 元 → 不够`;
+        if(st.step>=3){
+          const enoughReal = exact <= st.budget;
+          txt += enoughReal===enoughEst ? `（真值 ${exact} 元，判断没错）` : `（真值 ${exact} 元，太接近了要小心）`;
+        }
+        badge.textContent=txt;
+      } else {
+        badge.className="badge no"; badge.textContent="先估一估，再判断够不够";
+      }
+    }
+  }
+
+  // ═══════ 说明条 ═══════
+  function paintStory(){
+    const a=st.a,b=st.b,add=isAdd(),w=add?"加":"减";
+    if(st.mode==="calc"){
+      const ah=hundreds(a),at=tensDig(a),bh=hundreds(b),bt=tensDig(b),rh=rHuns(),rt=rTens(),r=result();
+      let html;
+      if(st.step===0){
+        html=`要口算 <b class="blue">${a}</b> ${w} <b class="acc">${b}</b>。<br>`+
+             `窍门：<b class="gold">百位加百位，十位加十位</b>，分开算就不难。点「下一步」。`;
+      } else if(st.step===1){
+        if(add) html=`先看<b class="gold">百位</b>：<b class="blue">${ah}</b> 个百 加 <b class="acc">${bh}</b> 个百 = <b class="grn">${rh}</b> 个百。`;
+        else    html=`先看<b class="gold">百位</b>：<b class="blue">${ah}</b> 个百 减 <b class="acc">${bh}</b> 个百 = <b class="grn">${rh}</b> 个百。`;
+      } else if(st.step===2){
+        if(add){
+          html=`再看<b class="gold">十位</b>：<b class="blue">${at}</b> 个十 加 <b class="acc">${bt}</b> 个十 = <b class="grn">${rt}</b> 个十。`;
+          if(rt>=10) html+=`<br><b class="gold">满 10 个十就是 1 个百</b>，要往百位进 1。`;
+        } else {
+          html=`再看<b class="gold">十位</b>：<b class="blue">${at}</b> 个十 减 <b class="acc">${bt}</b> 个十 = <b class="grn">${rt}</b> 个十。`;
+          if(at<bt) html+=`<br>十位不够，就<b class="gold">从百位退 1 当 10 个十</b>再减。`;
+        }
+      } else {
+        html=`合起来就是 <b class="grn">${r}</b>。<br>所以 <b class="blue">${a}</b> ${add?"＋":"－"} <b class="acc">${b}</b> ＝ <b class="grn">${r}</b>。`;
+      }
+      $("story").innerHTML=html;
+    } else {
+      const ea=round100(a),eb=round100(b),est=estResult(),exact=result();
+      let html;
+      if(st.step===0){
+        html=`要估算 <b class="blue">${a}</b> ${w} <b class="acc">${b}</b> 大约是多少。<br>`+
+             `办法：把每个数<b class="gold">看成最接近的整百</b>，再算。点「下一步」。`;
+      } else if(st.step===1){
+        html=`看成整百：<b class="blue">${a}</b> 最接近 <b class="gold">${ea}</b>，<b class="acc">${b}</b> 最接近 <b class="gold">${eb}</b>。<br>（离哪个整百近，就看成哪个）`;
+      } else if(st.step===2){
+        html=`估算：<b class="gold">${ea}</b> ${add?"＋":"－"} <b class="gold">${eb}</b> = <b class="gold">${est}</b>。<br>所以 <b class="blue">${a}</b> ${add?"＋":"－"} <b class="acc">${b}</b> <b class="gold">大约 ${est}</b>。`;
+      } else {
+        const diff=Math.abs(est-exact);
+        html=`真正算出来是 <b class="grn">${exact}</b>，估算 <b class="gold">${est}</b> 跟它<b class="grn">只差 ${diff}</b>，很接近！<br>`+
+             `估算帮我们<b class="gold">一眼看出大概多少</b>，不用算得那么细。`;
+      }
+      $("story").innerHTML=html;
+    }
+  }
+
+  // ═══════ 算式读数 ═══════
+  function paintAlgo(){
+    const a=st.a,b=st.b,r=result(),opc=isAdd()?"＋":"－";
+    if(st.mode==="calc"){
+      const show=st.step>=3;
+      $("algo").innerHTML=`<span class="a">${a}</span><span class="op">${opc}</span><span class="b">${b}</span><span class="op">＝</span>`+
+        (show?`<span class="res">${r}</span>`:`<span class="res hidden">?</span>`);
+    } else {
+      const est=estResult(), show=st.step>=2;
+      $("algo").innerHTML=`<span class="a">${a}</span><span class="op">${opc}</span><span class="b">${b}</span><span class="op">≈</span>`+
+        (show?`<span class="approx">${est}</span>`:`<span class="res hidden">?</span>`);
+    }
+  }
+
+  // ═══════ 控件 ═══════
+  const CHIPS = {
+    "calc+":[[350,280],[420,380],[500,300],[240,180],[630,290]],
+    "calc-":[[600,240],[710,450],[800,500],[520,180],[930,260]],
+    "est+":[[298,403],[512,289],[350,280],[187,406],[621,258]],
+    "est-":[[620,290],[789,198],[812,297],[503,188],[950,410]],
+  };
+  function paintChips(){
+    const box=$("chips"); box.innerHTML="试试：";
+    (CHIPS[st.mode+st.op]||[]).forEach(([a,b])=>{
+      const el=document.createElement("span"); el.className="chip";
+      el.textContent=`${a}${isAdd()?"+":"−"}${b}`;
+      el.addEventListener("click",()=>{ st.a=a; st.b=b; st.step=0; render(); });
+      box.appendChild(el);
+    });
+  }
+  function paintPick(){
+    const sa=$("s-a"), sb=$("s-b");
+    // 口算模式限制为几百几十(step10)；估算模式允许任意三位数(step1)体现"看成整百"
+    if(st.mode==="calc"){
+      sa.step=10; sb.step=10;
+      $("note").textContent = isAdd()
+        ? "口算：几百几十＋几百几十（个位都是 0），拖动是整十跳"
+        : "口算：几百几十－几百几十，第二个数不超过第一个数";
+    } else {
+      sa.step=1; sb.step=1;
+      $("note").textContent = "估算：可以选任意三位数，看它离哪个整百近";
+    }
+    sa.min=100; sa.max=990; sb.min=100; sb.max=990;
+    sa.value=st.a; sb.value=st.b;
+    const fa=(st.a-100)/(990-100)*100, fb=(st.b-100)/(990-100)*100;
+    sa.style.setProperty("--fa",fa+"%"); sb.style.setProperty("--fb",fb+"%");
+    $("v-a").textContent=st.a; $("v-b").textContent=st.b;
+    $("capA").textContent=st.a; $("capB").textContent=st.b;
+    $("between").textContent=isAdd()?"＋":"－";
+  }
+  function paintTabs(){
+    $("m-calc").classList.toggle("on", st.mode==="calc");
+    $("m-est").classList.toggle("on", st.mode==="est");
+    $("op-add").classList.toggle("on", st.op==="+");
+    $("op-sub").classList.toggle("on", st.op==="-");
+    $("pane-calc").style.display = st.mode==="calc" ? "block" : "none";
+    $("pane-est").style.display  = st.mode==="est"  ? "block" : "none";
+    // 口算的百位/十位卡只在口算模式显示（在 pane-calc 内，天然随之切换）
+  }
+  function paintSteps(){
+    $("btn-prev").disabled = st.step===0;
+    $("btn-next").disabled = st.step===3;
+    if(st.mode==="calc") $("btn-next").textContent = st.step===2?"合起来 ›":"下一步 ›";
+    else                 $("btn-next").textContent = st.step===2?"看真值 ›":"下一步 ›";
+  }
+
+  function render(){
+    normalize();
+    paintTabs();
+    paintAlgo();
+    paintStory();
+    paintSteps();
+    paintPick();
+    paintChips();
+    if(st.mode==="calc"){ paintYard(); paintByPlace(); }
+    else paintEst();
+  }
+
+  // ═══════ 事件 ═══════
+  function setMode(m){ st.mode=m; st.step=0;
+    // 换到该模式的第一个安全 chip，避免继承出别扭组合
+    const c=(CHIPS[m+st.op]||[])[0]; if(c){ st.a=c[0]; st.b=c[1]; }
+    render();
+  }
+  function setOp(o){ st.op=o; st.step=0;
+    const c=(CHIPS[st.mode+o]||[])[0]; if(c){ st.a=c[0]; st.b=c[1]; }
+    render();
+  }
+  $("m-calc").addEventListener("click",()=>setMode("calc"));
+  $("m-est").addEventListener("click",()=>setMode("est"));
+  $("op-add").addEventListener("click",()=>setOp("+"));
+  $("op-sub").addEventListener("click",()=>setOp("-"));
+  $("btn-next").addEventListener("click",()=>{ if(st.step<3){st.step++; render();} });
+  $("btn-prev").addEventListener("click",()=>{ if(st.step>0){st.step--; render();} });
+  $("btn-reset").addEventListener("click",()=>{ st.step=0; render(); });
+  $("s-a").addEventListener("input",e=>{ st.a=+e.target.value; st.step=0; render(); });
+  $("s-b").addEventListener("input",e=>{ st.b=+e.target.value; st.step=0; render(); });
+  $("s-bud").addEventListener("input",e=>{ st.budget=+e.target.value; const f=(st.budget-200)/(1600-200)*100; e.target.style.setProperty("--fb",f+"%"); paintEst(); });
+  window.addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight"){ if(st.step<3){st.step++; render(); e.preventDefault();} }
+    if(e.key==="ArrowLeft"){  if(st.step>0){st.step--; render(); e.preventDefault();} }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

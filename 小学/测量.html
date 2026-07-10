@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测量 · 看得见的数学</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --wood:#c79a63; --wood-soft:#e6cfa5; --wood-deep:#a97c45;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh; padding:clamp(24px,5vw,60px) 20px 90px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{margin-bottom:clamp(20px,3.5vw,32px);padding-top:clamp(8px,2vw,20px)}
+  .kicker{font-size:.82rem;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(2rem,5.4vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.16em;
+    background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.06rem;line-height:1.6;max-width:660px}
+
+  /* ---- 维度切换 ---- */
+  .switch{display:flex;flex-wrap:wrap;gap:10px;margin:clamp(18px,3vw,26px) 0 0}
+  .switch button{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:1rem;
+    padding:11px 20px;border-radius:999px;border:1px solid var(--paper-line);
+    background:#fdfaf3;color:var(--ink-soft);box-shadow:0 3px 10px rgba(43,58,85,.06);
+    transition:all .2s cubic-bezier(.22,1,.36,1);
+  }
+  .switch button:hover{transform:translateY(-2px);color:var(--accent);border-color:var(--accent-soft)}
+  .switch button.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px rgba(217,97,59,.28)}
+
+  /* ---- 主舞台 ---- */
+  .stage{
+    margin-top:18px;padding:clamp(18px,3vw,30px);
+    background:linear-gradient(180deg,rgba(253,250,243,.92),rgba(247,241,230,.9));
+    border:1px solid var(--paper-line);border-radius:26px;box-shadow:var(--shadow);
+    display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:clamp(18px,3vw,30px);
+  }
+  .stage-main{min-width:0;display:flex;flex-direction:column;gap:16px}
+  .stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .stage-head h2{font-size:clamp(1.2rem,2.5vw,1.55rem);font-weight:900;line-height:1.2}
+  .step-tag{flex:0 0 auto;font-size:.82rem;font-weight:800;color:var(--blue);
+    background:var(--blue-wash);border-radius:999px;padding:5px 12px;white-space:nowrap}
+
+  .canvas-wrap{
+    position:relative;width:100%;
+    border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9;
+    overflow:hidden;
+  }
+  svg{display:block;width:100%;height:auto}
+
+  /* 阶梯语义色 */
+  .rise{fill:rgba(63,120,181,.10);stroke:var(--blue);stroke-width:2;stroke-linejoin:round}
+  .rise.on{fill:var(--accent-wash);stroke:var(--accent);stroke-width:2.6}
+  .rise-name{font-size:19px;font-weight:900;fill:var(--blue);paint-order:stroke;stroke:#fffdf9;stroke-width:4px;stroke-linejoin:round}
+  .rise-name.on{fill:var(--accent)}
+  .rise-sub{font-size:12.5px;font-weight:700;fill:var(--ink-soft)}
+  .rise-sub.on{fill:var(--accent)}
+  .rate-pill{fill:#fffdf9;stroke:var(--gold);stroke-width:1.6}
+  .rate-txt{font-size:13px;font-weight:900;fill:var(--gold)}
+  .rate-arrow{stroke:var(--gold);stroke-width:2;fill:none;marker-end:url(#ah)}
+  .rate-arrow.big{stroke-width:2.6}
+
+  /* 尺子木色 */
+  .ruler-body{fill:url(#wood);stroke:var(--wood-deep);stroke-width:1.5}
+  .tick-mm{stroke:var(--wood-deep);stroke-width:1;opacity:.6}
+  .tick-half{stroke:var(--wood-deep);stroke-width:1.2;opacity:.8}
+  .tick-cm{stroke:var(--wood-deep);stroke-width:2}
+  .tick-num{font-size:13px;font-weight:800;fill:var(--wood-deep)}
+  .ruler-cap{font-size:12.5px;font-weight:800;fill:var(--wood-deep)}
+  .span-band{fill:rgba(217,97,59,.16);stroke:none}
+  .span-line{stroke:var(--accent);stroke-width:2.4}
+  .span-cap{stroke:var(--accent);stroke-width:2.4}
+  .span-txt{font-size:14px;font-weight:900;fill:var(--accent);paint-order:stroke;stroke:#fffdf9;stroke-width:4px;stroke-linejoin:round}
+  .handle{fill:var(--accent);stroke:#fffdf9;stroke-width:2.5;cursor:ew-resize}
+  .handle-ring{fill:none;stroke:var(--accent);stroke-width:1.5;opacity:.35}
+
+  .ruler-hint{font-size:.9rem;color:var(--ink-soft);font-weight:600;margin-top:-4px;line-height:1.5}
+  .ruler-hint b{color:var(--accent);font-weight:900}
+
+  /* ---- 控制面板 ---- */
+  .panel{display:flex;flex-direction:column;gap:14px}
+  .conv-card{
+    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9;
+  }
+  .conv-card .lead{font-size:.86rem;font-weight:800;color:var(--ink-soft);margin-bottom:10px;letter-spacing:.02em}
+  .amount-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .amount-row input[type=number]{
+    width:100%;font-family:inherit;font-weight:900;font-size:1.6rem;color:var(--ink);
+    padding:8px 12px;border:1px solid var(--paper-line);border-radius:12px;background:#fbf6ec;
+    text-align:right;-moz-appearance:textfield;
+  }
+  .amount-row input::-webkit-outer-spin-button,
+  .amount-row input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .amount-row input:focus{outline:none;border-color:var(--accent-soft);background:#fff}
+  .from-unit{flex:0 0 auto;font-weight:900;font-size:1.4rem;color:var(--blue);min-width:2.6rem;text-align:center}
+
+  .unit-pick{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}
+  .unit-pick .u{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:.92rem;
+    padding:7px 13px;border-radius:999px;border:1px solid var(--paper-line);
+    background:#fbf6ec;color:var(--ink-soft);transition:all .16s;
+  }
+  .unit-pick .u:hover{color:var(--accent);border-color:var(--accent-soft)}
+  .unit-pick .u.on{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 4px 12px rgba(63,120,181,.26)}
+  .pick-lab{font-size:.78rem;font-weight:800;color:var(--ink-faint);letter-spacing:.04em;margin:2px 0 5px}
+
+  .result-card{
+    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;
+    background:linear-gradient(180deg,rgba(226,240,229,.7),rgba(214,235,219,.55));
+  }
+  .result-card .lead{font-size:.86rem;font-weight:800;color:#3f7350;margin-bottom:4px}
+  .result-big{font-size:clamp(2rem,6vw,2.7rem);font-weight:1000;line-height:1.05;color:var(--green);word-break:break-all}
+  .result-big .un{font-size:1.1rem;font-weight:900;color:#3f7350;margin-left:4px}
+  .result-eq{margin-top:8px;font-size:.96rem;font-weight:800;color:var(--ink-soft)}
+  .result-eq .b{color:var(--blue)} .result-eq .g{color:var(--gold)} .result-eq .r{color:var(--green)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips .lead{width:100%;font-size:.78rem;font-weight:800;color:var(--ink-faint);letter-spacing:.04em;margin-bottom:1px}
+  .chips button{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:.86rem;
+    padding:7px 12px;border-radius:12px;border:1px solid var(--paper-line);
+    background:#fffdf9;color:var(--ink-soft);transition:all .16s;
+  }
+  .chips button:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateY(-1px)}
+
+  .live-note{
+    padding:13px 16px;border-radius:16px;background:var(--blue-wash);
+    color:#2c5f92;font-weight:700;line-height:1.55;font-size:.94rem;
+  }
+  .live-note b{color:var(--accent)}
+
+  /* ---- 结论条 ---- */
+  .takeaways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+  .take{
+    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);color:var(--ink-soft);
+    line-height:1.55;font-weight:600;font-size:.92rem;box-shadow:0 6px 16px rgba(43,58,85,.05);
+  }
+  .take b{display:block;color:var(--ink);font-size:1.02rem;font-weight:900;margin-bottom:6px}
+  .take .eq{color:var(--accent);font-weight:900}
+
+  footer{margin-top:44px;text-align:center;color:var(--ink-faint);font-size:.85rem;line-height:1.6}
+
+  @media(max-width:860px){
+    .stage{grid-template-columns:1fr}
+    .takeaways{grid-template-columns:1fr}
+    .back-link{position:static;display:inline-block;margin-bottom:18px}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <div class="wrap">
+    <header>
+      <div class="kicker">三年级上册 · 测量</div>
+      <h1>单位阶梯，<em>上一层就 ×10</em></h1>
+      <p class="sub">毫米、分米、千米、吨，都是新认识的“计量单位”。把它们排成一道阶梯——往下走一级乘进率，往上走一级除进率，换算就一目了然。左边看阶梯和尺子，右边动手换。</p>
+
+      <div class="switch" id="switch">
+        <button data-dim="length" class="active">长度单位</button>
+        <button data-dim="mass">质量单位</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="stage-main">
+        <div class="stage-head">
+          <h2 id="stageTitle">长度单位阶梯</h2>
+          <div class="step-tag" id="stepTag">km — m — dm — cm — mm</div>
+        </div>
+
+        <div class="canvas-wrap">
+          <svg id="ladder" viewBox="0 0 560 300" role="img" aria-label="单位阶梯">
+            <defs>
+              <marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,0 L7,4 L0,8 Z" fill="var(--gold)"/>
+              </marker>
+            </defs>
+            <g id="ladderG"></g>
+          </svg>
+        </div>
+
+        <!-- 尺子（仅长度模式显示） -->
+        <div class="canvas-wrap" id="rulerWrap">
+          <svg id="ruler" viewBox="0 0 560 150" role="img" aria-label="放大的尺子，看毫米和厘米">
+            <g id="rulerG"></g>
+          </svg>
+        </div>
+        <p class="ruler-hint" id="rulerHint"></p>
+      </div>
+
+      <aside class="panel">
+        <div class="conv-card">
+          <div class="lead">① 有多少、什么单位</div>
+          <div class="amount-row">
+            <input type="number" id="amount" value="3" min="0" step="1" inputmode="numeric">
+            <span class="from-unit" id="fromUnit">m</span>
+          </div>
+          <div class="pick-lab">源单位（点一个）</div>
+          <div class="unit-pick" id="fromPick"></div>
+        </div>
+
+        <div class="conv-card">
+          <div class="pick-lab">② 换成哪个单位</div>
+          <div class="unit-pick" id="toPick"></div>
+        </div>
+
+        <div class="result-card">
+          <div class="lead">③ 换算结果</div>
+          <div class="result-big"><span id="resultVal">3000</span><span class="un" id="resultUn">mm</span></div>
+          <div class="result-eq" id="resultEq"></div>
+        </div>
+
+        <div class="chips" id="chips">
+          <div class="lead">试试这些</div>
+        </div>
+
+        <div class="live-note" id="liveNote"></div>
+      </aside>
+    </section>
+
+    <section class="takeaways" id="takeaways"></section>
+
+    <footer>
+      相邻两级之间有一个固定的“进率”：长度里 mm↔cm↔dm↔m 每级都是 ×10，只有 m↔km 是 ×1000；质量里 g↔kg↔t 每级都是 ×1000。<br>
+      记住方向就不会错：大单位换小单位（往下）× 进率，小单位换大单位（往上）÷ 进率。
+    </footer>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ===================== 单位数据（与 verify_measure.mjs 同一套） =====================
+     factor = 该单位相对本维度“最小单位”的倍数。
+     长度最小单位 = mm；质量最小单位 = g。
+     任意换算 = 值 × from.factor ÷ to.factor（本单元数据全为整数倍关系）。 */
+  const DIMS = {
+    length: {
+      label: "长度",
+      base: "mm",
+      order: ["km", "m", "dm", "cm", "mm"],   // 从大到小
+      units: {
+        km: { name: "千米", factor: 1000000 },
+        m:  { name: "米",   factor: 1000 },
+        dm: { name: "分米", factor: 100 },
+        cm: { name: "厘米", factor: 10 },
+        mm: { name: "毫米", factor: 1 },
+      },
+      defFrom: "m", defTo: "mm", defAmt: 3,
+      chips: [
+        { a: 3, f: "m",  t: "mm" },
+        { a: 2, f: "km", t: "m"  },
+        { a: 1, f: "dm", t: "mm" },
+        { a: 300, f: "cm", t: "m" },
+      ],
+    },
+    mass: {
+      label: "质量",
+      base: "g",
+      order: ["t", "kg", "g"],
+      units: {
+        t:  { name: "吨",   factor: 1000000 },
+        kg: { name: "千克", factor: 1000 },
+        g:  { name: "克",   factor: 1 },
+      },
+      defFrom: "t", defTo: "kg", defAmt: 3,
+      chips: [
+        { a: 3, f: "t",  t: "kg" },
+        { a: 1, f: "kg", t: "g"  },
+        { a: 5000, f: "g", t: "kg" },
+        { a: 2, f: "t",  t: "g" },
+      ],
+    },
+  };
+
+  // 相邻进率（order 里 i → i+1，即大单位换成小单位需 ×rate）
+  function rateBetween(dim, bigU, smallU) {
+    return DIMS[dim].units[bigU].factor / DIMS[dim].units[smallU].factor;
+  }
+
+  // 通用换算：value 个 from → to
+  function convert(dim, value, from, to) {
+    const U = DIMS[dim].units;
+    const out = (value * U[from].factor) / U[to].factor;
+    return Math.abs(out - Math.round(out)) < 1e-9 ? Math.round(out) : Number(out.toFixed(6));
+  }
+
+  // 数字加千分位（结果可能很大，如 1000000）
+  function group(n) {
+    const s = String(n);
+    if (s.indexOf(".") >= 0 || s.length <= 4) return s;
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  /* ===================== 状态 ===================== */
+  const state = {
+    dim: "length",
+    from: "m",
+    to: "mm",
+    amount: 3,
+    rulerSpan: 45,   // 尺子上高亮的长度（单位 mm），初始 45mm = 4.5cm
+  };
+
+  const els = {
+    switch: document.getElementById("switch"),
+    stageTitle: document.getElementById("stageTitle"),
+    stepTag: document.getElementById("stepTag"),
+    ladderG: document.getElementById("ladderG"),
+    rulerWrap: document.getElementById("rulerWrap"),
+    rulerG: document.getElementById("rulerG"),
+    rulerHint: document.getElementById("rulerHint"),
+    amount: document.getElementById("amount"),
+    fromUnit: document.getElementById("fromUnit"),
+    fromPick: document.getElementById("fromPick"),
+    toPick: document.getElementById("toPick"),
+    resultVal: document.getElementById("resultVal"),
+    resultUn: document.getElementById("resultUn"),
+    resultEq: document.getElementById("resultEq"),
+    chips: document.getElementById("chips"),
+    liveNote: document.getElementById("liveNote"),
+    takeaways: document.getElementById("takeaways"),
+  };
+
+  /* ===================== 阶梯 SVG ===================== */
+  function drawLadder() {
+    const dim = DIMS[state.dim];
+    const order = dim.order;                 // 大 → 小
+    const n = order.length;
+    const VBW = 560, VBH = 300;
+    const padL = 34, padR = 24, padTop = 26, padBottom = 30;
+    const usableW = VBW - padL - padR;
+    const usableH = VBH - padTop - padBottom;
+    const stepH = usableH / n;               // 每一级台阶的高度
+    // 台阶从左上（大单位、最高）到右下（小单位、最低），像下楼梯
+    const stepW = usableW / n;
+
+    let h = "";
+
+    // 先画每级的踏板方块
+    const boxes = order.map((u, i) => {
+      const x = padL + i * stepW;
+      const y = padTop + i * stepH;
+      const w = usableW - i * stepW;         // 越往下越窄的踏面？改为等宽块，靠位置阶梯感
+      return { u, i, x, y, bw: stepW * 1.62, bh: stepH * 0.82 };
+    });
+
+    // 连线：把相邻踏板中心连起来，并在中间放“进率”标签
+    for (let i = 0; i < n - 1; i++) {
+      const A = boxes[i], B = boxes[i + 1];
+      const ax = A.x + A.bw, ay = A.y + A.bh / 2;
+      const bx = B.x, by = B.y + B.bh / 2;
+      const rate = rateBetween(state.dim, order[i], order[i + 1]);
+      const big = rate >= 1000;
+      // 折线（先右后下）
+      const midx = (ax + bx) / 2;
+      h += `<path class="rate-arrow ${big ? "big" : ""}" d="M ${ax} ${ay} L ${(ax+bx)/2} ${ay} L ${(ax+bx)/2} ${by} L ${bx-4} ${by}"/>`;
+      // 进率药丸标签
+      const pillW = big ? 62 : 46, pillH = 22;
+      const px = (ax + bx) / 2 - pillW / 2, py = (ay + by) / 2 - pillH / 2;
+      h += `<rect class="rate-pill" x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="11"/>`;
+      h += `<text class="rate-txt" x="${px + pillW/2}" y="${py + pillH/2 + 4.5}" text-anchor="middle">× ${group(rate)}</text>`;
+    }
+
+    // 再画踏板（盖在连线上）
+    boxes.forEach(b => {
+      const on = (b.u === state.from);
+      h += `<rect class="rise ${on ? "on" : ""}" x="${b.x}" y="${b.y}" width="${b.bw}" height="${b.bh}" rx="10"/>`;
+      const cx = b.x + 15, cy = b.y + b.bh / 2;
+      h += `<text class="rise-name ${on ? "on" : ""}" x="${cx}" y="${cy - 2}">${b.u}</text>`;
+      h += `<text class="rise-sub ${on ? "on" : ""}" x="${cx}" y="${cy + 15}">${dim.units[b.u].name}</text>`;
+    });
+
+    els.ladderG.innerHTML = h;
+  }
+
+  /* ===================== 尺子 SVG（仅长度模式） ===================== */
+  // 显示 0–6cm 的放大尺子，每 mm 一刻度，cm 处长刻度+数字；
+  // 一条橙色量程从 0 拉到 state.rulerSpan(mm)，右端有可拖动的把手。
+  const RULER = { x0: 40, x1: 528, y: 92, len: 60 };   // 显示 0..60mm
+  function mmToX(mm) { return RULER.x0 + (RULER.x1 - RULER.x0) * (mm / RULER.len); }
+  function xToMm(x) {
+    let mm = (x - RULER.x0) / (RULER.x1 - RULER.x0) * RULER.len;
+    mm = Math.round(mm);
+    return Math.max(0, Math.min(RULER.len, mm));
+  }
+
+  function drawRuler() {
+    let h = "";
+    const yTop = RULER.y - 46, yBot = RULER.y;
+    // 尺身
+    h += `<rect class="ruler-body" x="${RULER.x0 - 14}" y="${yTop}" width="${(RULER.x1 - RULER.x0) + 42}" height="52" rx="7"/>`;
+    h += `<text class="ruler-cap" x="${RULER.x1 + 20}" y="${yTop + 30}" text-anchor="end" opacity="0"></text>`;
+    // 刻度
+    for (let mm = 0; mm <= RULER.len; mm++) {
+      const x = mmToX(mm);
+      if (mm % 10 === 0) {
+        h += `<line class="tick-cm" x1="${x}" y1="${yTop + 6}" x2="${x}" y2="${yTop + 30}"/>`;
+        h += `<text class="tick-num" x="${x}" y="${yTop + 46}" text-anchor="middle">${mm / 10}</text>`;
+      } else if (mm % 5 === 0) {
+        h += `<line class="tick-half" x1="${x}" y1="${yTop + 6}" x2="${x}" y2="${yTop + 22}"/>`;
+      } else {
+        h += `<line class="tick-mm" x1="${x}" y1="${yTop + 6}" x2="${x}" y2="${yTop + 16}"/>`;
+      }
+    }
+    // “cm”角标
+    h += `<text class="ruler-cap" x="${RULER.x0 - 14}" y="${yTop - 6}" text-anchor="start">单位：cm（每小格 = 1mm）</text>`;
+
+    // 量程带
+    const spanX = mmToX(state.rulerSpan);
+    const bandY = yTop + 52 + 6;
+    h += `<rect class="span-band" x="${mmToX(0)}" y="${yTop + 6}" width="${spanX - mmToX(0)}" height="24"/>`;
+    // 量程双箭头线（在尺下方）
+    const ly = yBot + 20;
+    h += `<line class="span-line" x1="${mmToX(0)}" y1="${ly}" x2="${spanX}" y2="${ly}"/>`;
+    h += `<line class="span-cap" x1="${mmToX(0)}" y1="${ly - 6}" x2="${mmToX(0)}" y2="${ly + 6}"/>`;
+    h += `<line class="span-cap" x1="${spanX}" y1="${ly - 6}" x2="${spanX}" y2="${ly + 6}"/>`;
+    const mm = state.rulerSpan, cm = mm / 10;
+    const cmTxt = Number.isInteger(cm) ? `${cm}` : `${cm}`;
+    h += `<text class="span-txt" x="${(mmToX(0) + spanX) / 2}" y="${ly - 12}" text-anchor="middle">${mm} mm = ${cmTxt} cm</text>`;
+
+    // 把手（可拖动）
+    h += `<circle class="handle-ring" cx="${spanX}" cy="${yTop + 18}" r="15"/>`;
+    h += `<circle id="rulerHandle" class="handle" cx="${spanX}" cy="${yTop + 18}" r="9"/>`;
+
+    els.rulerG.innerHTML = h;
+
+    const mmR = state.rulerSpan;
+    els.rulerHint.innerHTML = `拖动橙色圆点看长度：现在量出 <b>${mmR} 毫米</b>，也就是 <b>${mmR / 10} 厘米</b>。数一数——<b>10 个小格（10mm）正好是 1cm</b>。`;
+  }
+
+  // 尺子拖动
+  function setupRulerDrag() {
+    const svg = document.getElementById("ruler");
+    let dragging = false;
+    function clientToMm(evt) {
+      const pt = svg.createSVGPoint();
+      const src = evt.touches ? evt.touches[0] : evt;
+      pt.x = src.clientX; pt.y = src.clientY;
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return state.rulerSpan;
+      const p = pt.matrixTransform(ctm.inverse());
+      return xToMm(p.x);
+    }
+    function onMove(evt) {
+      if (!dragging) return;
+      evt.preventDefault();
+      state.rulerSpan = clientToMm(evt);
+      drawRuler();
+    }
+    function onDown(evt) {
+      // 点在尺子任意处都能设值（更好点），拖动把手同理
+      dragging = true;
+      state.rulerSpan = clientToMm(evt);
+      drawRuler();
+      evt.preventDefault();
+    }
+    function onUp() { dragging = false; }
+    svg.addEventListener("mousedown", onDown);
+    svg.addEventListener("touchstart", onDown, { passive: false });
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("mouseup", onUp);
+    window.addEventListener("touchend", onUp);
+  }
+
+  /* ===================== 右侧换算面板 ===================== */
+  function renderUnitPicks() {
+    const dim = DIMS[state.dim];
+    els.fromPick.innerHTML = dim.order.map(u =>
+      `<button class="u ${u === state.from ? "on" : ""}" data-role="from" data-u="${u}">${u} <span style="opacity:.7">${dim.units[u].name}</span></button>`
+    ).join("");
+    els.toPick.innerHTML = dim.order.map(u =>
+      `<button class="u ${u === state.to ? "on" : ""}" data-role="to" data-u="${u}">${u} <span style="opacity:.7">${dim.units[u].name}</span></button>`
+    ).join("");
+  }
+
+  function renderChips() {
+    const dim = DIMS[state.dim];
+    els.chips.innerHTML = `<div class="lead">试试这些</div>` + dim.chips.map(c =>
+      `<button data-a="${c.a}" data-f="${c.f}" data-t="${c.t}">${group(c.a)}${c.f} → ${c.t}</button>`
+    ).join("");
+  }
+
+  function renderResult() {
+    const dim = DIMS[state.dim];
+    const amt = state.amount;
+    const result = convert(state.dim, amt, state.from, state.to);
+    els.fromUnit.textContent = state.from;
+    els.resultVal.textContent = group(result);
+    els.resultUn.textContent = state.to;
+
+    // 方向与进率说明
+    const U = dim.units;
+    const fromBigger = U[state.from].factor > U[state.to].factor;
+    const same = state.from === state.to;
+    let eqHtml, note;
+
+    if (same) {
+      eqHtml = `<span class="b">${group(amt)}${state.from}</span> 就是它自己 = <span class="r">${group(result)}${state.to}</span>`;
+      note = `源单位和目标单位一样，数值不变。换个目标单位试试吧。`;
+    } else {
+      const ratio = U[state.from].factor / U[state.to].factor; // >1 表示大换小
+      if (fromBigger) {
+        const r = ratio;
+        eqHtml = `<span class="b">${group(amt)}</span> <span class="g">× ${group(r)}</span> = <span class="r">${group(result)}</span>`;
+        note = `<b>${state.from}</b> 比 <b>${state.to}</b> 大，是往阶梯下面走。大单位换小单位，<b>× 进率${group(r)}</b>，数变多。`;
+      } else {
+        const r = 1 / ratio; // to 更大，ratio<1，1/ratio 为进率
+        eqHtml = `<span class="b">${group(amt)}</span> <span class="g">÷ ${group(r)}</span> = <span class="r">${group(result)}</span>`;
+        note = `<b>${state.from}</b> 比 <b>${state.to}</b> 小，是往阶梯上面走。小单位换大单位，<b>÷ 进率${group(r)}</b>，数变少。`;
+      }
+    }
+    els.resultEq.innerHTML = eqHtml + `　（<span class="b">${group(amt)}${state.from}</span> = <span class="r">${group(result)}${state.to}</span>）`;
+    els.liveNote.innerHTML = note;
+  }
+
+  /* ===================== 结论卡 ===================== */
+  const TAKE = {
+    length: [
+      ["一把量程尺", "毫米最小、厘米、分米、米，到千米最大。1cm=10mm，1dm=10cm，1m=10dm。"],
+      ["大多是 ×10", `相邻长度单位换算，进率几乎都是 <span class="eq">×10</span>；只有 米 ↔ 千米 是 <span class="eq">×1000</span>。`],
+      ["方向别搞反", `大换小 <span class="eq">×进率</span>（如 3m=3000mm）；小换大 <span class="eq">÷进率</span>（如 2000m=2km）。`],
+    ],
+    mass: [
+      ["三个质量单位", "克最小、千克、吨最大。称轻的用克，称人和米袋用千克，称大卡车、大象用吨。"],
+      ["每级都 ×1000", `质量单位相邻进率都是 <span class="eq">×1000</span>：1kg=1000g，1t=1000kg，所以 1t=1000000g。`],
+      ["方向别搞反", `大换小 <span class="eq">×进率</span>（如 3t=3000kg）；小换大 <span class="eq">÷进率</span>（如 5000g=5kg）。`],
+    ],
+  };
+  function renderTakeaways() {
+    els.takeaways.innerHTML = TAKE[state.dim].map(([h, b]) =>
+      `<div class="take"><b>${h}</b>${b}</div>`
+    ).join("");
+  }
+
+  /* ===================== 汇总渲染 ===================== */
+  function renderAll() {
+    const dim = DIMS[state.dim];
+    els.stageTitle.textContent = dim.label + "单位阶梯";
+    els.stepTag.textContent = dim.order.join(" — ");
+    els.amount.value = state.amount;
+    drawLadder();
+    if (state.dim === "length") {
+      els.rulerWrap.style.display = "";
+      els.rulerHint.style.display = "";
+      drawRuler();
+    } else {
+      els.rulerWrap.style.display = "none";
+      els.rulerHint.style.display = "none";
+    }
+    renderUnitPicks();
+    renderChips();
+    renderResult();
+    renderTakeaways();
+  }
+
+  /* ===================== 事件 ===================== */
+  // 维度切换
+  els.switch.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    els.switch.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+    state.dim = btn.dataset.dim;
+    const d = DIMS[state.dim];
+    state.from = d.defFrom;
+    state.to = d.defTo;
+    state.amount = d.defAmt;
+    renderAll();
+  });
+
+  // 选源单位 / 目标单位
+  function pickHandler(e) {
+    const btn = e.target.closest("button.u");
+    if (!btn) return;
+    const u = btn.dataset.u, role = btn.dataset.role;
+    if (role === "from") state.from = u; else state.to = u;
+    renderAll();
+  }
+  els.fromPick.addEventListener("click", pickHandler);
+  els.toPick.addEventListener("click", pickHandler);
+
+  // 输入数量
+  els.amount.addEventListener("input", () => {
+    let v = parseInt(els.amount.value, 10);
+    if (isNaN(v) || v < 0) v = 0;
+    state.amount = v;
+    renderResult();
+    // 若正在长度模式且换算和尺子相关，可不联动；保持独立即可
+  });
+
+  // 例子 chip
+  els.chips.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.dataset.a === undefined) return;
+    state.amount = parseInt(btn.dataset.a, 10);
+    state.from = btn.dataset.f;
+    state.to = btn.dataset.t;
+    renderAll();
+  });
+
+  /* ===================== 初始化 ===================== */
+  setupRulerDrag();
+  renderAll();
+})();
+</script>
+</body>
+</html>

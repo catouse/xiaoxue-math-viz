@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多位数乘一位数 · 三年级上册</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+    --mono:"DejaVu Sans Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:700px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(760px,100%)}
+
+  /* 顶部算式 */
+  .algo{text-align:center;font-size:clamp(1.5rem,4.6vw,2.2rem);font-weight:800;margin-bottom:6px;letter-spacing:.02em}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .16em}
+  .algo .res{color:var(--green)}
+  .algo .res.hidden{color:var(--ink-faint);opacity:.5}
+
+  /* 两栏：左竖式 右拆位 */
+  .panes{display:flex;gap:clamp(20px,4vw,44px);justify-content:center;align-items:flex-start;
+    flex-wrap:wrap;margin:clamp(18px,3.5vw,30px) 0 clamp(10px,2vw,18px)}
+  .pane{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .pane-title{font-weight:800;font-size:1rem;color:var(--ink-soft);letter-spacing:.04em}
+
+  /* ===== 竖式 ===== */
+  .vert{font-family:var(--mono);font-size:clamp(2rem,7vw,3.1rem);line-height:1.18;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:clamp(14px,3vw,22px) clamp(18px,4vw,30px);box-shadow:0 3px 12px rgba(43,58,85,.06)}
+  .vrow{display:flex;justify-content:flex-end;align-items:flex-end;gap:0}
+  /* 每个数位一个格子，等宽对齐 */
+  .cellw{width:1ch;text-align:center;position:relative;display:inline-block}
+  .opcol{width:1.2ch;text-align:center;color:var(--ink-faint)}
+  .vrow.carry{font-size:.42em;height:1.6em;color:var(--gold);font-weight:800;margin-bottom:-.2em}
+  .carrymk{width:1ch;text-align:center;display:inline-block;opacity:0;transition:opacity .3s;line-height:1}
+  .carrymk.show{opacity:1}
+  .vdig{color:var(--ink);transition:color .3s,background .3s,transform .3s;border-radius:6px;display:inline-block;width:1ch}
+  .vdig.dim{color:var(--ink-faint);opacity:.45}
+  .vdig.active{color:#fff;background:var(--accent);transform:translateY(-1px)}
+  .vbar{border-top:.09em solid var(--ink);margin:.12em 0 .1em;width:100%}
+  .vres{color:var(--green);font-weight:800}
+  .vres .vdig{color:var(--green);width:1ch}
+  .vres .vdig.pending{color:var(--ink-faint);opacity:.35}
+  .vres .vdig.justwrote{animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  /* ===== 拆位 ===== */
+  .split{font-family:var(--mono);background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:clamp(14px,3vw,20px) clamp(16px,3.5vw,26px);box-shadow:0 3px 12px rgba(43,58,85,.06);
+    display:flex;flex-direction:column;gap:10px;min-width:min(300px,80vw)}
+  .sline{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    font-size:clamp(1.05rem,3vw,1.35rem);font-weight:700;opacity:.3;transition:opacity .35s;
+    padding:4px 8px;border-radius:10px}
+  .sline.on{opacity:1}
+  .sline.hundreds{color:var(--blue)} .sline.hundreds.on{background:var(--blue-wash)}
+  .sline.tens{color:var(--accent)} .sline.tens.on{background:var(--accent-wash)}
+  .sline.ones{color:var(--green)} .sline.ones.on{background:#dcebe0}
+  .sline .prod{font-weight:800}
+  .ssum{border-top:1px dashed var(--paper-line);margin-top:4px;padding-top:12px;
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:clamp(1.15rem,3.4vw,1.55rem);font-weight:800;color:var(--ink);opacity:.35;transition:opacity .35s}
+  .ssum.on{opacity:1}
+  .ssum .tot{color:var(--green)}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:3.6em;margin:clamp(10px,2vw,16px) 0 22px;color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.6;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 步骤按钮 */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 选题 */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:24px}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:4.2em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:2.4em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,60vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink);cursor:grab}
+  .r-a::-moz-range-thumb{border-color:var(--blue)} .r-b::-moz-range-thumb{border-color:var(--accent)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;align-items:center}
+  .chips .clab{font-weight:700;color:var(--ink-soft)}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .chip.active{background:var(--ink);color:#fdfaf3}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.92rem;min-height:1.3em;margin-top:6px}
+  .foot{margin-top:26px;text-align:center;color:var(--ink-faint);font-size:.86rem;line-height:1.6;max-width:640px}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">三年级上册 · 多位数乘一位数</div>
+    <h1>把多位数<em>按数位拆开</em>乘</h1>
+    <p class="sub">竖式不是魔法。它其实是把 <b>百、十、个</b> 分别乘一位数，<br>满几十就往前进几，最后合起来。</p>
+  </header>
+
+  <div class="stage">
+    <div class="algo" id="algo"></div>
+
+    <div class="panes">
+      <div class="pane">
+        <div class="pane-title">竖式（一位一位地乘）</div>
+        <div class="vert" id="vert"></div>
+      </div>
+      <div class="pane">
+        <div class="pane-title">拆位（看清它在干什么）</div>
+        <div class="split" id="split"></div>
+      </div>
+    </div>
+
+    <div class="story" id="story"></div>
+
+    <div class="steps">
+      <button id="btn-prev">‹ 上一步</button>
+      <button id="btn-next" class="primary">下一步 ›</button>
+      <button id="btn-reset">↺ 重来</button>
+    </div>
+
+    <div class="pick">
+      <div class="row">
+        <span class="lab">多位数</span>
+        <input type="range" class="r-a" id="s-a" min="100" max="999" value="234" step="1">
+        <span class="val a" id="v-a">234</span>
+      </div>
+      <div class="row">
+        <span class="lab">一位数</span>
+        <input type="range" class="r-b" id="s-b" min="2" max="9" value="6" step="1">
+        <span class="val b" id="v-b">6</span>
+      </div>
+      <div class="chips">
+        <span class="clab">试试：</span>
+        <span class="chip" data-a="234" data-b="6">234×6</span>
+        <span class="chip" data-a="408" data-b="7">408×7</span>
+        <span class="chip" data-a="125" data-b="8">125×8</span>
+        <span class="chip" data-a="307" data-b="5">307×5</span>
+        <span class="chip" data-a="999" data-b="9">999×9</span>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+
+    <div class="foot">
+      橙色高亮的是<b style="color:var(--accent)">当前正在乘的那一位</b>，上方<b style="color:var(--gold)">金色小数字</b>是进位，
+      绿色是逐位写出来的<b style="color:var(--green)">结果</b>。右边拆位法告诉你：竖式每一步，都在算「某一位的数位值 × 一位数」。
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ---------- 状态 ----------
+  // a: 多位数(100-999)  b: 一位数(2-9)  step: 0..N
+  // 步数：0=起始(只显示算式) ,然后每个数位一步(从个位到最高位),最后1步=合计/对照拆位
+  const st = { a: 234, b: 6, step: 0 };
+
+  // ---------- 纯计算：与 verify_multone.mjs 同一套逻辑 ----------
+  function compute(a, b){
+    const digsL = String(a).split("").reverse().map(Number); // 低位->高位 [个,十,百]
+    const nDig = digsL.length;
+    let carry = 0;
+    const steps = []; // 每个数位一条
+    const writtenL = []; // 结果低位->高位
+    for(let i=0;i<nDig;i++){
+      const d = digsL[i];
+      const prod = d*b;            // 单个数字*一位数
+      const total = prod + carry;  // 加上进位
+      const write = total % 10;    // 写下
+      const carryOut = Math.floor(total/10); // 进位
+      const placeVal = d * Math.pow(10, i);  // 数位值(个=d,十=d*10,百=d*100)
+      steps.push({ i, d, prod, carryIn:carry, total, write, carryOut, placeVal, placeProd:placeVal*b });
+      writtenL.push(write);
+      carry = carryOut;
+    }
+    // 最高位剩余进位（可能是两位，如 999×9 最高进 8）
+    let extra = [];
+    if(carry>0){ extra = String(carry).split("").reverse().map(Number); }
+    const resultDigitsL = writtenL.concat(extra); // 低位->高位 完整结果各位
+    const result = a*b;
+    // 结果字符串各位(高位->低位)
+    const resultStr = String(result);
+    return { digsL, nDig, steps, extra, resultDigitsL, result, resultStr };
+  }
+
+  // 结果一共几个数字位（决定竖式最大宽度）
+  function totalWidth(c){
+    // 竖式对齐宽度 = max(结果位数, 多位数位数) ；结果总是>=多位数位数
+    return Math.max(c.resultStr.length, c.nDig);
+  }
+
+  // 当前"正在算/已算"的数位数（从个位算起已完成多少位）
+  // step 0：什么都没算; step k(1..nDig)：算到第 k 位(即数位 index k-1); step nDig+1：合计对照
+  function doneDigits(){ const c = compute(st.a, st.b); return Math.min(st.step, c.nDig); }
+  function maxStep(){ const c = compute(st.a, st.b); return c.nDig + 1; } // 各数位 + 1个总结步
+
+  // ---------- 渲染竖式 ----------
+  function renderVert(){
+    const c = compute(st.a, st.b);
+    const W = totalWidth(c);
+    const step = st.step;
+    const activeIdx = (step>=1 && step<=c.nDig) ? step-1 : -1; // 当前高亮数位
+    const done = doneDigits();
+
+    // 进位行：把每个数位算完后的 carryOut 标在"下一位(更高位)"上方
+    // carryMarks[pos] = 该位在其上方要显示的进位值(来自更低位算出的 carryOut)
+    // 数位 i 算完产生 carryOut，进给数位 i+1；显示在 i+1 上方。
+    const carryMarks = new Array(W).fill(null); // 按"从右第几位"存(0=个位)
+    c.steps.forEach(sp=>{
+      if(sp.carryOut>0){
+        // 已经算到 sp 这位(或更后)时，进位才显现
+        if(step>=1 && sp.i < done){
+          const targetPos = sp.i+1; // 进到更高位
+          if(targetPos < W) carryMarks[targetPos] = sp.carryOut;
+        }
+      }
+    });
+
+    // 构造各行（右对齐：pos 0 = 最右）
+    // 行1：进位
+    let carryHtml = '<div class="vrow carry">';
+    for(let pos=W-1; pos>=0; pos--){
+      const v = carryMarks[pos];
+      carryHtml += `<span class="carrymk ${v!=null?'show':''}">${v!=null?v:''}</span>`;
+    }
+    carryHtml += '</div>';
+
+    // 行2：多位数 a（各数位，未算到的置灰）
+    let aHtml = '<div class="vrow">';
+    for(let pos=W-1; pos>=0; pos--){
+      const dig = (pos < c.nDig) ? c.digsL[pos] : null; // 该位是否属于 a
+      if(dig==null){ aHtml += `<span class="cellw"></span>`; }
+      else{
+        let cls = "vdig";
+        if(pos===activeIdx) cls += " active";
+        else if(step>=1 && pos>=done) cls += " dim";      // 还没轮到的位:淡
+        aHtml += `<span class="cellw"><span class="${cls}">${dig}</span></span>`;
+      }
+    }
+    aHtml += '</div>';
+
+    // 行3：× b（放在倒数第二行右侧，运算符列在最左多留一格）
+    let bHtml = '<div class="vrow"><span class="opcol">×</span>';
+    for(let pos=W-1; pos>=0; pos--){
+      if(pos===0){ bHtml += `<span class="cellw"><span class="vdig" style="color:var(--accent)">${st.b}</span></span>`; }
+      else { bHtml += `<span class="cellw"></span>`; }
+    }
+    bHtml += '</div>';
+
+    // 横线
+    const barHtml = '<div class="vbar"></div>';
+
+    // 行4：结果（逐位显现）——结果各位 resultDigitsL(低位->高位)
+    // 已写出的位数 = 与已完成数位对应；最高位的额外进位在"算完最高位"后出现
+    let shownResDigits = done; // 已算 done 位，结果就写出了 done 位(个/十/百...)
+    // 若已算完全部数位，额外进位位也显现
+    let showExtra = (done >= c.nDig) ? c.extra.length : 0;
+    const resLen = c.resultDigitsL.length; // 结果总位数
+    let rHtml = '<div class="vrow vres">';
+    for(let pos=W-1; pos>=0; pos--){
+      if(pos >= resLen){ rHtml += `<span class="cellw"></span>`; continue; }
+      const dig = c.resultDigitsL[pos];
+      // 该位是否已"写出"：pos < shownResDigits（个/十/百…）或属于额外进位且已显现
+      let visible;
+      if(pos < c.nDig){ visible = pos < shownResDigits; }
+      else { visible = showExtra>0; } // 额外进位位
+      let cls = "vdig";
+      if(!visible) cls += " pending";
+      // 刚写出的那一位(=当前 active 位对应结果)高亮弹入
+      if(visible && pos===activeIdx) cls += " justwrote";
+      if(visible && pos>=c.nDig && done>=c.nDig && step===c.nDig) cls += " justwrote";
+      rHtml += `<span class="cellw"><span class="${cls}">${dig}</span></span>`;
+    }
+    rHtml += '</div>';
+
+    $("vert").innerHTML = carryHtml + aHtml + bHtml + barHtml + rHtml;
+  }
+
+  // ---------- 渲染拆位 ----------
+  function renderSplit(){
+    const c = compute(st.a, st.b);
+    const done = doneDigits();
+    const step = st.step;
+    const names = ["个","十","百","千"];
+    const clsByPlace = ["ones","tens","hundreds","thousands"];
+    // 高位->低位显示（百,十,个）
+    let html = "";
+    for(let i=c.nDig-1; i>=0; i--){
+      const sp = c.steps[i];
+      // 该行(数位 i)在算到它时点亮
+      const on = (i < done);
+      const cls = clsByPlace[i] || "hundreds";
+      html += `<div class="sline ${cls} ${on?'on':''}">`
+            + `<span>${names[i]||''}位：${sp.placeVal} × ${st.b}</span>`
+            + `<span class="prod">= ${sp.placeProd}</span>`
+            + `</div>`;
+    }
+    // 合计：全部算完(进入总结步)才点亮
+    const sumOn = step > c.nDig;
+    const partList = [];
+    for(let i=c.nDig-1;i>=0;i--) partList.push(c.steps[i].placeProd);
+    html += `<div class="ssum ${sumOn?'on':''}">`
+          + `<span>${partList.join(" + ")}</span>`
+          + `<span class="tot">= ${c.result}</span>`
+          + `</div>`;
+    $("split").innerHTML = html;
+  }
+
+  // ---------- 顶部算式 ----------
+  function renderAlgo(){
+    const c = compute(st.a, st.b);
+    const showRes = st.step > c.nDig; // 只有最终步显示答案
+    const res = showRes
+      ? `<span class="res">${c.result}</span>`
+      : `<span class="res hidden">?</span>`;
+    $("algo").innerHTML =
+      `<span class="a">${st.a}</span><span class="op">×</span><span class="b">${st.b}</span><span class="op">=</span>${res}`;
+  }
+
+  // ---------- 说明条 ----------
+  function renderStory(){
+    const c = compute(st.a, st.b);
+    const names = ["个","十","百","千"];
+    const step = st.step;
+    let html;
+    if(step===0){
+      html = `要算 <b class="blue">${st.a}</b> × <b class="acc">${st.b}</b>。<br>`
+           + `办法是：<b class="gold">从个位起</b>，把每一位上的数字分别乘 <b class="acc">${st.b}</b>，一位一位来。`;
+    } else if(step<=c.nDig){
+      const sp = c.steps[step-1];
+      const nm = names[sp.i];
+      let line = `<b class="gold">${nm}位</b>：${sp.d} × ${st.b} = <b class="acc">${sp.prod}</b>`;
+      if(sp.carryIn>0) line += ` ，再加上进上来的 <b class="gold">${sp.carryIn}</b>，是 <b class="acc">${sp.total}</b>`;
+      line += `。<br>在${nm}位写 <b class="grn">${sp.write}</b>`;
+      if(sp.carryOut>0) line += ` ，<b class="gold">向前进 ${sp.carryOut}</b>`;
+      else line += ` （没有进位）`;
+      line += `。`;
+      html = line;
+    } else {
+      // 总结步：对照拆位法
+      const partsPlain = [];
+      for(let i=c.nDig-1;i>=0;i--){
+        partsPlain.push(`${c.steps[i].placeVal}×${st.b}`);
+      }
+      html = `合起来就是 <b class="grn">${c.result}</b>。<br>`
+           + `对照右边：竖式 = <b class="gold">${partsPlain.join(' + ')}</b> = <b class="grn">${c.result}</b>，`
+           + `就是把百、十、个的<b class="gold">数位值</b>分别乘 ${st.b} 再合起来。`;
+    }
+    $("story").innerHTML = html;
+  }
+
+  // ---------- 按钮 ----------
+  function renderButtons(){
+    const mx = maxStep();
+    $("btn-prev").disabled = st.step===0;
+    $("btn-next").disabled = st.step>=mx;
+    $("btn-next").textContent = (st.step===mx-1) ? "看合计 ›" : "下一步 ›";
+  }
+
+  // ---------- 选题控件 ----------
+  function renderPick(){
+    $("s-a").style.setProperty("--fa", ((st.a-100)/(999-100)*100)+"%");
+    $("s-b").style.setProperty("--fb", ((st.b-2)/(9-2)*100)+"%");
+    $("v-a").textContent = st.a;
+    $("v-b").textContent = st.b;
+    // chip 高亮
+    document.querySelectorAll(".chip").forEach(ch=>{
+      ch.classList.toggle("active", (+ch.dataset.a===st.a && +ch.dataset.b===st.b));
+    });
+    // 提示：是否有进位
+    const c = compute(st.a, st.b);
+    const hasCarry = c.steps.some(s=>s.carryOut>0);
+    $("note").textContent = hasCarry ? "" : `${st.a}×${st.b} 每一位都没满十，这题没有进位——正好看清「不进位」的样子。`;
+  }
+
+  // ---------- 总渲染 ----------
+  function render(){
+    renderAlgo();
+    renderVert();
+    renderSplit();
+    renderStory();
+    renderButtons();
+    renderPick();
+  }
+
+  // ---------- 事件 ----------
+  $("btn-next").addEventListener("click", ()=>{ if(st.step<maxStep()){ st.step++; render(); } });
+  $("btn-prev").addEventListener("click", ()=>{ if(st.step>0){ st.step--; render(); } });
+  $("btn-reset").addEventListener("click", ()=>{ st.step=0; render(); });
+
+  function setAB(a,b){ st.a=a; st.b=b; st.step=0; render(); }
+  $("s-a").addEventListener("input", e=> setAB(+e.target.value, st.b));
+  $("s-b").addEventListener("input", e=> setAB(st.a, +e.target.value));
+  document.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setAB(+ch.dataset.a, +ch.dataset.b));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

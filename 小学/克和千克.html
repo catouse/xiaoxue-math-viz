@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>克和千克 · 1 千克 = 1000 克</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+    /* 秤 / 天平 纸色系金属质感 */
+    --scale:#e2dccb; --scale-edge:#c7bfa6; --scale-face:#efe9d8; --dial:#fbf6ec;
+    /* 物体柔和纸墨色 */
+    --obj-a:#d9c0a0; --obj-b:#c9d6cf; --obj-c:#d3c6dc; --obj-d:#cdd9e2; --obj-e:#e2c9bb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(20px,3.5vw,34px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  h1 em.b{color:var(--blue)}
+  h1 em.b::after{background:var(--blue-wash)}
+  h1 em.g{color:var(--gold)}
+  h1 em.g::after{background:#f0e2c4}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(820px,100%);
+    display:flex;flex-direction:column;align-items:center}
+
+  /* ── 模式切换 ── */
+  .mode{display:flex;gap:6px;background:#efe7d6;padding:5px;border-radius:999px;margin-bottom:clamp(18px,3vw,26px);flex-wrap:wrap;justify-content:center}
+  .mode button{border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;
+    font-size:.95rem;color:var(--ink-soft);padding:9px 20px;border-radius:999px;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .mode button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 2px 6px rgba(43,58,85,.12)}
+
+  .panel{width:100%;display:none;flex-direction:column;align-items:center}
+  .panel.on{display:flex;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ── 读数区 ── */
+  .readout{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:clamp(10px,2vw,16px);text-align:center}
+  .readline{display:flex;align-items:baseline;justify-content:center;gap:12px;flex-wrap:wrap}
+  .rlabel{font-size:.95rem;font-weight:700;color:var(--ink-soft)}
+  .cn{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.6rem,6vw,2.4rem);line-height:1;color:var(--ink)}
+  .cn.acc{color:var(--accent)} .cn.blue{color:var(--blue)} .cn.grn{color:var(--green)}
+
+  .hint{min-height:1.6em;font-size:1.02rem;font-weight:700;color:var(--ink-soft);margin:2px 0 clamp(10px,2vw,16px);text-align:center;line-height:1.5}
+  .hint b.grn{color:var(--green)} .hint b.acc{color:var(--accent)} .hint b.blue{color:var(--blue)} .hint b.gold{color:var(--gold)}
+
+  /* ── 秤 / 天平 舞台 ── */
+  .scale-wrap{width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 0 8px}
+  .scale-wrap svg{display:block;margin:0 auto}
+  .scale-wrap svg text{user-select:none}
+
+  /* ── 物体货架 ── */
+  .shelf-title{align-self:flex-start;font-size:.9rem;font-weight:800;color:var(--ink);margin:6px 0 10px;
+    display:flex;align-items:center;gap:8px}
+  .shelf-title .dot{width:11px;height:11px;border-radius:50%;background:var(--accent)}
+  .shelf{width:100%;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .chip{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:9px 15px;border-radius:14px;
+    display:inline-flex;align-items:center;gap:8px;transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .chip:hover{transform:translateY(-3px);border-color:var(--accent-soft);color:var(--accent)}
+  .chip.on{background:var(--accent-wash);border-color:var(--accent-soft);color:var(--accent)}
+  .chip.on.blue{background:var(--blue-wash);border-color:var(--blue);color:var(--blue)}
+  .chip .ic{font-size:1.1rem;line-height:1}
+
+  /* ── 按钮 ── */
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;
+    margin-top:clamp(16px,3vw,22px);border-top:1px dashed var(--paper-line);padding-top:clamp(16px,3vw,22px);width:100%}
+  .btn{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:11px 22px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .btn:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .btn.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .btn.primary:hover{background:var(--accent);border-color:var(--accent)}
+
+  /* ── 换算面板 ── */
+  .conv-pick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(14px,3vw,20px)}
+  .conv-pick button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:14px;transition:all .2s}
+  .conv-pick button.on{background:var(--blue-wash);border-color:var(--blue);color:var(--blue)}
+
+  .conv-stage{width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vw,16px)}
+  .thou-vis{width:100%;overflow-x:auto;padding:4px 0}
+  .thou-vis svg{display:block;margin:0 auto}
+  .zoom-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;min-height:44px}
+  .zoom-lab{font-size:.95rem;font-weight:700;color:var(--ink-soft)}
+
+  /* 换算题 */
+  .quiz{width:min(480px,100%);background:#fbf5e9;border:1.5px solid var(--paper-line);border-radius:20px;
+    padding:clamp(16px,3vw,22px);display:flex;flex-direction:column;align-items:center;gap:14px}
+  .quiz .q{font-size:clamp(1.15rem,4.2vw,1.5rem);font-weight:800;color:var(--ink);text-align:center;line-height:1.4}
+  .quiz .q b.blue{color:var(--blue)} .quiz .q b.acc{color:var(--accent)}
+  .quiz .q .blank{display:inline-block;min-width:2.8em;border-bottom:3px solid var(--accent-soft);
+    text-align:center;color:var(--accent);font-variant-numeric:tabular-nums}
+  .opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .opts button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1.05rem;color:var(--ink);padding:12px 20px;border-radius:14px;
+    min-width:84px;font-variant-numeric:tabular-nums;transition:all .18s cubic-bezier(.22,1,.36,1)}
+  .opts button:hover{transform:translateY(-3px);border-color:var(--blue);color:var(--blue)}
+  .opts button.right{background:#d9ecdc;border-color:var(--green);color:var(--green);animation:pop .4s cubic-bezier(.22,1.4,.36,1)}
+  .opts button.wrong{background:#f6ddd3;border-color:var(--accent-soft);color:var(--accent)}
+  .opts button:disabled{cursor:default}
+  .qfeed{min-height:1.6em;font-weight:800;font-size:1.05rem;text-align:center;line-height:1.4}
+  .qfeed.ok{color:var(--green)} .qfeed.no{color:var(--accent)}
+
+  /* 掂量估计：单位选择 */
+  .guess{width:min(520px,100%);background:#fbf5e9;border:1.5px solid var(--paper-line);border-radius:20px;
+    padding:clamp(16px,3vw,24px);display:flex;flex-direction:column;align-items:center;gap:16px}
+  .guess .obj-big{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .guess .obj-emoji{font-size:clamp(3rem,12vw,4.4rem);line-height:1}
+  .guess .obj-cap{font-size:1.1rem;font-weight:800;color:var(--ink)}
+  .guess .ask{font-size:clamp(1.05rem,4vw,1.35rem);font-weight:800;color:var(--ink);text-align:center;line-height:1.4}
+  .guess .ask b.acc{color:var(--accent)} .guess .ask b.blue{color:var(--blue)}
+  .uopts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .uopts button{border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1.15rem;color:var(--ink);padding:14px 30px;border-radius:16px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .18s cubic-bezier(.22,1,.36,1)}
+  .uopts button .u-sub{font-size:.8rem;font-weight:700;color:var(--ink-faint)}
+  .uopts button:hover{transform:translateY(-3px)}
+  .uopts button.g{border-color:var(--accent-soft)} .uopts button.g:hover{border-color:var(--accent);color:var(--accent)}
+  .uopts button.kg{border-color:var(--blue)} .uopts button.kg:hover{color:var(--blue)}
+  .uopts button.right{background:#d9ecdc;border-color:var(--green);color:var(--green);animation:pop .4s cubic-bezier(.22,1.4,.36,1)}
+  .uopts button.right .u-sub{color:var(--green)}
+  .uopts button.wrong{background:#f6ddd3;border-color:var(--accent-soft);color:var(--accent);opacity:.75}
+  .uopts button:disabled{cursor:default}
+
+  /* ── 小抄卡 ── */
+  .tips{display:flex;gap:14px;margin-top:clamp(16px,3vw,22px);flex-wrap:wrap;justify-content:center;width:100%}
+  .tip{flex:1 1 220px;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:14px 16px;font-size:.95rem;line-height:1.55;color:var(--ink-soft)}
+  .tip .h{font-weight:800;color:var(--ink);margin-bottom:5px;display:flex;align-items:center;gap:7px}
+  .tip .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .tip.a .dot{background:var(--accent)} .tip.b .dot{background:var(--blue)} .tip.c .dot{background:var(--gold)}
+  .tip b.acc{color:var(--accent)} .tip b.blue{color:var(--blue)} .tip b.grn{color:var(--green)} .tip b.gold{color:var(--gold)}
+
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  /* 秤指针摆动 */
+  @keyframes needleSwing{0%{transform:rotate(-6deg)}30%{transform:rotate(4deg)}55%{transform:rotate(-2deg)}75%{transform:rotate(1deg)}100%{transform:rotate(0)}}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">二年级下册 · 克和千克</div>
+    <h1>掂一掂，称一称：<em>克</em>和<em class="b">千克</em></h1>
+    <p class="sub">克（g）是小单位，一枚硬币约几克；千克（kg）是大单位，一袋盐约 1 千克。<br><em class="g">1 千克 = 1000 克</em>。把东西放上秤，读出它有多重。</p>
+  </header>
+
+  <div class="stage">
+    <div class="mode">
+      <button id="mA" class="on">放上秤称一称</button>
+      <button id="mB">克 ↔ 千克</button>
+      <button id="mC">掂一掂，选单位</button>
+    </div>
+
+    <!-- ══════════ 任务A：放上秤称一称 ══════════ -->
+    <section id="panelA" class="panel on">
+      <div class="readout">
+        <div class="readline">
+          <span class="rlabel">正在称的是：</span>
+          <span class="cn acc" id="objName">一个苹果</span>
+        </div>
+        <div class="readline">
+          <span class="rlabel">它有：</span>
+          <span class="cn grn" id="objRead">200 克</span>
+        </div>
+      </div>
+      <div class="hint" id="hintA">把物体放上秤盘，指针指到几，就是多重。轻的东西用 <b class="acc">克</b>，重的东西用 <b class="blue">千克</b>。</div>
+
+      <div class="scale-wrap" id="scaleWrap"></div>
+
+      <div class="shelf-title"><span class="dot"></span>点一个物体，放到秤上称</div>
+      <div class="shelf" id="shelfA"></div>
+
+      <div class="controls">
+        <button class="btn primary" id="nextA">换一个物体 →</button>
+      </div>
+    </section>
+
+    <!-- ══════════ 任务B：克 ↔ 千克 ══════════ -->
+    <section id="panelB" class="panel">
+      <div class="conv-pick" id="convPick">
+        <button data-c="one" class="on">1 千克里有多少克</button>
+        <button data-c="quiz">换算题</button>
+      </div>
+
+      <!-- B1：1 千克 = 1000 克 演示（天平） -->
+      <div class="conv-stage" id="convOne">
+        <div class="hint" id="hintB">天平左边放 <b class="blue">1 千克</b> 的盐，右边要放 <b class="acc">1000</b> 个 1 克的小砝码，才刚好平衡！</div>
+        <div class="thou-vis" id="thouVis"></div>
+        <div class="zoom-row">
+          <span class="zoom-lab">1000 太多看不清？</span>
+          <button class="btn" id="zoomBtn">🔍 放大看其中 10 克</button>
+          <button class="btn" id="zoomReset" style="display:none">↩ 看回整袋 1 千克</button>
+        </div>
+        <div class="cn" style="margin-top:4px;font-size:clamp(1.4rem,5vw,2rem)"><span style="color:var(--blue)">1 千克</span> <span style="color:var(--gold)">=</span> <span style="color:var(--accent)">1000 克</span></div>
+      </div>
+
+      <!-- B2：换算题 -->
+      <div class="conv-stage" id="convQuiz" style="display:none">
+        <div class="quiz">
+          <div class="q" id="quizQ"></div>
+          <div class="opts" id="quizOpts"></div>
+          <div class="qfeed" id="quizFeed"></div>
+        </div>
+        <button class="btn primary" id="nextQuiz">换一道题 →</button>
+      </div>
+    </section>
+
+    <!-- ══════════ 任务C：掂一掂，选单位 ══════════ -->
+    <section id="panelC" class="panel">
+      <div class="hint" id="hintC">这个东西大概有多重？该用 <b class="acc">克</b> 还是 <b class="blue">千克</b> 更合适？先掂一掂再选。</div>
+      <div class="guess">
+        <div class="obj-big">
+          <div class="obj-emoji" id="guessEmoji">🍎</div>
+          <div class="obj-cap" id="guessCap">一个苹果</div>
+        </div>
+        <div class="ask" id="guessAsk">称 <b class="acc">一个苹果</b>，用哪个单位合适？</div>
+        <div class="uopts" id="uopts">
+          <button class="g" data-u="g">克<span class="u-sub">g · 小单位</span></button>
+          <button class="kg" data-u="kg">千克<span class="u-sub">kg · 大单位</span></button>
+        </div>
+        <div class="qfeed" id="guessFeed"></div>
+      </div>
+      <div class="controls">
+        <button class="btn primary" id="nextC">换一个 →</button>
+      </div>
+    </section>
+
+    <div class="tips">
+      <div class="tip a"><div class="h"><span class="dot"></span>克是小单位</div>
+        称硬币、鸡蛋、苹果这些轻的东西用 <b class="acc">克</b>（g）。一枚 1 元硬币约 <b class="acc">6 克</b>，一个苹果约 <b class="acc">200 克</b>。</div>
+      <div class="tip b"><div class="h"><span class="dot"></span>千克是大单位</div>
+        称体重、一袋米、一桶油这些重的东西用 <b class="blue">千克</b>（kg，也叫公斤）。一袋盐约 <b class="blue">1 千克</b>。</div>
+      <div class="tip c"><div class="h"><span class="dot"></span>怎么换算</div>
+        <b class="gold">1 千克 = 1000 克</b>。千克换克 <b class="grn">×1000</b>（3 千克 = 3000 克）；克换千克 <b class="grn">÷1000</b>（2000 克 = 2 千克）。</div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+/* ═══════════════ 1. 纯逻辑（与 verify_mass.mjs 同源） ═══════════════ */
+function kgToG(kg){ return kg*1000; }                    // kg 千克 = kg*1000 克
+function gToKgG(g){ return { kg:Math.floor(g/1000), g:g%1000 }; }
+function formatKgG(g){                                     // 分解成「x 千克 y 克」
+  const r = gToKgG(g);
+  if(r.kg===0 && r.g===0) return "0 克";
+  let s="";
+  if(r.kg>0) s+=r.kg+" 千克";
+  if(r.g>0)  s+=(s?" ":"")+r.g+" 克";
+  return s;
+}
+// 一个物体的最合适单位：< 1000 克用克，>= 1000 克用千克
+function bestUnit(g){ return g < 1000 ? 'g' : 'kg'; }
+// 把克数写成给人看的读数（跟着最合适单位走）
+function readWeight(g){
+  if(bestUnit(g)==='g') return g + ' 克';
+  const r = gToKgG(g);
+  if(r.g===0) return r.kg + ' 千克';
+  return r.kg + ' 千克 ' + r.g + ' 克';
+}
+
+/* ═══════════════ 2. 物体清单（真实克数，含轻/重两类） ═══════════════ */
+const OBJECTS = [
+  { id:'coin',   name:'一枚 1 元硬币', emoji:'🪙', g:6,    color:'var(--obj-d)' },
+  { id:'egg',    name:'一个鸡蛋',      emoji:'🥚', g:50,   color:'var(--obj-a)' },
+  { id:'apple',  name:'一个苹果',      emoji:'🍎', g:200,  color:'var(--obj-e)' },
+  { id:'salt',   name:'一袋盐',        emoji:'🧂', g:1000, color:'var(--obj-b)' },
+  { id:'melon',  name:'一个西瓜',      emoji:'🍉', g:4000, color:'var(--obj-b)' },
+  { id:'rice',   name:'一袋大米',      emoji:'🌾', g:5000, color:'var(--obj-a)' },
+  { id:'dog',    name:'一只小狗',      emoji:'🐕', g:8000, color:'var(--obj-c)' },
+  { id:'kid',    name:'一个小朋友',    emoji:'🧒', g:25000,color:'var(--obj-d)' },
+];
+const byId = id => OBJECTS.find(o=>o.id===id);
+
+/* ═══════════════ 3. 秤参数 —— 指针角度随克数走 ═══════════════ */
+// 表盘：克档（0..1000 克，超过就看千克表盘）；千克档（0..30 千克）
+// 指针角度用一个纯函数算，verify 会核对边界值
+const DIAL = { cx:150, cy:150, r:120, a0:-135, a1:135 };  // 起止角度（度），共 270°
+function dialAngle(value, maxValue){                       // value/maxValue → 角度(度)
+  const t = Math.max(0, Math.min(1, value/maxValue));
+  return DIAL.a0 + t*(DIAL.a1 - DIAL.a0);
+}
+// 该物体在哪种表盘上称、满量程多少、指针指的读数值
+function scalePlan(g){
+  if(g < 1000)  return { mode:'g',  max:1000, value:g,      unit:'克',  label:'克秤 · 满 1000 克' };
+  // 千克秤：满 30 千克，指针按千克走（保留小数用于摆位，读数用整千克/千克+克）
+  return          { mode:'kg', max:30,   value:g/1000, unit:'千克', label:'千克秤 · 满 30 千克' };
+}
+
+/* ═══════════════ 4. 任务A：放上秤称一称 ═══════════════ */
+const A = { cur:'apple' };
+const $scaleWrap = document.getElementById('scaleWrap');
+const $shelfA = document.getElementById('shelfA');
+
+function polar(cx,cy,r,angDeg){
+  const a = (angDeg-90)*Math.PI/180;   // -90 让 0° 指向正上方前先转到数学系；这里 a0=-135 即左上
+  return { x: cx + r*Math.cos(a), y: cy + r*Math.sin(a) };
+}
+// 更直观：角度按“表盘顶部为中值”布局。用 (angDeg) 直接旋转指针即可，刻度也照此画。
+function ptAt(cx,cy,r,angDeg){
+  const a = angDeg*Math.PI/180;
+  return { x: cx + r*Math.sin(a), y: cy - r*Math.cos(a) };  // 0°朝上，正角顺时针
+}
+
+function drawScale(){
+  const o = byId(A.cur);
+  const plan = scalePlan(o.g);
+  const D = DIAL;
+  const W = 300, H = 340;
+  const cx = D.cx, cy = D.cy, r = D.r;
+
+  // 刻度：把满量程分成若干大格
+  const majors = (plan.mode==='g') ? 10 : 6;   // 克秤 0,100..1000；千克秤 0,5..30
+  const stepVal = plan.max / majors;
+  let ticks = '';
+  for(let i=0;i<=majors;i++){
+    const val = i*stepVal;
+    const ang = dialAngle(val, plan.max);
+    const outer = ptAt(cx,cy,r-6,ang);
+    const inner = ptAt(cx,cy,r-20,ang);
+    ticks += `<line x1="${inner.x.toFixed(1)}" y1="${inner.y.toFixed(1)}" x2="${outer.x.toFixed(1)}" y2="${outer.y.toFixed(1)}" stroke="var(--ink-soft)" stroke-width="2"/>`;
+    const tl = ptAt(cx,cy,r-38,ang);
+    const label = (plan.mode==='g') ? val : val;
+    ticks += `<text x="${tl.x.toFixed(1)}" y="${tl.y.toFixed(1)}" text-anchor="middle" dominant-baseline="central"
+      font-family="'Noto Sans SC',sans-serif" font-size="13" font-weight="800" fill="var(--ink-soft)">${label}</text>`;
+    // 小格
+    if(i<majors){
+      for(let j=1;j<5;j++){
+        const mv = val + j*stepVal/5;
+        const ma = dialAngle(mv, plan.max);
+        const mo = ptAt(cx,cy,r-6,ma), mi = ptAt(cx,cy,r-13,ma);
+        ticks += `<line x1="${mi.x.toFixed(1)}" y1="${mi.y.toFixed(1)}" x2="${mo.x.toFixed(1)}" y2="${mo.y.toFixed(1)}" stroke="var(--ink-faint)" stroke-width="1"/>`;
+      }
+    }
+  }
+
+  // 指针角度
+  const needleAng = dialAngle(plan.value, plan.max);
+  const tip = ptAt(cx,cy,r-30,needleAng);
+  const tail = ptAt(cx,cy,-16,needleAng);
+  const needleColor = (plan.mode==='g') ? 'var(--accent)' : 'var(--blue)';
+
+  // 单位铭牌
+  const unitTag = `<text x="${cx}" y="${cy+58}" text-anchor="middle" font-family="'Noto Sans SC',sans-serif"
+    font-size="15" font-weight="800" fill="${needleColor}">${plan.unit}</text>`;
+  // 表盘中央读数
+  const readTxt = readWeight(o.g);
+
+  // 秤盘上的物体（emoji）
+  const panY = 40;
+  const objBlock = `
+    <g>
+      <ellipse cx="${cx}" cy="${panY+6}" rx="66" ry="12" fill="rgba(43,58,85,.10)"/>
+      <rect x="${cx-70}" y="${panY-2}" width="140" height="12" rx="6" fill="var(--scale-face)" stroke="var(--scale-edge)" stroke-width="1.6"/>
+      <line x1="${cx}" y1="${panY+10}" x2="${cx}" y2="${cy-r-6}" stroke="var(--scale-edge)" stroke-width="4"/>
+      <text x="${cx}" y="${panY-14}" text-anchor="middle" dominant-baseline="central" font-size="40">${o.emoji}</text>
+    </g>`;
+
+  const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"
+      aria-label="秤上称${o.name}，${readTxt}">
+    <!-- 秤身表盘 -->
+    <circle cx="${cx}" cy="${cy}" r="${r+14}" fill="var(--scale)" stroke="var(--scale-edge)" stroke-width="2.5"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--dial)" stroke="var(--scale-edge)" stroke-width="1.6"/>
+    ${objBlock}
+    ${ticks}
+    ${unitTag}
+    <!-- 中央读数牌 -->
+    <rect x="${cx-58}" y="${cy-8}" width="116" height="34" rx="9" fill="#fff" stroke="var(--paper-line)" stroke-width="1.4"/>
+    <text x="${cx}" y="${cy+10}" text-anchor="middle" dominant-baseline="central"
+      font-family="'Noto Sans SC',sans-serif" font-size="17" font-weight="800" fill="var(--green)">${readTxt}</text>
+    <!-- 指针（带一次摆动动画） -->
+    <g style="transform-box:fill-box;transform-origin:${cx}px ${cy}px;animation:needleSwing .7s cubic-bezier(.3,1.3,.5,1)">
+      <line x1="${tail.x.toFixed(1)}" y1="${tail.y.toFixed(1)}" x2="${tip.x.toFixed(1)}" y2="${tip.y.toFixed(1)}"
+        stroke="${needleColor}" stroke-width="3.4" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${cy}" r="8" fill="${needleColor}"/>
+      <circle cx="${cx}" cy="${cy}" r="3.4" fill="#fff"/>
+    </g>
+    <!-- 底座 -->
+    <rect x="${cx-46}" y="${cy+r+10}" width="92" height="18" rx="7" fill="var(--scale)" stroke="var(--scale-edge)" stroke-width="1.8"/>
+  </svg>`;
+  $scaleWrap.innerHTML = svg;
+}
+
+function renderReadA(){
+  const o = byId(A.cur);
+  document.getElementById('objName').textContent = o.name;
+  document.getElementById('objRead').textContent = readWeight(o.g);
+  const $h = document.getElementById('hintA');
+  const u = bestUnit(o.g);
+  if(u==='g'){
+    $h.innerHTML = '<b class="acc">'+o.name+'</b> 比较轻，用 <b class="acc">克</b> 就够了，它约 <b class="grn">'+o.g+' 克</b>。';
+  } else {
+    $h.innerHTML = '<b class="blue">'+o.name+'</b> 比较重，要用 <b class="blue">千克</b>，它约 <b class="grn">'+readWeight(o.g)+'</b>（'+o.g+' 克）。';
+  }
+}
+
+function renderShelfA(){
+  $shelfA.innerHTML = OBJECTS.map(o=>{
+    const heavy = o.g>=1000;
+    return `<button class="chip ${heavy?'blue':''} ${o.id===A.cur?'on':''}" data-id="${o.id}">
+       <span class="ic">${o.emoji}</span>${o.name}
+     </button>`;
+  }).join('');
+}
+
+function selectObj(id){
+  A.cur = id;
+  drawScale(); renderReadA();
+  document.querySelectorAll('#shelfA .chip').forEach(c=>c.classList.toggle('on', c.dataset.id===id));
+}
+
+$shelfA.addEventListener('click', e=>{
+  const b = e.target.closest('.chip'); if(!b) return;
+  selectObj(b.dataset.id);
+});
+document.getElementById('nextA').addEventListener('click', ()=>{
+  const i = OBJECTS.findIndex(o=>o.id===A.cur);
+  const next = OBJECTS[(i+1)%OBJECTS.length];
+  selectObj(next.id);
+});
+
+/* ═══════════════ 5. 任务B1：1 千克 = 1000 克 演示（天平） ═══════════════ */
+const $thouVis = document.getElementById('thouVis');
+let thouZoom = false;
+
+// 整体：一架天平，左盘 1 袋盐（1 千克），右盘 一堆 1 克小砝码（画成 10×100 的点阵示意 1000）
+function drawThou(){
+  if(!thouZoom){
+    const W = 720, H = 300;
+    const cx = W/2, beamY = 70, armLen = 250;
+    const lx = cx - armLen, rx = cx + armLen;   // 两盘中心 x
+    const panY = beamY + 70;
+
+    // 右盘 1000 个 1 克：画 10 行 × 100 列太密，改为 20 列 × 50 行的小点阵在一个框里，标注 ×1000
+    // 用一个整齐网格 25 列 × 40 行 = 1000 个小方点
+    const cols=40, rows=25, gap=6, dot=4;
+    const gridW = cols*gap, gridH = rows*gap;
+    const gx = rx - gridW/2, gy = panY - gridH - 6;
+    let dots='';
+    for(let r0=0;r0<rows;r0++){
+      for(let c0=0;c0<cols;c0++){
+        dots += `<rect x="${(gx+c0*gap).toFixed(1)}" y="${(gy+r0*gap).toFixed(1)}" width="${dot}" height="${dot}" rx="1" fill="var(--accent-soft)"/>`;
+      }
+    }
+
+    const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img"
+        aria-label="天平：左边1千克盐，右边1000个1克砝码，正好平衡">
+      <!-- 立柱 -->
+      <rect x="${cx-6}" y="${beamY}" width="12" height="${H-beamY-30}" rx="4" fill="var(--scale)" stroke="var(--scale-edge)" stroke-width="1.6"/>
+      <rect x="${cx-70}" y="${H-30}" width="140" height="16" rx="7" fill="var(--scale)" stroke="var(--scale-edge)" stroke-width="1.8"/>
+      <!-- 横梁（水平＝平衡） -->
+      <line x1="${lx}" y1="${beamY}" x2="${rx}" y2="${beamY}" stroke="var(--scale-edge)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${beamY}" r="9" fill="var(--gold)"/>
+      <!-- 吊绳 -->
+      <line x1="${lx}" y1="${beamY}" x2="${lx}" y2="${panY-20}" stroke="var(--scale-edge)" stroke-width="1.6"/>
+      <line x1="${rx}" y1="${beamY}" x2="${rx}" y2="${panY-20}" stroke="var(--scale-edge)" stroke-width="1.6"/>
+      <!-- 左盘：1 千克盐 -->
+      <text x="${lx}" y="${panY-56}" text-anchor="middle" font-size="46">🧂</text>
+      <rect x="${lx-30}" y="${panY-24}" width="60" height="20" rx="5" fill="var(--blue-wash)" stroke="var(--blue)" stroke-width="1.4"/>
+      <text x="${lx}" y="${panY-14}" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans SC',sans-serif" font-size="12" font-weight="800" fill="var(--blue)">1 千克</text>
+      <path d="M ${lx-56} ${panY} Q ${lx} ${panY+26} ${lx+56} ${panY}" fill="none" stroke="var(--blue)" stroke-width="2.4"/>
+      <!-- 右盘：1000 个 1 克 -->
+      ${dots}
+      <rect x="${rx-42}" y="${panY-2}" width="84" height="20" rx="5" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="1.4"/>
+      <text x="${rx}" y="${panY+8}" text-anchor="middle" dominant-baseline="central" font-family="'Noto Sans SC',sans-serif" font-size="12" font-weight="800" fill="var(--accent)">1000 个 1 克</text>
+      <path d="M ${rx-56} ${panY+22} Q ${rx} ${panY+48} ${rx+56} ${panY+22}" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+      <!-- 平衡标记 -->
+      <text x="${cx}" y="${beamY-16}" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="13" font-weight="800" fill="var(--gold)">⚖ 一样重，平衡了</text>
+    </svg>`;
+    $thouVis.innerHTML = svg;
+  } else {
+    // 放大：右盘随手抓 10 个 1 克，看清「1 克」有多小
+    const per=64, x0=30, y0=44, n=10;
+    const W = x0*2 + n*per, H = 150;
+    let boxes='';
+    for(let k=0;k<n;k++){
+      const x = x0 + k*per;
+      boxes += `<rect x="${x}" y="${y0}" width="${per-12}" height="${per-12}" rx="8" fill="var(--accent-wash)" stroke="var(--accent-soft)" stroke-width="1.8"/>`;
+      boxes += `<text x="${x+(per-12)/2}" y="${y0+(per-12)/2}" text-anchor="middle" dominant-baseline="central"
+        font-family="'Noto Sans SC',sans-serif" font-size="13" font-weight="800" fill="var(--accent)">1克</text>`;
+    }
+    const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="放大看10个1克砝码">
+      <text x="${x0}" y="26" font-family="'Noto Sans SC',sans-serif" font-size="13" font-weight="800" fill="var(--accent)">放大：这是其中 10 个 1 克。要 100 组这样才凑够 1000 克 = 1 千克。</text>
+      ${boxes}
+    </svg>`;
+    $thouVis.innerHTML = svg;
+  }
+}
+document.getElementById('zoomBtn').addEventListener('click', ()=>{
+  thouZoom = true; drawThou();
+  document.getElementById('zoomBtn').style.display='none';
+  document.getElementById('zoomReset').style.display='';
+  document.getElementById('hintB').innerHTML = '放大看：一个 <b class="acc">1 克</b> 很轻很小。要排 <b class="acc">1000</b> 个 1 克，才和 <b class="blue">1 千克</b> 一样重。';
+});
+document.getElementById('zoomReset').addEventListener('click', ()=>{
+  thouZoom = false; drawThou();
+  document.getElementById('zoomBtn').style.display='';
+  document.getElementById('zoomReset').style.display='none';
+  document.getElementById('hintB').innerHTML = '天平左边放 <b class="blue">1 千克</b> 的盐，右边要放 <b class="acc">1000</b> 个 1 克的小砝码，才刚好平衡！';
+});
+
+/* ═══════════════ 6. 任务B2：换算题 ═══════════════ */
+// 题型：千克->克（kg*1000）；克(整千)->千克（g/1000）
+const $quizQ = document.getElementById('quizQ');
+const $quizOpts = document.getElementById('quizOpts');
+const $quizFeed = document.getElementById('quizFeed');
+let quiz = null;
+
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function uniqTrim(arr, ans, fillers){
+  let s = [...new Set(arr)];
+  let fi = 0;
+  while(s.length<4 && fi<fillers.length){ if(!s.includes(fillers[fi])) s.push(fillers[fi]); fi++; }
+  s = s.slice(0,4);
+  if(!s.includes(ans)) s[0]=ans;
+  return shuffle(s);
+}
+
+function makeQuiz(){
+  const kind = Math.random()<0.5 ? 'kg2g' : 'g2kg';
+  const n = [2,3,4,5,6,8][Math.floor(Math.random()*6)];
+  if(kind==='kg2g'){
+    const ans = kgToG(n);                                  // n*1000
+    quiz = { kind, ans,
+      q:`<b class="blue">${n} 千克</b> = <span class="blank" id="blk">?</span> <b class="acc">克</b>`,
+      opts:uniqTrim([ans, n*100, ans+1000, n*10], ans, [n*100, ans+1000, ans-1000||n*100]) };
+  } else {
+    const g = kgToG(n);                                    // 整千克
+    const ans = n;                                         // g/1000
+    quiz = { kind, ans,
+      q:`<b class="acc">${g} 克</b> = <span class="blank" id="blk">?</span> <b class="blue">千克</b>`,
+      opts:uniqTrim([ans, g, ans*10, ans+1], ans, [g, ans+1, ans*10]) };
+  }
+  renderQuiz();
+}
+function renderQuiz(){
+  $quizQ.innerHTML = quiz.q;
+  $quizFeed.textContent=''; $quizFeed.className='qfeed';
+  $quizOpts.innerHTML = quiz.opts.map(v=>`<button data-v="${v}">${v}</button>`).join('');
+}
+$quizOpts.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b || b.disabled) return;
+  const v = +b.dataset.v;
+  const blk = document.getElementById('blk');
+  if(v===quiz.ans){
+    b.classList.add('right');
+    if(blk){ blk.textContent = quiz.ans; }
+    $quizFeed.textContent = '答对了！' + (quiz.kind==='kg2g'?'千克换克要 ×1000。':'克换千克要 ÷1000。');
+    $quizFeed.className='qfeed ok';
+    $quizOpts.querySelectorAll('button').forEach(x=>x.disabled=true);
+  } else {
+    b.classList.add('wrong'); b.disabled=true;
+    $quizFeed.textContent = '再想想～ 1 千克 = 1000 克哦。';
+    $quizFeed.className='qfeed no';
+  }
+});
+document.getElementById('nextQuiz').addEventListener('click', makeQuiz);
+
+// B 面板内部两页切换
+document.getElementById('convPick').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#convPick button').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  const one = b.dataset.c==='one';
+  document.getElementById('convOne').style.display = one?'flex':'none';
+  document.getElementById('convQuiz').style.display = one?'none':'flex';
+  if(!one && !quiz) makeQuiz();
+});
+
+/* ═══════════════ 7. 任务C：掂一掂，选单位 ═══════════════ */
+const $guessEmoji = document.getElementById('guessEmoji');
+const $guessCap = document.getElementById('guessCap');
+const $guessAsk = document.getElementById('guessAsk');
+const $uopts = document.getElementById('uopts');
+const $guessFeed = document.getElementById('guessFeed');
+let guessObj = null;
+
+function newGuess(){
+  // 随机挑一个物体，正确答案 = bestUnit(它的克数)
+  let pick;
+  do { pick = OBJECTS[Math.floor(Math.random()*OBJECTS.length)]; } while(pick===guessObj);
+  guessObj = pick;
+  $guessEmoji.textContent = pick.emoji;
+  $guessCap.textContent = pick.name;
+  $guessAsk.innerHTML = '称 <b class="acc">'+pick.name+'</b>，用哪个单位合适？';
+  $guessFeed.textContent=''; $guessFeed.className='qfeed';
+  $uopts.querySelectorAll('button').forEach(x=>{ x.disabled=false; x.classList.remove('right','wrong'); });
+}
+$uopts.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b || b.disabled) return;
+  const chosen = b.dataset.u;
+  const ans = bestUnit(guessObj.g);
+  if(chosen===ans){
+    b.classList.add('right');
+    const nice = ans==='g' ? (guessObj.g+' 克') : readWeight(guessObj.g);
+    $guessFeed.innerHTML = '对啦！'+guessObj.name+'比较'+(ans==='g'?'轻':'重')+'，约 <b>'+nice+'</b>，用 '+(ans==='g'?'克':'千克')+' 最合适。';
+    $guessFeed.className='qfeed ok';
+    $uopts.querySelectorAll('button').forEach(x=>x.disabled=true);
+  } else {
+    b.classList.add('wrong'); b.disabled=true;
+    const other = ans==='g'?'克':'千克';
+    $guessFeed.textContent = '再掂一掂～ 这个东西用「'+other+'」更合适。';
+    $guessFeed.className='qfeed no';
+  }
+});
+document.getElementById('nextC').addEventListener('click', newGuess);
+
+/* ═══════════════ 8. 模式切换 ═══════════════ */
+const modes = [
+  { btn:'mA', panel:'panelA' },
+  { btn:'mB', panel:'panelB' },
+  { btn:'mC', panel:'panelC' },
+];
+modes.forEach(m=>{
+  document.getElementById(m.btn).addEventListener('click', ()=>{
+    modes.forEach(x=>{
+      document.getElementById(x.btn).classList.toggle('on', x.btn===m.btn);
+      document.getElementById(x.panel).classList.toggle('on', x.panel===m.panel);
+    });
+    if(m.btn==='mC' && !guessObj) newGuess();
+  });
+});
+
+/* ═══════════════ 9. 启动 ═══════════════ */
+selectObj('apple');
+renderShelfA();
+drawThou();
+newGuess();
+</script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运算定律 · 换个顺序算得快</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* 选标签 */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(760px,100%);margin-bottom:clamp(16px,2.5vw,22px)}
+  .tab{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.94rem;color:var(--ink-soft);padding:9px 16px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);box-shadow:0 2px 6px rgba(43,58,85,.06)}
+  .tab:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tab.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .tab.on:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(760px,100%)}
+
+  .law-name{text-align:center;font-weight:800;color:var(--ink);font-size:clamp(1.15rem,3.4vw,1.5rem);margin-bottom:4px}
+  .law-form{text-align:center;color:var(--ink-soft);font-size:1rem;margin-bottom:clamp(16px,3vw,24px)}
+  .law-form code{background:#efe7d6;padding:3px 10px;border-radius:8px;font-family:inherit;font-weight:700;color:var(--ink)}
+
+  /* 两边算式对比 */
+  .compare{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,28px);flex-wrap:wrap;
+    margin:clamp(6px,2vw,14px) 0 clamp(18px,3vw,26px)}
+  .side{background:#fdfaf3;border:2px solid var(--paper-line);border-radius:18px;padding:clamp(14px,2.5vw,22px) clamp(16px,3vw,26px);
+    text-align:center;min-width:clamp(150px,40%,230px);transition:border-color .3s,box-shadow .3s,transform .3s}
+  .side .cap{font-size:.86rem;font-weight:700;letter-spacing:.04em;color:var(--ink-faint);margin-bottom:8px}
+  .side .expr{font-size:clamp(1.35rem,4.6vw,2rem);font-weight:800;letter-spacing:.01em;line-height:1.35}
+  .side .val{font-size:clamp(1rem,3vw,1.2rem);font-weight:700;color:var(--ink-faint);margin-top:8px}
+  .side.left{border-color:var(--blue-wash)}
+  .side.right{border-color:var(--accent-wash)}
+  .side.equal{border-color:var(--green);box-shadow:0 0 0 4px rgba(92,154,106,.14)}
+  .a{color:var(--blue)} .b{color:var(--accent)} .c{color:var(--gold)}
+  .op{color:var(--ink-faint);margin:0 .12em}
+  .paren{color:var(--ink-soft)}
+  .eqmid{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;color:var(--ink-faint);transition:color .3s,transform .3s}
+  .eqmid.yes{color:var(--green);transform:scale(1.12)}
+  .side.equal .val{color:var(--green)}
+
+  .verdict{text-align:center;min-height:2.6em;margin:2px 0 clamp(16px,3vw,22px);color:var(--ink-soft);
+    font-size:1.04rem;line-height:1.6}
+  .verdict b.blue{color:var(--blue)} .verdict b.acc{color:var(--accent)} .verdict b.grn{color:var(--green)} .verdict b.gold{color:var(--gold)}
+
+  /* 面积模型（分配律） */
+  .area-wrap{display:flex;justify-content:center;margin:clamp(8px,2vw,16px) 0 clamp(16px,3vw,22px)}
+  .area-svg{width:min(440px,92%);height:auto;overflow:visible}
+  .area-svg .fill-b{fill:var(--blue-wash);stroke:var(--blue);stroke-width:2}
+  .area-svg .fill-c{fill:var(--accent-wash);stroke:var(--accent);stroke-width:2}
+  .area-svg .brace{stroke:var(--ink-soft);stroke-width:1.6;fill:none}
+  .area-svg text{font-family:inherit;fill:var(--ink);font-weight:700}
+  .area-svg .lab-blue{fill:var(--blue)} .area-svg .lab-acc{fill:var(--accent)} .area-svg .lab-soft{fill:var(--ink-soft)}
+  .area-eq{text-align:center;font-size:clamp(1.05rem,3.4vw,1.4rem);font-weight:800;line-height:1.7;margin-bottom:clamp(14px,2.5vw,20px)}
+
+  /* 简便计算 */
+  .simp{border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px);margin-top:clamp(6px,1.5vw,10px)}
+  .simp-q{text-align:center;font-size:clamp(1.4rem,4.6vw,2rem);font-weight:800;margin-bottom:6px;letter-spacing:.01em}
+  .simp-lead{text-align:center;color:var(--ink-soft);font-size:.98rem;margin-bottom:clamp(12px,2.5vw,18px)}
+  .simp-steps{max-width:440px;margin:0 auto}
+  .srow{display:flex;align-items:flex-start;gap:12px;padding:9px 0;opacity:.28;transform:translateY(4px);
+    transition:opacity .35s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1)}
+  .srow.show{opacity:1;transform:none}
+  .srow .idx{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fdfaf3;
+    font-weight:800;font-size:.9rem;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .srow .txt{font-size:1.06rem;line-height:1.5}
+  .srow .txt .eq{font-weight:800;color:var(--ink)}
+  .srow .txt small{display:block;color:var(--ink-soft);font-weight:400;font-size:.86rem;margin-top:2px}
+  .srow .txt .round{color:var(--gold);font-weight:800}
+  .srow.final .txt .eq{color:var(--green)}
+
+  /* 控制条 */
+  .controls{display:flex;flex-direction:column;gap:14px;align-items:center;margin-top:clamp(16px,3vw,22px)}
+  .crow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .crow .lab{font-weight:800;min-width:1.4em;text-align:right;font-size:1.15rem}
+  .crow .lab.a{color:var(--blue)} .crow .lab.b{color:var(--accent)} .crow .lab.c{color:var(--gold)}
+  .crow .val{font-size:1.35rem;font-weight:800;min-width:1.8em;text-align:center}
+  .crow .val.a{color:var(--blue)} .crow .val.b{color:var(--accent)} .crow .val.c{color:var(--gold)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(230px,58vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--f,50%),var(--paper-line) var(--f,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--f,50%),var(--paper-line) var(--f,50%))}
+  .r-c{background:linear-gradient(90deg,var(--gold) var(--f,50%),var(--paper-line) var(--f,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)} .r-c::-webkit-slider-thumb{border-color:var(--gold)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .r-a::-moz-range-thumb{border-color:var(--blue)} .r-b::-moz-range-thumb{border-color:var(--accent)} .r-c::-moz-range-thumb{border-color:var(--gold)}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  .chip-lead{color:var(--ink-soft);font-weight:700;align-self:center}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:6px 14px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.94rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .chip.on{background:var(--gold);color:#fdfaf3;border-color:var(--gold)}
+
+  .hidden{display:none !important}
+  footer{margin-top:clamp(22px,4vw,34px);color:var(--ink-faint);font-size:.86rem;text-align:center;max-width:640px;line-height:1.6}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">四年级下册 · 运算定律</div>
+    <h1>换个顺序，<em>算得快</em></h1>
+    <p class="sub">加法、乘法有五条“定律”，说的是：<b>换个顺序、换个搭配，得数一样。</b><br>看懂它们，凑整的简便计算就水到渠成。</p>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-law="add-comm">加法交换律</button>
+    <button class="tab" data-law="add-assoc">加法结合律</button>
+    <button class="tab" data-law="mul-comm">乘法交换律</button>
+    <button class="tab" data-law="mul-assoc">乘法结合律</button>
+    <button class="tab" data-law="mul-dist">乘法分配律</button>
+    <button class="tab" data-law="simplify">简便计算</button>
+  </div>
+
+  <div class="stage">
+    <!-- ============ 定律演示区 ============ -->
+    <section id="law-view">
+      <div class="law-name" id="law-name"></div>
+      <div class="law-form" id="law-form"></div>
+
+      <!-- 两边对比 -->
+      <div class="compare" id="compare">
+        <div class="side left">
+          <div class="cap" id="cap-l">左边</div>
+          <div class="expr" id="expr-l"></div>
+          <div class="val" id="val-l"></div>
+        </div>
+        <div class="eqmid" id="eqmid">=</div>
+        <div class="side right">
+          <div class="cap" id="cap-r">右边</div>
+          <div class="expr" id="expr-r"></div>
+          <div class="val" id="val-r"></div>
+        </div>
+      </div>
+
+      <!-- 面积模型（仅分配律显示） -->
+      <div id="area-block" class="hidden">
+        <div class="area-wrap">
+          <svg class="area-svg" id="area-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" aria-label="乘法分配律面积模型"></svg>
+        </div>
+        <div class="area-eq" id="area-eq"></div>
+      </div>
+
+      <div class="verdict" id="verdict"></div>
+
+      <!-- 拖数控制 -->
+      <div class="controls" id="controls">
+        <div class="crow" id="crow-a">
+          <span class="lab a">a</span>
+          <input type="range" class="r-a" id="s-a" min="1" max="20" value="8" step="1">
+          <span class="val a" id="v-a">8</span>
+        </div>
+        <div class="crow" id="crow-b">
+          <span class="lab b">b</span>
+          <input type="range" class="r-b" id="s-b" min="1" max="20" value="12" step="1">
+          <span class="val b" id="v-b">12</span>
+        </div>
+        <div class="crow" id="crow-c">
+          <span class="lab c">c</span>
+          <input type="range" class="r-c" id="s-c" min="1" max="12" value="5" step="1">
+          <span class="val c" id="v-c">5</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 简便计算区 ============ -->
+    <section id="simp-view" class="hidden">
+      <div class="simp">
+        <div class="simp-q" id="simp-q"></div>
+        <div class="simp-lead" id="simp-lead"></div>
+        <div class="simp-steps" id="simp-steps"></div>
+        <div class="controls">
+          <div class="chips">
+            <span class="chip-lead">选一题：</span>
+            <span class="chip on" data-idx="0">125×8</span>
+            <span class="chip" data-idx="1">25×4</span>
+            <span class="chip" data-idx="2">99×23</span>
+            <span class="chip" data-idx="3">45+55+18</span>
+            <span class="chip" data-idx="4">25×17×4</span>
+            <span class="chip" data-idx="5">36×101</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer id="footer">拖动滑块换数字，两边永远相等 —— 这就是运算定律。</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ---------- 状态 ----------
+  const st = { law: "add-comm", a: 8, b: 12, c: 5, simpIdx: 0 };
+
+  // ---------- 元素 ----------
+  const lawView = $("law-view"), simpView = $("simp-view");
+  const areaBlock = $("area-block");
+  const crowA = $("crow-a"), crowB = $("crow-b"), crowC = $("crow-c");
+
+  // 小工具：把数字包成带色 span
+  const A = v => `<span class="a">${v}</span>`;
+  const B = v => `<span class="b">${v}</span>`;
+  const C = v => `<span class="c">${v}</span>`;
+  const OP = s => `<span class="op">${s}</span>`;
+  const P = s => `<span class="paren">${s}</span>`;
+
+  // ---------- 定律定义 ----------
+  // 每条：名称、公式串、是否用到c、左右算式(HTML)、左右数值、说明
+  function lawData(){
+    const {a,b,c} = st;
+    switch(st.law){
+      case "add-comm": return {
+        name:"加法交换律",
+        form:`<code>a + b = b + a</code>　交换两个加数的位置，和不变`,
+        useC:false,
+        exprL:`${A(a)}${OP("+")}${B(b)}`, exprR:`${B(b)}${OP("+")}${A(a)}`,
+        valL:a+b, valR:b+a,
+        say:(eq)=>`左边先加 <b class="blue">${a}</b>，右边先加 <b class="acc">${b}</b>，<br>可是得数都是 <b class="grn">${a+b}</b>。<b class="grn">换个顺序，和不变。</b>`
+      };
+      case "add-assoc": return {
+        name:"加法结合律",
+        form:`<code>(a + b) + c = a + (b + c)</code>　先加哪两个，和不变`,
+        useC:true,
+        exprL:`${P("(")}${A(a)}${OP("+")}${B(b)}${P(")")}${OP("+")}${C(c)}`,
+        exprR:`${A(a)}${OP("+")}${P("(")}${B(b)}${OP("+")}${C(c)}${P(")")}`,
+        valL:(a+b)+c, valR:a+(b+c),
+        say:(eq)=>`左边先算 <b class="blue">${a}</b>+<b class="acc">${b}</b>=${a+b}，再+<b class="gold">${c}</b>；<br>右边先算 <b class="acc">${b}</b>+<b class="gold">${c}</b>=${b+c}，再加<b class="blue">${a}</b>。都是 <b class="grn">${a+b+c}</b>。`
+      };
+      case "mul-comm": return {
+        name:"乘法交换律",
+        form:`<code>a × b = b × a</code>　交换两个因数的位置，积不变`,
+        useC:false,
+        exprL:`${A(a)}${OP("×")}${B(b)}`, exprR:`${B(b)}${OP("×")}${A(a)}`,
+        valL:a*b, valR:b*a,
+        say:(eq)=>`<b class="blue">${a}</b> 个 <b class="acc">${b}</b> 和 <b class="acc">${b}</b> 个 <b class="blue">${a}</b>，<br>数出来一样多，都是 <b class="grn">${a*b}</b>。<b class="grn">换个顺序，积不变。</b>`
+      };
+      case "mul-assoc": return {
+        name:"乘法结合律",
+        form:`<code>(a × b) × c = a × (b × c)</code>　先乘哪两个，积不变`,
+        useC:true,
+        exprL:`${P("(")}${A(a)}${OP("×")}${B(b)}${P(")")}${OP("×")}${C(c)}`,
+        exprR:`${A(a)}${OP("×")}${P("(")}${B(b)}${OP("×")}${C(c)}${P(")")}`,
+        valL:(a*b)*c, valR:a*(b*c),
+        say:(eq)=>`左边先算 <b class="blue">${a}</b>×<b class="acc">${b}</b>=${a*b}，再×<b class="gold">${c}</b>；<br>右边先算 <b class="acc">${b}</b>×<b class="gold">${c}</b>=${b*c}，再乘<b class="blue">${a}</b>。都是 <b class="grn">${a*b*c}</b>。`
+      };
+      case "mul-dist": return {
+        name:"乘法分配律",
+        form:`<code>a × (b + c) = a × b + a × c</code>　这是最有用的一条`,
+        useC:true,
+        exprL:`${A(a)}${OP("×")}${P("(")}${B(b)}${OP("+")}${C(c)}${P(")")}`,
+        exprR:`${A(a)}${OP("×")}${B(b)}${OP("+")}${A(a)}${OP("×")}${C(c)}`,
+        valL:a*(b+c), valR:a*b+a*c,
+        say:(eq)=>`一个宽 <b class="blue">${a}</b> 的大矩形，长是 <b class="acc">${b}</b>+<b class="gold">${c}</b>。<br>沿虚线剪成两块：<b class="blue">${a}</b>×<b class="acc">${b}</b>=${a*b} 和 <b class="blue">${a}</b>×<b class="gold">${c}</b>=${a*c}，<br>合起来正好 <b class="grn">${a*(b+c)}</b> —— 大矩形没变。`
+      };
+    }
+  }
+
+  // ---------- 面积模型 SVG（分配律） ----------
+  function drawArea(){
+    const {a,b,c} = st;
+    const svg = $("area-svg");
+    // 画布布局：左留标注列，上/右留刻度。核心区宽 W_px 高 H_px。
+    const x0=44, y0=30, Wpx=300, Hpx=200;
+    // 长按 b:c 比例分配像素宽度（避免某块太窄看不清，给下限）
+    const total=b+c;
+    let wb = Wpx*(b/total), wc = Wpx*(c/total);
+    const minw=34;
+    if(wb<minw){ wc-=(minw-wb); wb=minw; }
+    if(wc<minw){ wb-=(minw-wc); wc=minw; }
+    const xSplit = x0+wb;
+    const yBot = y0+Hpx;
+    const midB = x0+wb/2, midC = xSplit+wc/2;
+
+    svg.innerHTML = `
+      <!-- 两块矩形 -->
+      <rect x="${x0}" y="${y0}" width="${wb}" height="${Hpx}" class="fill-b" rx="3"/>
+      <rect x="${xSplit}" y="${y0}" width="${wc}" height="${Hpx}" class="fill-c" rx="3"/>
+      <!-- 剪切虚线 -->
+      <line x1="${xSplit}" y1="${y0-8}" x2="${xSplit}" y2="${yBot+8}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>
+      <!-- 左侧高 = a -->
+      <line x1="${x0-16}" y1="${y0}" x2="${x0-16}" y2="${yBot}" class="brace"/>
+      <line x1="${x0-20}" y1="${y0}" x2="${x0-12}" y2="${y0}" class="brace"/>
+      <line x1="${x0-20}" y1="${yBot}" x2="${x0-12}" y2="${yBot}" class="brace"/>
+      <text x="${x0-24}" y="${y0+Hpx/2+5}" text-anchor="end" class="lab-blue" font-size="17">a=${a}</text>
+      <!-- 顶部长 = b, c -->
+      <text x="${midB}" y="${y0-11}" text-anchor="middle" class="lab-acc" font-size="16">b=${b}</text>
+      <text x="${midC}" y="${y0-11}" text-anchor="middle" class="lab-acc" font-size="16" style="fill:var(--gold)">c=${c}</text>
+      <!-- 块内面积 -->
+      <text x="${midB}" y="${y0+Hpx/2+7}" text-anchor="middle" class="lab-blue" font-size="20">${a}×${b}</text>
+      <text x="${midB}" y="${y0+Hpx/2+30}" text-anchor="middle" class="lab-blue" font-size="16" style="opacity:.85">=${a*b}</text>
+      <text x="${midC}" y="${y0+Hpx/2+7}" text-anchor="middle" font-size="20" style="fill:var(--gold)">${a}×${c}</text>
+      <text x="${midC}" y="${y0+Hpx/2+30}" text-anchor="middle" font-size="16" style="fill:var(--gold);opacity:.85">=${a*c}</text>
+      <!-- 底部合计长 -->
+      <line x1="${x0}" y1="${yBot+18}" x2="${x0+wb+wc}" y2="${yBot+18}" class="brace"/>
+      <line x1="${x0}" y1="${yBot+14}" x2="${x0}" y2="${yBot+22}" class="brace"/>
+      <line x1="${x0+wb+wc}" y1="${yBot+14}" x2="${x0+wb+wc}" y2="${yBot+22}" class="brace"/>
+      <text x="${x0+(wb+wc)/2}" y="${yBot+38}" text-anchor="middle" class="lab-soft" font-size="15">长 = b+c = ${b+c}</text>
+    `;
+    $("area-eq").innerHTML =
+      `${A(a)}${OP("×")}${P("(")}${B(b)}${OP("+")}${C(c)}${P(")")} ` +
+      `<span style="color:var(--green)">=</span> ` +
+      `<span class="b">${a*b}</span> <span class="op">+</span> <span style="color:var(--gold)">${a*c}</span> ` +
+      `<span style="color:var(--green)">= ${a*(b+c)}</span>`;
+  }
+
+  // ---------- 渲染定律视图 ----------
+  function fillPct(id, val, min, max){
+    $(id).style.setProperty("--f", ((val-min)/(max-min)*100)+"%");
+  }
+  function renderLaw(){
+    const d = lawData();
+    $("law-name").textContent = d.name;
+    $("law-form").innerHTML = d.form;
+    $("expr-l").innerHTML = d.exprL;
+    $("expr-r").innerHTML = d.exprR;
+    $("val-l").textContent = "= " + d.valL;
+    $("val-r").textContent = "= " + d.valR;
+
+    const eq = (d.valL === d.valR);
+    const sideL = document.querySelector(".side.left");
+    const sideR = document.querySelector(".side.right");
+    $("eqmid").classList.toggle("yes", eq);
+    sideL.classList.toggle("equal", eq);
+    sideR.classList.toggle("equal", eq);
+    $("verdict").innerHTML = d.say(eq);
+
+    // c 滑块只在用到 c 的定律显示
+    crowC.classList.toggle("hidden", !d.useC);
+
+    // 面积模型只在分配律显示
+    const isDist = (st.law === "mul-dist");
+    areaBlock.classList.toggle("hidden", !isDist);
+    if(isDist) drawArea();
+
+    // 滑块填充与数值
+    fillPct("s-a", st.a, 1, 20); fillPct("s-b", st.b, 1, 20); fillPct("s-c", st.c, 1, 12);
+    $("v-a").textContent = st.a; $("v-b").textContent = st.b; $("v-c").textContent = st.c;
+  }
+
+  // ---------- 简便计算数据 ----------
+  // 每题：题面、用到的定律、逐步（数组，每步 html + 可选注解）
+  const simpProblems = [
+    {
+      q:`125 × 8`, law:`凑整 · 乘法`,
+      lead:`看见 125 就想 8 —— 它们是一对“凑整搭档”。`,
+      steps:[
+        { main:`125 × 8`, note:`125 乘几能得整千？正好乘 8。` },
+        { main:`= <span class="round">1000</span>`, note:`125×8=1000，一个整千，干净利落。`, final:true }
+      ]
+    },
+    {
+      q:`25 × 4`, law:`凑整 · 乘法`,
+      lead:`25 的好朋友是 4，凑成一个整百。`,
+      steps:[
+        { main:`25 × 4`, note:`25 乘 4 —— 记住这对：得 100。` },
+        { main:`= <span class="round">100</span>`, note:`以后看到 25×4，直接写 100。`, final:true }
+      ]
+    },
+    {
+      q:`99 × 23`, law:`乘法分配律`,
+      lead:`99 太接近 100 了。把它拆成 100 − 1，用<b>分配律</b>拆开算。`,
+      steps:[
+        { main:`99 × 23`, note:`99 不好乘，先看成 (100 − 1)。` },
+        { main:`= (100 − 1) × 23`, note:`把 99 换成 100−1，得数不变。` },
+        { main:`= 100 × 23 − 1 × 23`, note:`分配律：每一项都乘 23。` },
+        { main:`= <span class="round">2300</span> − 23`, note:`100×23=2300 一眼算出，1×23=23。` },
+        { main:`= <span class="eq">2277</span>`, note:`2300 减 23，得 2277。`, final:true }
+      ]
+    },
+    {
+      q:`45 + 55 + 18`, law:`加法结合律`,
+      lead:`45 和 55 正好能凑成整百，先把它俩加起来。`,
+      steps:[
+        { main:`45 + 55 + 18`, note:`扫一眼：45 和 55 是一对。` },
+        { main:`= (45 + 55) + 18`, note:`结合律：先加能凑整的两个。` },
+        { main:`= <span class="round">100</span> + 18`, note:`45+55=100，凑成整百。` },
+        { main:`= <span class="eq">118</span>`, note:`100 加 18，脱口而出 118。`, final:true }
+      ]
+    },
+    {
+      q:`25 × 17 × 4`, law:`乘法交换律 + 结合律`,
+      lead:`25 和 4 是凑整搭档，可它们隔着 17。用<b>交换律</b>把它俩挪到一起。`,
+      steps:[
+        { main:`25 × 17 × 4`, note:`25 和 4 想凑成 100，先让它们相邻。` },
+        { main:`= 25 × 4 × 17`, note:`交换律：把 4 换到 25 后面。` },
+        { main:`= (25 × 4) × 17`, note:`结合律：先算 25×4。` },
+        { main:`= <span class="round">100</span> × 17`, note:`25×4=100。` },
+        { main:`= <span class="eq">1700</span>`, note:`100×17=1700。`, final:true }
+      ]
+    },
+    {
+      q:`36 × 101`, law:`乘法分配律`,
+      lead:`101 = 100 + 1，用<b>分配律</b>拆开，两块都好算。`,
+      steps:[
+        { main:`36 × 101`, note:`101 看成 100 + 1。` },
+        { main:`= 36 × (100 + 1)`, note:`把 101 换成 100+1。` },
+        { main:`= 36 × 100 + 36 × 1`, note:`分配律：36 分别乘 100 和 1。` },
+        { main:`= <span class="round">3600</span> + 36`, note:`36×100=3600，36×1=36。` },
+        { main:`= <span class="eq">3636</span>`, note:`3600 加 36，得 3636。`, final:true }
+      ]
+    }
+  ];
+
+  let simpTimer = null;
+  function renderSimp(){
+    const p = simpProblems[st.simpIdx];
+    $("simp-q").innerHTML = p.q;
+    $("simp-lead").innerHTML = `<b style="color:var(--gold)">${p.law}</b>　·　${p.lead}`;
+    const box = $("simp-steps");
+    box.innerHTML = p.steps.map((s,i)=>
+      `<div class="srow${s.final?" final":""}" data-i="${i}">
+         <div class="idx">${i+1}</div>
+         <div class="txt">${s.main}${s.note?`<small>${s.note}</small>`:""}</div>
+       </div>`).join("");
+    // 逐条淡入
+    if(simpTimer) clearInterval(simpTimer);
+    const rows = [...box.querySelectorAll(".srow")];
+    let k=0;
+    const revealNext = ()=>{
+      if(k<rows.length){ rows[k].classList.add("show"); k++; }
+      else clearInterval(simpTimer);
+    };
+    revealNext();
+    simpTimer = setInterval(revealNext, 520);
+  }
+
+  // ---------- 切换视图 ----------
+  function switchLaw(law){
+    st.law = law;
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.law===law));
+    if(law === "simplify"){
+      lawView.classList.add("hidden");
+      simpView.classList.remove("hidden");
+      $("footer").textContent = "换一道题试试 —— 每一步都在用上面那五条定律凑整。";
+      renderSimp();
+    } else {
+      simpView.classList.add("hidden");
+      lawView.classList.remove("hidden");
+      $("footer").textContent = "拖动滑块换数字，两边永远相等 —— 这就是运算定律。";
+      renderLaw();
+    }
+  }
+
+  // ---------- 事件 ----------
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.addEventListener("click", ()=> switchLaw(t.dataset.law));
+  });
+  $("s-a").addEventListener("input", e=>{ st.a=+e.target.value; renderLaw(); });
+  $("s-b").addEventListener("input", e=>{ st.b=+e.target.value; renderLaw(); });
+  $("s-c").addEventListener("input", e=>{ st.c=+e.target.value; renderLaw(); });
+  document.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click", ()=>{
+      st.simpIdx = +ch.dataset.idx;
+      document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on", x===ch));
+      renderSimp();
+    });
+  });
+
+  // ---------- 启动 ----------
+  renderLaw();
+})();
+</script>
+</body>
+</html>

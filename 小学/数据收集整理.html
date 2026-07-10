@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据收集整理 · 二年级下册</title>
+<style>
+:root{
+  --paper:#f5efe3; --paper-line:#e7ddc9;
+  --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+  --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+  --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+  --shadow: 20px 20px 40px rgba(43,58,85,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);
+  background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+  line-height:1.6;
+  padding:clamp(20px,4vw,56px) clamp(16px,4vw,48px) 72px;
+  -webkit-font-smoothing:antialiased;
+}
+
+.back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+transition:all .22s cubic-bezier(.22,1,.36,1)}
+.back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+header{max-width:1040px;margin:0 auto 30px;padding-top:clamp(28px,5vw,44px)}
+.kicker{font-size:.86rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px}
+h1{font-size:clamp(1.9rem,4.4vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.15}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{margin-top:14px;font-size:clamp(1rem,1.9vw,1.16rem);color:var(--ink-soft);max-width:56ch}
+
+.stage{max-width:1040px;margin:0 auto;background:#fdfaf3;
+  border:1px solid var(--paper-line);border-radius:30px;box-shadow:var(--shadow);
+  padding:clamp(22px,3.4vw,44px);position:relative;overflow:hidden}
+
+.panel + .panel{margin-top:clamp(26px,3.6vw,42px);padding-top:clamp(26px,3.6vw,42px);
+  border-top:1px dashed var(--paper-line)}
+.panel-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.panel-num{width:30px;height:30px;flex:0 0 auto;border-radius:50%;background:var(--accent-wash);
+  color:var(--accent);font-weight:800;font-size:.95rem;display:grid;place-items:center}
+.panel-title{font-size:clamp(1.15rem,2.2vw,1.42rem);font-weight:800}
+.panel-desc{color:var(--ink-soft);font-size:.98rem;margin:2px 0 20px 42px}
+@media(max-width:560px){.panel-desc{margin-left:0}}
+
+/* ---------- Panel 1: 收集记数 ---------- */
+.q-line{font-weight:800;font-size:1.08rem;margin-bottom:4px}
+.q-sub{color:var(--ink-soft);font-size:.94rem;margin-bottom:18px}
+
+.vote-row{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:22px}
+.vote-btn{cursor:pointer;border:2px solid var(--paper-line);background:#fff;
+  border-radius:18px;padding:14px 18px 12px;display:flex;flex-direction:column;align-items:center;gap:9px;
+  min-width:104px;transition:transform .18s cubic-bezier(.22,1,.36,1),border-color .18s,box-shadow .18s;
+  user-select:none}
+.vote-btn:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(43,58,85,.12)}
+.vote-btn:active{transform:translateY(-1px) scale(.97)}
+.vote-btn .swatch{width:40px;height:40px;border-radius:12px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.vote-btn .vlabel{font-weight:800;font-size:1rem;color:var(--ink)}
+.vote-btn .vplus{font-size:.8rem;font-weight:700;color:var(--ink-faint)}
+.vote-btn[data-c="blue"]{--cc:var(--blue)} .vote-btn[data-c="blue"] .swatch{background:var(--blue)}
+.vote-btn[data-c="accent"]{--cc:var(--accent)} .vote-btn[data-c="accent"] .swatch{background:var(--accent)}
+.vote-btn[data-c="green"]{--cc:var(--green)} .vote-btn[data-c="green"] .swatch{background:var(--green)}
+.vote-btn[data-c="gold"]{--cc:var(--gold)} .vote-btn[data-c="gold"] .swatch{background:var(--gold)}
+.vote-btn:hover{border-color:var(--cc)}
+
+.pop{animation:pop .32s cubic-bezier(.22,1,.36,1)}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+
+/* 记数区：正字 / 打勾 */
+.tally-wrap{display:grid;gap:14px}
+.tally-row{display:grid;grid-template-columns:118px 1fr auto;align-items:center;gap:16px;
+  background:#fff;border:1px solid var(--paper-line);border-radius:16px;padding:12px 18px}
+@media(max-width:560px){.tally-row{grid-template-columns:1fr;gap:8px;text-align:left}}
+.tally-name{display:flex;align-items:center;gap:9px;font-weight:800;font-size:1rem}
+.tally-name .dot{width:16px;height:16px;border-radius:5px}
+.tr-blue .dot{background:var(--blue)} .tr-accent .dot{background:var(--accent)}
+.tr-green .dot{background:var(--green)} .tr-gold .dot{background:var(--gold)}
+.tally-marks{display:flex;flex-wrap:wrap;gap:12px 16px;min-height:34px;align-items:center}
+.mark-group{display:inline-flex;align-items:baseline;font-weight:800;color:var(--ink);
+  font-size:1.5rem;line-height:1;letter-spacing:.04em}
+.mark-zheng{font-family:"KaiTi","STKaiti","Noto Sans SC",serif}
+.mark-in{display:inline-block;animation:inkin .28s cubic-bezier(.22,1,.36,1)}
+@keyframes inkin{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+.tally-empty{color:var(--ink-faint);font-size:.9rem;font-weight:600}
+.tally-count{font-weight:800;font-size:1.35rem;color:var(--ink);
+  min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+
+.mode-toggle{display:inline-flex;background:#fff;border:1px solid var(--paper-line);
+  border-radius:999px;padding:4px;gap:2px;margin-bottom:18px}
+.mode-toggle button{border:0;background:transparent;cursor:pointer;font-family:inherit;
+  font-weight:800;font-size:.9rem;color:var(--ink-soft);padding:7px 18px;border-radius:999px;
+  transition:all .2s}
+.mode-toggle button.on{background:var(--accent);color:#fff;box-shadow:0 3px 8px rgba(217,97,59,.3)}
+
+.total-live{margin-top:6px;font-weight:700;color:var(--ink-soft);font-size:.98rem}
+.total-live b{color:var(--accent);font-size:1.12rem}
+
+/* ---------- Panel 2: 统计表 ---------- */
+.stat-table{width:100%;border-collapse:separate;border-spacing:0;
+  background:#fff;border:1px solid var(--paper-line);border-radius:16px;overflow:hidden;
+  font-variant-numeric:tabular-nums}
+.stat-table th,.stat-table td{padding:13px 16px;text-align:center;font-size:1.02rem}
+.stat-table thead th{background:var(--blue-wash);color:var(--ink);font-weight:800;
+  border-bottom:2px solid var(--paper-line)}
+.stat-table thead th:first-child{text-align:left}
+.stat-table tbody td{border-bottom:1px dashed var(--paper-line)}
+.stat-table tbody td:first-child{text-align:left;font-weight:700}
+.stat-table tbody tr:last-child td{border-bottom:0}
+.st-name{display:inline-flex;align-items:center;gap:9px}
+.st-name .dot{width:15px;height:15px;border-radius:5px}
+.st-cnt{font-weight:800;font-size:1.12rem}
+.st-blue .dot{background:var(--blue)} .st-accent .dot{background:var(--accent)}
+.st-green .dot{background:var(--green)} .st-gold .dot{background:var(--gold)}
+.stat-table tfoot td{background:var(--accent-wash);font-weight:800;font-size:1.1rem;color:var(--ink)}
+.stat-table tfoot td:first-child{text-align:left}
+.tf-sum{color:var(--accent);font-size:1.24rem}
+.tick{color:var(--green);font-weight:800;margin-left:6px;font-size:.9rem;opacity:0;transition:opacity .3s}
+.tick.show{opacity:1}
+.st-hi td{background:linear-gradient(0deg,rgba(200,150,62,.14),rgba(200,150,62,.14)),#fff}
+
+/* 迷你条形，帮助从表读出多少 */
+.bar-cell{width:44%}
+.mini-bar-track{background:var(--paper);border-radius:8px;height:20px;overflow:hidden;
+  border:1px solid var(--paper-line)}
+.mini-bar-fill{height:100%;border-radius:8px 0 0 8px;transition:width .5s cubic-bezier(.22,1,.36,1);
+  min-width:2px}
+.mb-blue{background:var(--blue)} .mb-accent{background:var(--accent)}
+.mb-green{background:var(--green)} .mb-gold{background:var(--gold)}
+
+/* ---------- Panel 3: 看数据 ---------- */
+.qa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.qa-card{background:#fff;border:1px solid var(--paper-line);border-radius:18px;padding:18px 20px;
+  transition:border-color .2s,box-shadow .2s}
+.qa-card:hover{box-shadow:0 8px 18px rgba(43,58,85,.09)}
+.qa-q{font-weight:700;color:var(--ink-soft);font-size:.96rem;margin-bottom:12px;min-height:2.6em}
+.qa-a{display:flex;align-items:baseline;gap:8px}
+.qa-val{font-size:1.9rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.qa-unit{font-size:.95rem;color:var(--ink-soft);font-weight:700}
+.qa-card.most .qa-val{color:var(--gold)}
+.qa-card.least .qa-val{color:var(--blue)}
+.qa-card.total .qa-val{color:var(--accent)}
+.qa-card.diff .qa-val{color:var(--green)}
+.qa-tag{display:inline-block;font-size:.74rem;font-weight:800;letter-spacing:.06em;
+  padding:3px 9px;border-radius:999px;margin-bottom:11px}
+.tag-gold{background:rgba(200,150,62,.16);color:var(--gold)}
+.tag-blue{background:var(--blue-wash);color:var(--blue)}
+.tag-accent{background:var(--accent-wash);color:var(--accent)}
+.tag-green{background:rgba(92,154,106,.16);color:var(--green)}
+.qa-note{margin-top:10px;font-size:.84rem;color:var(--ink-faint)}
+
+/* ---------- 控制条 ---------- */
+.controls{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.ctrl-label{font-weight:700;color:var(--ink-soft);font-size:.92rem;margin-right:2px}
+.chip{cursor:pointer;border:1px solid var(--paper-line);background:#fff;color:var(--ink-soft);
+  font-family:inherit;font-weight:800;font-size:.9rem;padding:8px 16px;border-radius:999px;
+  transition:all .2s cubic-bezier(.22,1,.36,1)}
+.chip:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateY(-2px)}
+.chip.reset:hover{color:var(--blue);border-color:var(--blue)}
+
+.tips{margin:30px auto 0;max-width:1040px;padding:18px 22px;background:rgba(200,150,62,.10);
+  border:1px solid rgba(200,150,62,.28);border-radius:18px;color:var(--ink-soft);font-size:.96rem}
+.tips b{color:var(--gold)}
+.tips ul{margin:6px 0 0 20px} .tips li{margin:4px 0}
+</style>
+</head>
+<body>
+<a href="../目录.html" class="back-link">← 返回目录</a>
+
+<header>
+  <div class="kicker">二年级下册 · 数据收集整理</div>
+  <h1>投票、记数，把答案<em>整理成表</em></h1>
+  <p class="sub">要知道全班最喜欢哪种颜色，就得先把每个人的选择<b>收集</b>起来、用记号<b>记数</b>，再<b>整理成统计表</b>，最后从表里读出谁多、谁少、一共多少。</p>
+</header>
+
+<main class="stage">
+
+  <!-- Panel 1 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="panel-num">1</span>
+      <span class="panel-title">收集记数</span>
+    </div>
+    <p class="panel-desc">点一种颜色，就代表一位同学投了它一票。每投一次，右边就添一个记号。</p>
+
+    <div class="q-line">调查：全班同学最喜欢的颜色？</div>
+    <div class="q-sub">点下面的颜色投票，看记号怎么一个一个记下来。</div>
+
+    <div class="vote-row" id="voteRow"></div>
+
+    <div class="mode-toggle" id="modeToggle">
+      <button data-mode="zheng" class="on">正字记数</button>
+      <button data-mode="tick">打勾记数</button>
+    </div>
+
+    <div class="tally-wrap" id="tallyWrap"></div>
+
+    <div class="total-live" id="totalLive"></div>
+  </section>
+
+  <!-- Panel 2 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="panel-num">2</span>
+      <span class="panel-title">整理成统计表</span>
+    </div>
+    <p class="panel-desc">把每种颜色数出来的票数，一行一行填进表里。最下面一行是「合计」——把各类加起来，正好是投票的总人数。</p>
+
+    <table class="stat-table" id="statTable">
+      <thead>
+        <tr><th>喜欢的颜色</th><th>票数（人）</th><th class="bar-cell">看一眼多少</th></tr>
+      </thead>
+      <tbody id="statBody"></tbody>
+      <tfoot>
+        <tr>
+          <td>合计</td>
+          <td class="tf-sum" id="tfSum">0</td>
+          <td id="tfCheck"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </section>
+
+  <!-- Panel 3 -->
+  <section class="panel">
+    <div class="panel-head">
+      <span class="panel-num">3</span>
+      <span class="panel-title">从表里看数据</span>
+    </div>
+    <p class="panel-desc">表填好了，就能回答很多问题。数字会随着上面的投票一起变。</p>
+
+    <div class="qa-grid" id="qaGrid"></div>
+  </section>
+
+  <div class="controls" id="controls">
+    <span class="ctrl-label">换一组数据：</span>
+  </div>
+
+</main>
+
+<div class="tips">
+  <b>会看数据了吗？</b>
+  <ul>
+    <li><b>收集</b>：把每个人的选择一票一票记下来（正字满 5 划一组，或者打勾）。</li>
+    <li><b>整理</b>：数出每类多少，填进统计表，各类相加 = 合计 = 总人数。</li>
+    <li><b>看图读数</b>：谁最多、谁最少、一共几人、两类相差几——都能从表里读出来。</li>
+  </ul>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- 固定预置数据 ----------
+  var CATS = [
+    {key:"blue",  name:"蓝色", col:"blue",   dot:"tr-blue",  st:"st-blue",  mb:"mb-blue"},
+    {key:"accent",name:"红色", col:"accent", dot:"tr-accent",st:"st-accent",mb:"mb-accent"},
+    {key:"green", name:"绿色", col:"green",  dot:"tr-green", st:"st-green", mb:"mb-green"},
+    {key:"gold",  name:"黄色", col:"gold",   dot:"tr-gold",  st:"st-gold",  mb:"mb-gold"}
+  ];
+
+  var PRESETS = {
+    def:  {blue:6, accent:9, green:4, gold:7},   // 默认（差异明显、有唯一最多最少）
+    even: {blue:5, accent:5, green:5, gold:5},   // 一样多
+    wide: {blue:2, accent:12, green:8, gold:5}   // 差距大
+  };
+
+  var counts = Object.assign({}, PRESETS.def);
+  var mode = "zheng"; // zheng | tick
+
+  // ---------- 计数 → 正字 / 打勾 记号 ----------
+  // 正字："一二三四五" 划法：把 n 拆成 若干个完整"正"(5划)+余数(0..4划)
+  var ZHENG_STROKES = ["", "一", "丅", "T", "正"]; // 1..4 的部分笔画近似
+  // 用逐笔字符更直观：1划=一, 2划=T, 3划=下, 4划=正(缺一) —— 教学上通常直接展示"正"或用竖线组。
+  // 为清晰可读，正字用"正"整字+余数用竖线记号表示部分。
+  function tallyGroups(n){
+    var full = Math.floor(n/5);
+    var rem = n%5;
+    return {full:full, rem:rem};
+  }
+
+  // ---------- 派生统计 ----------
+  function total(){ var s=0; CATS.forEach(function(c){ s+=counts[c.key]; }); return s; }
+  function maxVal(){ var m=-Infinity; CATS.forEach(function(c){ if(counts[c.key]>m) m=counts[c.key]; }); return m; }
+  function minVal(){ var m=Infinity; CATS.forEach(function(c){ if(counts[c.key]<m) m=counts[c.key]; }); return m; }
+  function argFor(val){ // 返回所有等于 val 的类名
+    return CATS.filter(function(c){ return counts[c.key]===val; }).map(function(c){ return c.name; });
+  }
+
+  // ---------- DOM 构建 ----------
+  var voteRow = document.getElementById("voteRow");
+  var tallyWrap = document.getElementById("tallyWrap");
+  var statBody = document.getElementById("statBody");
+  var qaGrid = document.getElementById("qaGrid");
+  var controls = document.getElementById("controls");
+
+  // 投票按钮
+  CATS.forEach(function(c){
+    var b = document.createElement("div");
+    b.className = "vote-btn";
+    b.setAttribute("data-c", c.col);
+    b.setAttribute("data-key", c.key);
+    b.innerHTML = '<span class="swatch"></span><span class="vlabel">'+c.name+'</span><span class="vplus">+1 票</span>';
+    b.addEventListener("click", function(){
+      counts[c.key] += 1;
+      b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+      renderAll(c.key);
+    });
+    voteRow.appendChild(b);
+  });
+
+  // 记数行骨架
+  CATS.forEach(function(c){
+    var row = document.createElement("div");
+    row.className = "tally-row " + c.dot;
+    row.innerHTML =
+      '<div class="tally-name"><span class="dot"></span>'+c.name+'</div>' +
+      '<div class="tally-marks" id="marks-'+c.key+'"></div>' +
+      '<div class="tally-count" id="cnt-'+c.key+'">0</div>';
+    tallyWrap.appendChild(row);
+  });
+
+  // 统计表行骨架
+  CATS.forEach(function(c){
+    var tr = document.createElement("tr");
+    tr.id = "strow-"+c.key;
+    tr.innerHTML =
+      '<td><span class="st-name '+c.st+'"><span class="dot"></span>'+c.name+'</span></td>' +
+      '<td><span class="st-cnt" id="stcnt-'+c.key+'">0</span></td>' +
+      '<td class="bar-cell"><div class="mini-bar-track"><div class="mini-bar-fill '+c.mb+'" id="bar-'+c.key+'" style="width:0%"></div></div></td>';
+    statBody.appendChild(tr);
+  });
+
+  // QA 卡片骨架
+  var QA = [
+    {id:"most",  tag:"tag-gold",  tagt:"最多", cls:"most",  unit:"人", q:"哪种颜色最多？"},
+    {id:"least", tag:"tag-blue",  tagt:"最少", cls:"least", unit:"人", q:"哪种颜色最少？"},
+    {id:"total", tag:"tag-accent",tagt:"合计", cls:"total", unit:"人", q:"一共有多少人投票？"},
+    {id:"diff",  tag:"tag-green", tagt:"相差", cls:"diff",  unit:"人", q:"最多和最少相差几人？"}
+  ];
+  QA.forEach(function(q){
+    var card = document.createElement("div");
+    card.className = "qa-card " + q.cls;
+    card.innerHTML =
+      '<span class="qa-tag '+q.tag+'">'+q.tagt+'</span>' +
+      '<div class="qa-q">'+q.q+'</div>' +
+      '<div class="qa-a"><span class="qa-val" id="qav-'+q.id+'">–</span><span class="qa-unit">'+q.unit+'</span></div>' +
+      '<div class="qa-note" id="qan-'+q.id+'"></div>';
+    qaGrid.appendChild(card);
+  });
+
+  // 控制芯片
+  var chipDefs = [
+    {label:"默认一组", set:"def"},
+    {label:"一样多",   set:"even"},
+    {label:"差距大",   set:"wide"},
+    {label:"↺ 清零重投", set:"zero", reset:true}
+  ];
+  chipDefs.forEach(function(d){
+    var ch = document.createElement("button");
+    ch.className = "chip" + (d.reset?" reset":"");
+    ch.textContent = d.label;
+    ch.addEventListener("click", function(){
+      if(d.set==="zero"){ CATS.forEach(function(c){ counts[c.key]=0; }); }
+      else { counts = Object.assign({}, PRESETS[d.set]); }
+      renderAll(null);
+    });
+    controls.appendChild(ch);
+  });
+
+  // 模式切换
+  var modeToggle = document.getElementById("modeToggle");
+  modeToggle.querySelectorAll("button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      mode = btn.getAttribute("data-mode");
+      modeToggle.querySelectorAll("button").forEach(function(b){ b.classList.remove("on"); });
+      btn.classList.add("on");
+      renderMarks(null);
+    });
+  });
+
+  // ---------- 渲染 ----------
+  function markHTML(n, animateKey, isAnimate){
+    if(n===0) return '<span class="tally-empty">还没有人</span>';
+    var out = "";
+    if(mode==="zheng"){
+      var g = tallyGroups(n);
+      for(var i=0;i<g.full;i++){
+        out += '<span class="mark-group mark-zheng">正</span>';
+      }
+      if(g.rem>0){
+        // 部分：用竖线数表示 1..4 划
+        var partial = "";
+        var lines = "丨丨丨丨".slice(0,g.rem);
+        out += '<span class="mark-group mark-zheng" style="letter-spacing:0">'+lines+'</span>';
+      }
+    } else {
+      // 打勾：每5个换一组视觉间隔
+      var s = "";
+      for(var j=0;j<n;j++){
+        s += '<span class="mark-group" style="font-size:1.2rem;color:var(--green)">✓</span>';
+        if((j+1)%5===0 && j+1<n) s += '<span style="width:8px;display:inline-block"></span>';
+      }
+      out = s;
+    }
+    return out;
+  }
+
+  function renderMarks(animateKey){
+    CATS.forEach(function(c){
+      var el = document.getElementById("marks-"+c.key);
+      var n = counts[c.key];
+      el.innerHTML = markHTML(n, c.key, c.key===animateKey);
+      // 给刚增加的类里最后一个记号加入场动画
+      if(c.key===animateKey){
+        var groups = el.querySelectorAll(".mark-group");
+        if(groups.length){
+          var last = groups[groups.length-1];
+          last.classList.add("mark-in");
+        }
+      }
+    });
+  }
+
+  function renderAll(animateKey){
+    // 计数数字
+    CATS.forEach(function(c){
+      document.getElementById("cnt-"+c.key).textContent = counts[c.key];
+      document.getElementById("stcnt-"+c.key).textContent = counts[c.key];
+    });
+    renderMarks(animateKey);
+
+    var t = total();
+    var mx = maxVal(), mn = minVal();
+
+    // 统计表合计
+    document.getElementById("tfSum").textContent = t;
+    var tick = document.getElementById("tfCheck");
+    tick.innerHTML = t>0 ? '各类相加 = 总数 <span class="tick show">✓</span>' : '';
+
+    // 迷你条形（相对最大值）
+    var barMax = Math.max(mx, 1);
+    CATS.forEach(function(c){
+      var w = t===0 ? 0 : (counts[c.key]/barMax*100);
+      document.getElementById("bar-"+c.key).style.width = w.toFixed(1)+"%";
+      // 最多的行高亮
+      var row = document.getElementById("strow-"+c.key);
+      if(t>0 && counts[c.key]===mx) row.classList.add("st-hi");
+      else row.classList.remove("st-hi");
+    });
+
+    // QA
+    var mostNames = t>0 ? argFor(mx) : [];
+    var leastNames = t>0 ? argFor(mn) : [];
+    var diff = t>0 ? (mx-mn) : 0;
+
+    setQA("most",  mostNames.length? mostNames.join("、") : "–", mx>0?("("+mx+" 人)"):"", t>0?"票数最高":"");
+    setQA("least", leastNames.length? leastNames.join("、") : "–", t>0?("("+mn+" 人)"):"", t>0?"票数最低":"");
+    setQA("total", t, "", "各类相加的和");
+    setQA("diff",  diff, "", t>0?("最多 "+mx+" − 最少 "+mn):"");
+
+    // 底部实时总数
+    var parts = CATS.map(function(c){ return counts[c.key]; }).join(" + ");
+    document.getElementById("totalLive").innerHTML =
+      t>0 ? ('现在一共投了 '+parts+' = <b>'+t+'</b> 票') : '还没有人投票，点上面的颜色开始吧。';
+  }
+
+  function setQA(id, val, note, note2){
+    document.getElementById("qav-"+id).textContent = (val===""||val==null)?"–":val;
+    var noteEl = document.getElementById("qan-"+id);
+    noteEl.textContent = note || note2 || "";
+    if(note && note2) noteEl.textContent = note + " · " + note2;
+  }
+
+  // 首次渲染
+  renderAll(null);
+
+  // 暴露给自验（仅在需要时）
+  window.__DATA = {counts:counts, CATS:CATS, tallyGroups:tallyGroups, total:total,
+    maxVal:maxVal, minVal:minVal};
+})();
+</script>
+</body>
+</html>

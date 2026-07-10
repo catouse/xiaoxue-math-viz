@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>凑十法 · 20以内进位加法</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:680px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(720px,100%)}
+
+  .algo{text-align:center;font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;margin-bottom:8px;letter-spacing:.02em}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .18em}
+  .algo .res{color:var(--green)}
+  .algo .res.hidden{color:var(--ink-faint);opacity:.5}
+
+  /* 十格阵 */
+  .frames{display:flex;justify-content:center;align-items:flex-start;gap:clamp(16px,4vw,42px);
+    margin:clamp(20px,4vw,34px) 0;flex-wrap:wrap}
+  .frame-col{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .frame-label{font-weight:700;font-size:.95rem;color:var(--ink-soft)}
+  .frame-label .n{font-weight:800;font-size:1.15rem}
+  .tenframe{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);
+    gap:6px;padding:8px;background:#efe7d6;border-radius:14px;border:2px solid var(--paper-line)}
+  .cell{width:clamp(30px,7vw,44px);height:clamp(30px,7vw,44px);border-radius:50%;
+    background:#e4dac6;border:2px dashed #cdbfa4;display:flex;align-items:center;justify-content:center;
+    transition:background .3s,border-color .3s,transform .3s}
+  .dot{width:76%;height:76%;border-radius:50%;transform:scale(0);transition:transform .32s cubic-bezier(.34,1.56,.64,1),background .3s}
+  .cell.filled .dot{transform:scale(1)}
+  .cell.a-color .dot{background:var(--blue)}
+  .cell.b-color .dot{background:var(--accent)}
+  .cell.moved .dot{background:var(--accent);box-shadow:0 0 0 3px var(--accent-wash)}
+  .cell.ten-complete{border-color:var(--green);border-style:solid;background:var(--blue-wash)}
+
+  .plus-sign{align-self:center;font-size:2rem;font-weight:800;color:var(--ink-faint);padding-top:38px}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:3.4em;margin:6px 0 22px;color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.6;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 步骤按钮 */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover{background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 选题 */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:24px}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:3.2em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:1.6em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(240px,60vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.92rem;min-height:1.3em;margin-top:6px}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">一年级上册 · 20以内进位加法</div>
+    <h1>凑十法：先<em>凑满十</em>，再数剩下</h1>
+    <p class="sub">9 加 5，脑子里怎么算？<br>把 5 借 1 个给 9，<b>先把 9 凑成 10</b>，再看还剩几。</p>
+  </header>
+
+  <div class="stage">
+    <div class="algo" id="algo"></div>
+
+    <div class="frames">
+      <div class="frame-col">
+        <div class="frame-label"><span id="lab-a" class="n" style="color:var(--blue)">9</span> 个</div>
+        <div class="tenframe" id="frame-a"></div>
+      </div>
+      <div class="plus-sign">+</div>
+      <div class="frame-col">
+        <div class="frame-label"><span id="lab-b" class="n" style="color:var(--accent)">5</span> 个</div>
+        <div class="tenframe" id="frame-b"></div>
+      </div>
+    </div>
+
+    <div class="story" id="story"></div>
+
+    <div class="steps">
+      <button id="btn-prev">‹ 上一步</button>
+      <button id="btn-next" class="primary">下一步 ›</button>
+      <button id="btn-reset">↺ 重来</button>
+    </div>
+
+    <div class="pick">
+      <div class="row">
+        <span class="lab">加数</span>
+        <input type="range" class="r-a" id="s-a" min="5" max="9" value="9" step="1">
+        <span class="val a" id="v-a">9</span>
+      </div>
+      <div class="row">
+        <span class="lab">加数</span>
+        <input type="range" class="r-b" id="s-b" min="2" max="9" value="5" step="1">
+        <span class="val b" id="v-b">5</span>
+      </div>
+      <div class="chips">
+        试试：
+        <span class="chip" data-a="9" data-b="5">9+5</span>
+        <span class="chip" data-a="8" data-b="7">8+7</span>
+        <span class="chip" data-a="7" data-b="6">7+6</span>
+        <span class="chip" data-a="6" data-b="9">6+9</span>
+        <span class="chip" data-a="9" data-b="9">9+9</span>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const frameA = $("frame-a"), frameB = $("frame-b");
+
+  // 状态：a, b 为加数；step 0~3
+  const st = { a: 9, b: 5, step: 0 };
+  // 派生量
+  const need = () => 10 - st.a;          // 9 需要 1 个凑十
+  const moved = () => Math.min(need(), st.b); // 实际能从 b 借几个（b 够就借 need，不够借全部——但本工具限定 a+b>10 时 need<=b）
+  const remainB = () => st.b - moved();  // b 借走后剩几
+  const sum = () => st.a + st.b;
+
+  // 建 10 个格子
+  function buildFrame(frame){
+    frame.innerHTML = "";
+    for(let i=0;i<10;i++){
+      const c = document.createElement("div");
+      c.className = "cell";
+      const d = document.createElement("div");
+      d.className = "dot";
+      c.appendChild(d);
+      frame.appendChild(c);
+    }
+  }
+  buildFrame(frameA); buildFrame(frameB);
+  const cellsA = () => [...frameA.children];
+  const cellsB = () => [...frameB.children];
+
+  function paint(){
+    const a = st.a, b = st.b, step = st.step;
+    const nd = need(), mv = moved(), rb = remainB();
+
+    // 先全部清空样式
+    cellsA().forEach(c=>c.className="cell");
+    cellsB().forEach(c=>c.className="cell");
+
+    if(step === 0){
+      // 原始：A 填 a 个蓝，B 填 b 个橙
+      cellsA().forEach((c,i)=>{ if(i<a){ c.classList.add("filled","a-color"); } });
+      cellsB().forEach((c,i)=>{ if(i<b){ c.classList.add("filled","b-color"); } });
+    } else if(step === 1){
+      // 高亮：A 差 nd 个空位（虚线格保持空），B 里前 mv 个将被借走（标记 moved 预备）
+      cellsA().forEach((c,i)=>{ if(i<a){ c.classList.add("filled","a-color"); } });
+      cellsB().forEach((c,i)=>{
+        if(i<b){ c.classList.add("filled","b-color"); if(i<mv) c.classList.add("moved"); }
+      });
+    } else if(step === 2){
+      // 搬运完成：A 填满 10（前 a 蓝 + 后 nd 个橙色 moved），B 只剩 rb 个橙（从头排）
+      cellsA().forEach((c,i)=>{
+        if(i<a){ c.classList.add("filled","a-color","ten-complete"); }
+        else if(i<a+mv){ c.classList.add("filled","moved","ten-complete"); }
+        else { c.classList.add("ten-complete"); } // 满十的其余（a+mv==10时无）
+      });
+      cellsB().forEach((c,i)=>{ if(i<rb){ c.classList.add("filled","b-color"); } });
+    } else { // step 3 结论：同 step2 画面
+      cellsA().forEach((c,i)=>{
+        if(i<a){ c.classList.add("filled","a-color","ten-complete"); }
+        else if(i<a+mv){ c.classList.add("filled","moved","ten-complete"); }
+        else { c.classList.add("ten-complete"); }
+      });
+      cellsB().forEach((c,i)=>{ if(i<rb){ c.classList.add("filled","b-color"); } });
+    }
+  }
+
+  function updateAlgo(){
+    const a=st.a,b=st.b,mv=moved(),rb=remainB(),s=sum(),step=st.step;
+    let resHtml;
+    if(step>=3) resHtml = `<span class="res">${s}</span>`;
+    else resHtml = `<span class="res hidden">?</span>`;
+    // 分解显示
+    let mid = "";
+    if(step>=1 && step<3){
+      mid = ` &nbsp;<span style="font-size:.7em;color:var(--ink-faint)">（把 ${b} 分成 <b style="color:var(--gold)">${mv}</b> 和 <b style="color:var(--accent)">${rb}</b>）</span>`;
+    }
+    $("algo").innerHTML =
+      `<span class="a">${a}</span><span class="op">+</span><span class="b">${b}</span><span class="op">=</span>${resHtml}${mid}`;
+  }
+
+  function updateStory(){
+    const a=st.a,b=st.b,nd=need(),mv=moved(),rb=remainB(),s=sum();
+    const map = {
+      0: `左边 <b class="blue">${a}</b> 个，右边 <b class="acc">${b}</b> 个。<br>先别急着数——看左边这个十格，还差 <b class="gold">${nd}</b> 个就满十了。`,
+      1: `从右边的 <b class="acc">${b}</b> 个里，拿出 <b class="gold">${mv}</b> 个（标出来的），<br>准备去把左边凑满十。`,
+      2: `搬过去！左边正好凑成 <b class="grn">10</b>，<br>右边还剩 <b class="acc">${rb}</b> 个。`,
+      3: `<b class="grn">10</b> 再加 <b class="acc">${rb}</b>，一眼就是 <b class="grn">${s}</b>。<br>这就是凑十法：<b class="gold">先凑满十，剩下的直接加</b>。`
+    };
+    $("story").innerHTML = map[st.step];
+  }
+
+  function updateButtons(){
+    $("btn-prev").disabled = st.step===0;
+    $("btn-next").disabled = st.step===3;
+    $("btn-next").textContent = st.step===2 ? "得出答案 ›" : "下一步 ›";
+  }
+
+  function validCombo(){
+    // 凑十法要求进位：a+b>10 且 b>=need（能凑十）。滑块已把 a∈[5,9]，此处校验并提示。
+    return st.a + st.b > 10;
+  }
+
+  function render(){
+    // 滑块填充
+    $("s-a").style.setProperty("--fa", ((st.a-5)/(9-5)*100)+"%");
+    $("s-b").style.setProperty("--fb", ((st.b-2)/(9-2)*100)+"%");
+    $("v-a").textContent = st.a; $("v-b").textContent = st.b;
+    $("lab-a").textContent = st.a; $("lab-b").textContent = st.b;
+
+    if(!validCombo()){
+      $("note").textContent = `${st.a}+${st.b}=${st.a+st.b} 不到 10，不需要进位（凑十法用在“满十进位”的加法上）`;
+    } else {
+      $("note").textContent = "";
+    }
+    paint(); updateAlgo(); updateStory(); updateButtons();
+  }
+
+  // 事件
+  $("btn-next").addEventListener("click", ()=>{ if(st.step<3){st.step++; render();} });
+  $("btn-prev").addEventListener("click", ()=>{ if(st.step>0){st.step--; render();} });
+  $("btn-reset").addEventListener("click", ()=>{ st.step=0; render(); });
+
+  function setAB(a,b){ st.a=a; st.b=b; st.step=0; render(); }
+  $("s-a").addEventListener("input", e=> setAB(+e.target.value, st.b));
+  $("s-b").addEventListener("input", e=> setAB(st.a, +e.target.value));
+  document.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setAB(+ch.dataset.a, +ch.dataset.b));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

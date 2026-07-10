@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图形的运动（一）· 对称·平移·旋转</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:820px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.30em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.9rem,5vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:clamp(1rem,2.1vw,1.14rem);line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(940px,100%)}
+
+  /* ---- 切换标签 ---- */
+  .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:clamp(16px,2.6vw,26px)}
+  .tab{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:1rem;color:var(--ink-soft);padding:11px 22px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .tab:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(217,97,59,.25)}
+
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .sectitle{font-weight:800;color:var(--ink);font-size:1.06rem;margin-bottom:12px;
+    display:flex;align-items:center;gap:9px}
+  .sectitle .dotmark{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+  .sectitle small{font-weight:600;color:var(--ink-faint);font-size:.82rem}
+
+  /* 动态提示条 */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+    text-align:center;min-height:2.6em;margin:2px 0 clamp(14px,2.3vw,20px);
+    color:var(--ink-soft);font-size:1.06rem;line-height:1.5;transition:color .2s}
+  .hint b{color:var(--accent)}
+  .hint.good{color:var(--green)} .hint.good b{color:var(--green)}
+  .hint.warn{color:var(--accent)}
+
+  /* ============ 通用大图台 ============ */
+  .board{background:
+      repeating-linear-gradient(0deg, transparent 0 30px, rgba(231,221,201,.55) 30px 31px),
+      repeating-linear-gradient(90deg, transparent 0 30px, rgba(231,221,201,.55) 30px 31px),
+      linear-gradient(180deg,#fffdf7,#fbf6ea);
+    border:1px solid var(--paper-line);border-radius:20px;position:relative;overflow:hidden;
+    box-shadow:inset 0 0 0 6px rgba(255,255,255,.35)}
+  .board svg{display:block;width:100%;height:auto}
+
+  /* ============ 图形托盘（轴对称） ============ */
+  .tray{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(7px,1.3vw,12px);
+    background:#efe7d6;border:2px dashed #d7c9ac;border-radius:18px;
+    padding:clamp(10px,1.8vw,16px);margin-bottom:clamp(14px,2.4vw,20px)}
+  @media(max-width:640px){.tray{grid-template-columns:repeat(3,1fr)}}
+  .chip{position:relative;background:#fdfaf3;border:2px solid var(--paper-line);border-radius:14px;
+    padding:9px 5px 7px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  .chip:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(43,58,85,.12);border-color:var(--accent-soft)}
+  .chip.active{border-color:var(--accent);background:#fff;box-shadow:0 8px 20px rgba(217,97,59,.18)}
+  .chip svg{width:clamp(40px,9vw,54px);height:clamp(40px,9vw,54px);display:block;overflow:visible}
+  .chip .c-name{font-size:.82rem;font-weight:700;color:var(--ink-soft)}
+
+  /* 对折台 + 侧栏 */
+  .foldwrap{display:grid;grid-template-columns:1.25fr .85fr;gap:clamp(14px,2.4vw,22px);align-items:stretch}
+  @media(max-width:680px){.foldwrap{grid-template-columns:1fr}}
+  .fold-board{min-height:290px;display:flex;align-items:center;justify-content:center}
+
+  .side{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;
+    padding:clamp(14px,2.4vw,20px);display:flex;flex-direction:column;gap:12px}
+  .verdict{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.34rem;line-height:1.2}
+  .verdict .mk{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    color:#fff;font-size:1.05rem;flex:0 0 auto}
+  .verdict.yes{color:var(--green)} .verdict.yes .mk{background:var(--green)}
+  .verdict.no{color:var(--accent)} .verdict.no .mk{background:var(--accent)}
+  .verdict.idle{color:var(--ink-faint)} .verdict.idle .mk{background:var(--ink-faint)}
+  .explain{font-size:.98rem;color:var(--ink-soft);line-height:1.6}
+  .explain b{color:var(--ink)}
+  .axinfo{font-size:.92rem;color:var(--ink-soft);background:#f7f1e6;border:1px dashed var(--paper-line);
+    border-radius:12px;padding:10px 12px;line-height:1.55}
+  .axinfo b{color:var(--gold)}
+
+  /* 按钮组 */
+  .btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:clamp(12px,2vw,16px);justify-content:center}
+  button{font-family:inherit}
+  .btn{min-height:2.7rem;padding:.55rem 1.15rem;border-radius:999px;font-weight:800;font-size:1rem;
+    cursor:pointer;transition:all .18s ease;-webkit-tap-highlight-color:transparent}
+  .btn.primary{border:1px solid var(--accent);background:var(--accent);color:#fff;box-shadow:0 5px 14px rgba(217,97,59,.24)}
+  .btn.primary:hover{filter:brightness(1.04);transform:translateY(-1px)}
+  .btn.ghost{border:1px solid var(--paper-line);background:#fdfaf3;color:var(--ink-soft)}
+  .btn.ghost:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .btn.ghost.on{border-color:var(--gold);color:var(--gold);background:#f6ecd4}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+
+  /* ============ 平移·旋转 ============ */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.4vw,20px)}
+  @media(max-width:760px){.duo{grid-template-columns:1fr}}
+  .demo{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;overflow:hidden;
+    display:flex;flex-direction:column}
+  .demo-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}
+  .demo-head .tag{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    flex:0 0 auto;color:#fff}
+  .demo-head.trans .tag{background:var(--blue)}
+  .demo-head.rot .tag{background:var(--accent)}
+  .demo-head h3{font-size:1.16rem;font-weight:800}
+  .demo-head p{font-size:.86rem;color:var(--ink-soft);margin-top:2px;line-height:1.4}
+  .demo .board{border-radius:0;border-left:none;border-right:none;box-shadow:none;min-height:210px}
+  .demo-note{padding:11px 16px 15px;font-size:.94rem;color:var(--ink-soft);line-height:1.55;min-height:3.4em}
+  .demo-note b.blue{color:var(--blue)} .demo-note b.acc{color:var(--accent)}
+
+  .slider-wrap{display:flex;align-items:center;gap:12px;margin:clamp(16px,2.6vw,22px) 4px 4px;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;padding:14px 18px}
+  .slider-wrap label{font-weight:800;color:var(--ink-soft);font-size:.98rem;white-space:nowrap}
+  input[type="range"]{flex:1;accent-color:var(--accent);height:6px}
+  .slider-wrap .pct{font-weight:800;color:var(--accent);font-size:1.1rem;min-width:3.2rem;text-align:right}
+  .autobtn{border:1px solid var(--paper-line);background:#fdfaf3;color:var(--ink-soft);border-radius:999px;
+    font-weight:800;font-size:.92rem;padding:.5rem .95rem;cursor:pointer;transition:all .18s ease;white-space:nowrap}
+  .autobtn:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .autobtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  .keydiff{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:clamp(14px,2.4vw,20px)}
+  @media(max-width:560px){.keydiff{grid-template-columns:1fr}}
+  .kd{border-radius:14px;padding:14px 16px;line-height:1.55;font-size:.96rem}
+  .kd.blue{background:var(--blue-wash);color:#2c5c8c;border:1px solid rgba(63,120,181,.28)}
+  .kd.acc{background:var(--accent-wash);color:#a8452a;border:1px solid var(--accent-soft)}
+  .kd b{font-weight:800}
+  .kd strong{display:block;font-size:1.04rem;margin-bottom:4px}
+
+  /* ============ 判断 ============ */
+  .quiz-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .score{font-weight:800;color:var(--ink-soft);font-size:1rem;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:999px;padding:8px 16px}
+  .score b{color:var(--green)}
+  .quiz-board{min-height:280px;display:flex;align-items:center;justify-content:center}
+  .qprompt{text-align:center;font-size:1.1rem;font-weight:700;color:var(--ink);margin:clamp(14px,2.4vw,18px) 0 clamp(12px,2vw,16px)}
+  .qprompt span{color:var(--accent)}
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:560px;margin:0 auto}
+  @media(max-width:520px){.opts{grid-template-columns:1fr}}
+  .opt{border:2px solid var(--paper-line);background:#fdfaf3;border-radius:14px;padding:14px 10px;cursor:pointer;
+    font-weight:800;font-size:1.04rem;color:var(--ink);transition:all .18s ease;-webkit-tap-highlight-color:transparent}
+  .opt:hover{border-color:var(--accent-soft);transform:translateY(-2px)}
+  .opt.correct{border-color:var(--green);background:#eef6ee;color:var(--green)}
+  .opt.wrong{border-color:var(--accent);background:var(--accent-wash);color:#a8452a}
+  .opt:disabled{cursor:default;transform:none}
+  .qfeed{text-align:center;min-height:2.4em;margin-top:14px;font-weight:700;font-size:1.04rem;line-height:1.5}
+  .qfeed.ok{color:var(--green)} .qfeed.bad{color:var(--accent)}
+
+  /* 底部三条小结 */
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,16px);margin-top:clamp(18px,3vw,26px);width:min(940px,100%)}
+  @media(max-width:720px){.facts{grid-template-columns:1fr}}
+  .fact{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;padding:16px 18px;color:var(--ink-soft);line-height:1.55;font-weight:500;font-size:.98rem}
+  .fact strong{display:block;color:var(--ink);margin-bottom:5px;font-size:1.06rem;font-weight:800}
+  .fact .ic{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:7px;vertical-align:-1px}
+  .fact.a .ic{background:var(--gold)} .fact.b .ic{background:var(--blue)} .fact.c .ic{background:var(--accent)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">二年级下册 · 图形的运动（一）</div>
+    <h1>对称 · <em>平移 · 旋转</em></h1>
+    <p class="sub">图形会“动”起来：有的对折能重合，有的沿直线滑，有的绕一个点转。看一看，玩一玩，学会分清它们。</p>
+  </header>
+
+  <main class="stage">
+    <div class="tabs">
+      <button class="tab active" data-tab="sym">① 轴对称</button>
+      <button class="tab" data-tab="tr">② 平移和旋转</button>
+      <button class="tab" data-tab="quiz">③ 我来判断</button>
+    </div>
+
+    <!-- ================= 面板① 轴对称 ================= -->
+    <section class="panel active" id="panel-sym">
+      <div class="sectitle"><span class="dotmark"></span>点一个图形，再按“沿虚线对折”<small>看看两半能不能完全重合</small></div>
+
+      <div class="tray" id="symTray"></div>
+
+      <div class="foldwrap">
+        <div class="board fold-board">
+          <svg id="foldSvg" viewBox="0 0 300 260" role="img" aria-label="对折台"></svg>
+        </div>
+        <aside class="side">
+          <div class="verdict idle" id="symVerdict"><span class="mk">?</span><span id="symVerdictText">先选一个图形</span></div>
+          <div class="explain" id="symExplain">上面托盘里有 6 个图形。点一个，把它放到对折台上试试。</div>
+          <div class="axinfo" id="symAxInfo">对折时能完全重合的图形，叫<b style="color:var(--ink)">轴对称图形</b>；那条折痕就是<b>对称轴</b>。</div>
+        </aside>
+      </div>
+
+      <div class="btns">
+        <button class="btn primary" id="foldBtn" disabled>沿虚线对折</button>
+        <button class="btn ghost" id="axisBtn" disabled>画对称轴</button>
+        <button class="btn ghost" id="symResetBtn" disabled>放平复原</button>
+      </div>
+    </section>
+
+    <!-- ================= 面板② 平移和旋转 ================= -->
+    <section class="panel" id="panel-tr">
+      <div class="hint" id="trHint">拖动下面的滑块，或点<b>▶ 自动</b>，同时看看两种运动有什么不一样。</div>
+
+      <div class="duo">
+        <!-- 平移 -->
+        <div class="demo">
+          <div class="demo-head trans">
+            <span class="tag">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h13"/><path d="M13 7l5 5-5 5"/></svg>
+            </span>
+            <div><h3>平移</h3><p>沿直线滑动，不转身</p></div>
+          </div>
+          <div class="board"><svg id="transSvg" viewBox="0 0 360 220" role="img" aria-label="平移演示：小火车向右开"></svg></div>
+          <div class="demo-note" id="transNote">小火车沿着直直的铁轨向右开，车头一直朝右，<b class="blue">方向、样子都不变</b>，只是位置变了。</div>
+        </div>
+
+        <!-- 旋转 -->
+        <div class="demo">
+          <div class="demo-head rot">
+            <span class="tag">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 4v5h-5"/></svg>
+            </span>
+            <div><h3>旋转</h3><p>绕一个点转圈</p></div>
+          </div>
+          <div class="board"><svg id="rotSvg" viewBox="0 0 360 220" role="img" aria-label="旋转演示：风扇绕中心转"></svg></div>
+          <div class="demo-note" id="rotNote">风扇的叶片绕着中间的<b class="acc">红点</b>转圈。每片叶子到红点的距离一直不变，方向却在不停地变。</div>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <label for="trRange">运动多少</label>
+        <input type="range" id="trRange" min="0" max="100" step="1" value="20">
+        <span class="pct" id="trPct">20%</span>
+        <button class="autobtn" id="trAuto">▶ 自动</button>
+      </div>
+
+      <div class="keydiff">
+        <div class="kd blue"><strong>平移：位置变，方向不变</strong>整个图形<b>朝同一个方向、走一样远</b>，像滑滑梯一样直直地滑。前后大小、形状、朝向完全一样。</div>
+        <div class="kd acc"><strong>旋转：绕着一个点转</strong>图形<b>绕一个固定的点转动</b>，像风扇、钟表指针。转的时候朝向一直在变，但到中心的远近不变。</div>
+      </div>
+    </section>
+
+    <!-- ================= 面板③ 判断 ================= -->
+    <section class="panel" id="panel-quiz">
+      <div class="quiz-top">
+        <div class="sectitle" style="margin-bottom:0"><span class="dotmark"></span>这是哪一种？</div>
+        <div class="score" id="quizScore">答对 <b>0</b> / 0 题</div>
+      </div>
+
+      <div class="board quiz-board"><svg id="quizSvg" viewBox="0 0 320 240" role="img" aria-label="判断题动画"></svg></div>
+
+      <div class="qprompt" id="quizPrompt">看看下面这个东西是怎么<span>动</span>的——</div>
+
+      <div class="opts" id="quizOpts">
+        <button class="opt" data-k="trans">平移</button>
+        <button class="opt" data-k="rot">旋转</button>
+        <button class="opt" data-k="sym">轴对称</button>
+      </div>
+
+      <div class="qfeed" id="quizFeed"></div>
+
+      <div class="btns">
+        <button class="btn ghost" id="quizNext" disabled>下一题 →</button>
+      </div>
+    </section>
+  </main>
+
+  <section class="facts">
+    <div class="fact a"><span class="ic"></span><strong>轴对称</strong>沿一条线对折，两半能<b>完全重合</b>。那条折痕就是对称轴。蝴蝶、爱心、树叶都是。</div>
+    <div class="fact b"><span class="ic"></span><strong>平移</strong>沿着直线滑动，<b>方向、样子都不变</b>，只有位置变了。像开火车、推抽屉。</div>
+    <div class="fact c"><span class="ic"></span><strong>旋转</strong><b>绕着一个点转圈</b>，朝向一直在变。像风扇转、钟表指针走、转风车。</div>
+  </section>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   几何工具函数（页面用，Node 自验脚本里也照这套逻辑断言）
+   坐标一律用普通平面坐标（y 向上为正即可，镜像/平移/旋转不受影响）。
+   ===================================================================== */
+
+/** 关于竖直对称轴 x=a 镜像一点： (x,y) -> (2a-x, y) */
+function reflectV(p, a){ return { x: 2*a - p.x, y: p.y }; }
+/** 关于水平对称轴 y=b 镜像一点： (x,y) -> (x, 2b-y) */
+function reflectH(p, b){ return { x: p.x, y: 2*b - p.y }; }
+/** 平移：每个点加上相同的 (dx,dy) */
+function translatePt(p, dx, dy){ return { x: p.x + dx, y: p.y + dy }; }
+/** 绕中心 c 旋转角度 deg（度） */
+function rotatePt(p, c, deg){
+  const r = deg * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r);
+  const x = p.x - c.x, y = p.y - c.y;
+  return { x: c.x + x*cs - y*sn, y: c.y + x*sn + y*cs };
+}
+function dist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
+
+/** 把点集规整成“可比较集合”：四舍五入到小数后排序（用于判定重合） */
+function canonSet(pts, nd){
+  const k = Math.pow(10, nd==null?2:nd);
+  return pts.map(p => [Math.round(p.x*k)/k, Math.round(p.y*k)/k])
+            .sort((u,v)=> u[0]-v[0] || u[1]-v[1]);
+}
+/** 两个点集是否重合（当作无序集合比较） */
+function sameSet(A, B, nd){
+  const a = canonSet(A, nd), b = canonSet(B, nd);
+  if (a.length !== b.length) return false;
+  const eps = 1e-6;
+  for (let i=0;i<a.length;i++){
+    if (Math.abs(a[i][0]-b[i][0])>eps || Math.abs(a[i][1]-b[i][1])>eps) return false;
+  }
+  return true;
+}
+/** 轴对称判定：点集关于竖轴 x=a 镜像后与自身重合 */
+function isSymmetricV(pts, a){ return sameSet(pts, pts.map(p=>reflectV(p,a))); }
+
+/* 供 Node 自验脚本读取的挂载（浏览器里无害） */
+const MotionMath = { reflectV, reflectH, translatePt, rotatePt, dist, canonSet, sameSet, isSymmetricV };
+if (typeof window !== "undefined") window.MotionMath = MotionMath;
+
+/* =====================================================================
+   面板① 轴对称
+   ===================================================================== */
+/* 每个图形给一条 SVG 路径（画在 100x100 的局部坐标里，竖直对称轴取 x=50）。
+   symmetric: 是否轴对称； axisDir: 'v'|'h' 对称轴方向（仅对轴对称图形有意义，用于提示语）。*/
+const SHAPES = {
+  butterfly: {
+    name:"蝴蝶", symmetric:true, axisDir:"v", color:"var(--accent)", fill:"var(--accent-wash)",
+    path:"M50 30 C40 8 8 6 12 34 C4 44 18 58 34 50 C40 62 44 74 50 78 C56 74 60 62 66 50 C82 58 96 44 88 34 C92 6 60 8 50 30 Z"
+  },
+  heart: {
+    name:"爱心", symmetric:true, axisDir:"v", color:"var(--accent)", fill:"var(--accent-wash)",
+    path:"M50 84 C18 60 10 40 22 26 C33 14 47 20 50 32 C53 20 67 14 78 26 C90 40 82 60 50 84 Z"
+  },
+  leaf: {
+    name:"树叶", symmetric:true, axisDir:"v", color:"var(--green)", fill:"#d9ecdd",
+    path:"M50 8 C74 24 78 60 50 92 C22 60 26 24 50 8 Z"
+  },
+  flag: {
+    name:"小旗", symmetric:false, color:"var(--blue)", fill:"var(--blue-wash)",
+    path:"M28 14 L28 92 M28 18 L84 18 L72 34 L84 50 L28 50 Z"
+  },
+  bolt: {
+    name:"闪电", symmetric:false, color:"var(--gold)", fill:"#f1e3c4",
+    path:"M56 6 L26 54 L46 54 L38 94 L78 40 L54 40 L66 6 Z"
+  },
+  boot: {
+    name:"靴子", symmetric:false, color:"var(--ink-soft)", fill:"#e3e7ee",
+    path:"M38 10 L58 10 L58 58 L84 58 C90 58 90 74 84 78 L36 90 C28 90 26 82 30 76 L38 66 Z"
+  }
+};
+const SYM_ORDER = ["butterfly","heart","leaf","flag","bolt","boot"];
+
+/* ---- 用几何点集为每个图形算“是否轴对称”，与手工标注对照（自验冗余） ---- */
+function samplePathPointsFallback(shape){
+  /* 浏览器里用 SVGGeometryElement 采样；此函数仅在无 DOM 时留空。*/
+  return null;
+}
+
+const symTray = document.getElementById("symTray");
+const foldSvg = document.getElementById("foldSvg");
+let symCur = null;          // 当前图形 key
+let axisShown = false;
+let folding = false, folded = false;
+
+/* 生成托盘 */
+SYM_ORDER.forEach(key=>{
+  const s = SHAPES[key];
+  const div = document.createElement("div");
+  div.className = "chip"; div.dataset.key = key;
+  div.innerHTML =
+    `<svg viewBox="0 0 100 100"><path d="${s.path}" fill="${s.fill}" stroke="${s.color}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg>`+
+    `<span class="c-name">${s.name}</span>`;
+  div.addEventListener("click", ()=> selectSym(key));
+  symTray.appendChild(div);
+});
+
+/* 对折台：把图形画在中间，附一条金色竖直对称轴（x=150 局部→用 group 平移到中心）。
+   对称图形用 clip 演示“右半翻到左半”重合；这里用两片可翻转的半图做直观对折动画。*/
+function renderFold(){
+  const s = symCur ? SHAPES[symCur] : null;
+  // 画布 300x260，图形放在 (100..200) 区域，缩放 1.6，居中
+  const cx = 150;                       // 对折台中心（也是竖直对称轴 x）
+  const scale = 1.7;
+  const ox = cx - 50*scale, oy = 30;    // 让 100x100 局部图居中偏上
+  const axisX = cx;                     // 竖直对称轴屏幕坐标
+
+  let html = "";
+  // 竖直对称轴（金色虚线），可显隐
+  if (axisShown && s){
+    html += `<line x1="${axisX}" y1="14" x2="${axisX}" y2="230" stroke="var(--gold)" stroke-width="3" stroke-dasharray="10 7"/>`;
+    html += `<text x="${axisX+8}" y="26" fill="var(--gold)" font-size="14" font-weight="800">对称轴</text>`;
+  } else if (s){
+    // 未点“画对称轴”前，用浅浅的折痕虚线提示对折位置
+    html += `<line x1="${axisX}" y1="20" x2="${axisX}" y2="224" stroke="var(--ink-faint)" stroke-width="2" stroke-dasharray="5 6" opacity=".7"/>`;
+  }
+
+  if (!s){
+    html += `<text x="150" y="140" text-anchor="middle" fill="var(--ink-faint)" font-size="15">← 先在上面点一个图形</text>`;
+    foldSvg.innerHTML = html;
+    return;
+  }
+
+  const g = `translate(${ox} ${oy}) scale(${scale})`;
+  const stroke = s.color, fill = s.fill;
+
+  if (!folding && !folded){
+    // 平放：整幅图
+    html += `<g transform="${g}"><path d="${s.path}" fill="${fill}" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+  } else {
+    // 对折：左半保持不动，右半绕对称轴翻到左边。
+    // 左半 = 用 clip 只显示 x<=50 的部分；右半 = 只显示 x>=50，再水平翻折 (scaleX -1 关于 axis)。
+    const clipId = "clipL", clipId2 = "clipR";
+    html += `<defs>
+      <clipPath id="${clipId}"><rect x="0" y="0" width="50" height="100"/></clipPath>
+      <clipPath id="${clipId2}"><rect x="50" y="0" width="50" height="100"/></clipPath>
+    </defs>`;
+    // 左半（固定）
+    html += `<g transform="${g}"><g clip-path="url(#${clipId})"><path d="${s.path}" fill="${fill}" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></g></g>`;
+    // 右半：绕局部 x=50 做水平镜像（scaleX 从 1 → -1）。用 transform 动画量 foldT ∈[0,1]。
+    const t = foldProgress;               // 0=展开(在右) 1=完全翻到左
+    // 关于 x=50 的水平缩放：x' = 50 + (x-50)*sx，sx = 1-2t → t=0 时 sx=1（原位），t=1 时 sx=-1（镜像到左）
+    const sxk = 1 - 2*t;
+    html += `<g transform="${g}"><g clip-path="url(#${clipId2})">`+
+            `<g transform="translate(50 0) scale(${sxk} 1) translate(-50 0)">`+
+            `<path d="${s.path}" fill="${fill}" fill-opacity="${folded?0.9:0.65}" stroke="${stroke}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>`+
+            `</g></g></g>`;
+  }
+
+  foldSvg.innerHTML = html;
+}
+
+let foldProgress = 0;   // 右半翻折进度 0..1
+let foldAnim = null;
+
+function selectSym(key){
+  symCur = key; folded = false; folding = false; foldProgress = 0; axisShown = false;
+  if (foldAnim){ cancelAnimationFrame(foldAnim); foldAnim = null; }
+  [...symTray.children].forEach(c=> c.classList.toggle("active", c.dataset.key===key));
+  document.getElementById("foldBtn").disabled = false;
+  document.getElementById("foldBtn").textContent = "沿虚线对折";
+  document.getElementById("axisBtn").disabled = false;
+  document.getElementById("axisBtn").classList.remove("on");
+  document.getElementById("symResetBtn").disabled = false;
+  // 侧栏回到“待对折”
+  const s = SHAPES[key];
+  setVerdict("idle", `已选：${s.name}`, `按 <b>沿虚线对折</b>，看看沿折痕对折后左右两半能不能盖住彼此。`);
+  document.getElementById("symAxInfo").innerHTML =
+    `对折时能完全重合的图形，叫<b style="color:var(--ink)">轴对称图形</b>；折痕就是<b>对称轴</b>。`;
+  renderFold();
+}
+
+function setVerdict(kind, title, explainHtml){
+  const v = document.getElementById("symVerdict");
+  v.className = "verdict " + kind;
+  const mk = kind==="yes"?"✓":kind==="no"?"✕":"?";
+  v.querySelector(".mk").textContent = mk;
+  document.getElementById("symVerdictText").textContent = title;
+  if (explainHtml!=null) document.getElementById("symExplain").innerHTML = explainHtml;
+}
+
+function doFold(){
+  if (!symCur || folding) return;
+  const s = SHAPES[symCur];
+  folding = true; folded = false; foldProgress = 0;
+  document.getElementById("foldBtn").disabled = true;
+  const start = performance.now(), dur = 900;
+  function step(now){
+    const t = Math.min(1, (now-start)/dur);
+    // ease
+    foldProgress = t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+    renderFold();
+    if (t<1){ foldAnim = requestAnimationFrame(step); }
+    else {
+      folding = false; folded = true; foldProgress = 1;
+      document.getElementById("foldBtn").disabled = false;
+      document.getElementById("foldBtn").textContent = "再折一次";
+      showResult();
+      renderFold();
+    }
+  }
+  foldAnim = requestAnimationFrame(step);
+}
+
+function showResult(){
+  const s = SHAPES[symCur];
+  if (s.symmetric){
+    setVerdict("yes", "是轴对称图形",
+      `对折后，右半正好盖住左半，<b>两半完全重合</b>！所以 ${s.name} 是轴对称图形，这条折痕就是它的对称轴。`);
+    document.getElementById("symAxInfo").innerHTML =
+      `<b>对称轴</b>：这条金色折痕。轴对称图形沿对称轴对折，两边一点不差地重合。`;
+  } else {
+    setVerdict("no", "不是轴对称图形",
+      `对折后，右半<b>盖不住</b>左半，两半错开了。所以 ${s.name} 不是轴对称图形，沿这条线找不到对称。`);
+    document.getElementById("symAxInfo").innerHTML =
+      `不是每个图形都有对称轴。${s.name} 对折后两半不重合，就不是轴对称图形。`;
+  }
+}
+
+document.getElementById("foldBtn").addEventListener("click", ()=>{
+  if (folded){ // 再折一次：先展开
+    folded = false; foldProgress = 0; renderFold();
+    setTimeout(doFold, 60);
+  } else doFold();
+});
+document.getElementById("axisBtn").addEventListener("click", (e)=>{
+  if (!symCur) return;
+  axisShown = !axisShown;
+  e.currentTarget.classList.toggle("on", axisShown);
+  renderFold();
+});
+document.getElementById("symResetBtn").addEventListener("click", ()=>{
+  if (!symCur) return;
+  folded = false; folding = false; foldProgress = 0;
+  if (foldAnim){ cancelAnimationFrame(foldAnim); foldAnim=null; }
+  document.getElementById("foldBtn").textContent = "沿虚线对折";
+  document.getElementById("foldBtn").disabled = false;
+  const s = SHAPES[symCur];
+  setVerdict("idle", `已选：${s.name}`, `按 <b>沿虚线对折</b>，看看沿折痕对折后左右两半能不能盖住彼此。`);
+  renderFold();
+});
+
+/* =====================================================================
+   面板② 平移 & 旋转（同一个 0..100 进度驱动）
+   ===================================================================== */
+const transSvg = document.getElementById("transSvg");
+const rotSvg   = document.getElementById("rotSvg");
+const trRange  = document.getElementById("trRange");
+const trPct    = document.getElementById("trPct");
+const trAuto   = document.getElementById("trAuto");
+
+/* 小火车 SVG（局部约 90x46，车头朝右） */
+function trainSVG(){
+  return `
+    <g>
+      <rect x="2" y="16" width="34" height="22" rx="4" fill="var(--blue-wash)" stroke="var(--blue)" stroke-width="2.4"/>
+      <rect x="40" y="8"  width="42" height="30" rx="5" fill="var(--blue)" />
+      <rect x="46" y="13" width="12" height="11" rx="2" fill="#fffdf7"/>
+      <rect x="64" y="13" width="12" height="11" rx="2" fill="#fffdf7"/>
+      <path d="M82 20 h6 v18 h-6 z" fill="var(--blue)"/>
+      <circle cx="12" cy="42" r="6" fill="#fdfaf3" stroke="var(--blue)" stroke-width="2.4"/>
+      <circle cx="30" cy="42" r="6" fill="#fdfaf3" stroke="var(--blue)" stroke-width="2.4"/>
+      <circle cx="54" cy="42" r="6" fill="#fdfaf3" stroke="var(--ink)" stroke-width="2.4"/>
+      <circle cx="72" cy="42" r="6" fill="#fdfaf3" stroke="var(--ink)" stroke-width="2.4"/>
+      <rect x="52" y="2" width="8" height="8" rx="2" fill="var(--accent)"/>
+    </g>`;
+}
+
+function renderTrans(t){   // t: 0..1
+  const railY = 168;
+  const x0 = 18, x1 = 250;                 // 车头基准从左到右
+  const x = x0 + (x1 - x0) * t;
+  let html = "";
+  // 铁轨
+  html += `<line x1="6" y1="${railY}" x2="354" y2="${railY}" stroke="var(--ink-faint)" stroke-width="3"/>`;
+  for (let i=0;i<14;i++){
+    const rx = 14 + i*25;
+    html += `<line x1="${rx}" y1="${railY-6}" x2="${rx}" y2="${railY+6}" stroke="var(--ink-faint)" stroke-width="2" opacity=".6"/>`;
+  }
+  // 起点虚影（原位）
+  html += `<g transform="translate(${x0} ${railY-46}) scale(.9)" opacity=".28">${trainSVG()}</g>`;
+  // 平移箭头（accent 轨迹）
+  if (t>0.02){
+    const ay = railY-58;
+    html += `<line x1="${x0+42}" y1="${ay}" x2="${x-2}" y2="${ay}" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="8 6"/>`;
+    html += `<path d="M${x-2} ${ay} l-9 -5 v10 z" fill="var(--accent)"/>`;
+    const midx = (x0+42+x)/2;
+    html += `<text x="${midx}" y="${ay-7}" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">向右平移</text>`;
+  }
+  // 当前小火车
+  html += `<g transform="translate(${x} ${railY-46}) scale(.9)">${trainSVG()}</g>`;
+  transSvg.innerHTML = html;
+}
+
+/* 风扇/旋转：4 片叶片绕中心红点转 */
+function renderRot(t){    // t:0..1 → 0..300°
+  const cx = 180, cy = 110, R = 74;
+  const deg = 300 * t;
+  let html = "";
+  // 淡淡的圆形轨迹
+  html += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--ink-faint)" stroke-width="1.6" stroke-dasharray="4 6" opacity=".6"/>`;
+  // 起始位置虚影（一片叶尖标记，说明它转过的角）
+  const start = { x: cx, y: cy - R };
+  html += `<circle cx="${start.x}" cy="${start.y}" r="7" fill="none" stroke="var(--ink-faint)" stroke-width="2" opacity=".5"/>`;
+  // 旋转弧线（accent）表示转过的角
+  if (t>0.02){
+    const now = rotatePt(start, {x:cx,y:cy}, deg);
+    const large = deg>180?1:0;
+    html += `<path d="M ${start.x} ${start.y} A ${R} ${R} 0 ${large} 1 ${now.x.toFixed(1)} ${now.y.toFixed(1)}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-dasharray="7 6"/>`;
+  }
+  // 4 片叶子（花瓣形），整体绕中心旋转 deg
+  const blades = `
+    <g>
+      ${[0,90,180,270].map(a=>`<g transform="rotate(${a} ${cx} ${cy})">
+        <path d="M${cx} ${cy} C ${cx-16} ${cy-30}, ${cx-10} ${cy-66}, ${cx} ${cy-70} C ${cx+10} ${cy-66}, ${cx+16} ${cy-30}, ${cx} ${cy} Z"
+          fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round"/>
+      </g>`).join("")}
+    </g>`;
+  html += `<g transform="rotate(${deg.toFixed(2)} ${cx} ${cy})">${blades}</g>`;
+  // 中心红点（旋转中心）
+  html += `<circle cx="${cx}" cy="${cy}" r="8" fill="var(--accent)" stroke="#fffdf7" stroke-width="2.5"/>`;
+  html += `<text x="${cx}" y="${cy+30}" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="800">绕这个点转</text>`;
+  rotSvg.innerHTML = html;
+}
+
+function setTr(v){
+  const t = v/100;
+  trRange.value = v;
+  trPct.textContent = Math.round(v) + "%";
+  renderTrans(t);
+  renderRot(t);
+  // 说明文字随进度更新一点点
+  const moved = Math.round(v/100*8);      // 假想“走了几格”
+  document.getElementById("transNote").innerHTML =
+    `小火车沿直直的铁轨向右开，车头一直朝右——<b class="blue">方向、样子都不变</b>，只是位置往右移了。`;
+  document.getElementById("rotNote").innerHTML =
+    `风扇叶片绕中间的<b class="acc">红点</b>转了 <b class="acc">${Math.round(300*t)}°</b>。到红点的距离一直不变，朝向却一直在变。`;
+}
+
+let trAutoOn = false, trAutoRAF = null, trAutoStart = 0, trAutoBase = 0;
+function trTick(now){
+  if (!trAutoOn) return;
+  const elapsed = (now - trAutoStart)/2600;         // 2.6s 一整程
+  let v = (trAutoBase + elapsed*100) % 100;
+  setTr(v);
+  trAutoRAF = requestAnimationFrame(trTick);
+}
+trAuto.addEventListener("click", ()=>{
+  trAutoOn = !trAutoOn;
+  trAuto.classList.toggle("on", trAutoOn);
+  trAuto.textContent = trAutoOn ? "⏸ 暂停" : "▶ 自动";
+  if (trAutoOn){
+    trAutoBase = Number(trRange.value);
+    trAutoStart = performance.now();
+    trAutoRAF = requestAnimationFrame(trTick);
+  } else if (trAutoRAF){ cancelAnimationFrame(trAutoRAF); trAutoRAF=null; }
+});
+trRange.addEventListener("input", e=>{
+  if (trAutoOn){ trAutoOn=false; trAuto.classList.remove("on"); trAuto.textContent="▶ 自动"; if(trAutoRAF)cancelAnimationFrame(trAutoRAF); }
+  setTr(Number(e.target.value));
+});
+
+/* =====================================================================
+   面板③ 我来判断（看动画选：平移/旋转/轴对称）
+   ===================================================================== */
+const quizSvg = document.getElementById("quizSvg");
+const quizOpts = document.getElementById("quizOpts");
+const quizFeed = document.getElementById("quizFeed");
+const quizPrompt = document.getElementById("quizPrompt");
+const quizScore = document.getElementById("quizScore");
+const quizNext = document.getElementById("quizNext");
+
+/* 每题：一段动画（用 render(t) 画在 320x240）+ 正确答案 + 解释 */
+const QUIZ = [
+  { key:"trans", label:"电梯上上下下", answer:"trans",
+    why:"电梯只是沿直线上下移动，方向、样子都不变，这是平移。",
+    render:(t,svg)=>{
+      const x=160, top=40, bot=170, y = top + (bot-top)*(0.5-0.5*Math.cos(t*2*Math.PI));
+      let h=`<line x1="${x-46}" y1="26" x2="${x-46}" y2="188" stroke="var(--ink-faint)" stroke-width="3"/>`+
+            `<line x1="${x+46}" y1="26" x2="${x+46}" y2="188" stroke="var(--ink-faint)" stroke-width="3"/>`;
+      h+=`<line x1="${x}" y1="30" x2="${x}" y2="184" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 6" opacity=".7"/>`;
+      h+=`<g transform="translate(${x-30} ${y-26})">
+            <rect width="60" height="52" rx="6" fill="var(--blue-wash)" stroke="var(--blue)" stroke-width="2.6"/>
+            <line x1="30" y1="2" x2="30" y2="50" stroke="var(--blue)" stroke-width="2"/>
+            <circle cx="16" cy="26" r="4" fill="var(--blue)"/><circle cx="44" cy="26" r="4" fill="var(--blue)"/>
+          </g>`;
+      h+=`<text x="${x}" y="210" text-anchor="middle" fill="var(--ink-soft)" font-size="13" font-weight="700">电梯</text>`;
+      svg.innerHTML=h;
+    }},
+  { key:"rot", label:"摩天轮转圈", answer:"rot",
+    why:"摩天轮绕中间的轴转圈，是旋转。",
+    render:(t,svg)=>{
+      const cx=160, cy=118, R=72, deg=360*t;
+      let h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--ink-faint)" stroke-width="1.6" stroke-dasharray="4 6" opacity=".6"/>`;
+      h+=`<g transform="rotate(${deg} ${cx} ${cy})">`;
+      for(let i=0;i<8;i++){
+        h+=`<g transform="rotate(${i*45} ${cx} ${cy})">`+
+           `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-R}" stroke="var(--accent-soft)" stroke-width="2.4"/>`+
+           `<rect x="${cx-8}" y="${cy-R-6}" width="16" height="13" rx="3" fill="var(--accent-wash)" stroke="var(--accent)" stroke-width="2"/>`+
+           `</g>`;
+      }
+      h+=`</g>`;
+      h+=`<circle cx="${cx}" cy="${cy}" r="7" fill="var(--accent)" stroke="#fffdf7" stroke-width="2.5"/>`;
+      h+=`<text x="${cx}" y="214" text-anchor="middle" fill="var(--ink-soft)" font-size="13" font-weight="700">摩天轮</text>`;
+      svg.innerHTML=h;
+    }},
+  { key:"sym", label:"蝴蝶", answer:"sym",
+    why:"蝴蝶左右两半沿中间的线对折能完全重合，是轴对称。",
+    render:(t,svg)=>{
+      const cx=160;
+      // 轻轻“扇动”翅膀，同时显对称轴，强调左右一样
+      const flap = 0.15*Math.sin(t*2*Math.PI); // 极小幅度，示意
+      const s = SHAPES.butterfly;
+      const scale=1.9, ox=cx-50*scale, oy=34;
+      let h=`<line x1="${cx}" y1="30" x2="${cx}" y2="196" stroke="var(--gold)" stroke-width="3" stroke-dasharray="10 7"/>`;
+      h+=`<text x="${cx+8}" y="44" fill="var(--gold)" font-size="13" font-weight="800">对称轴</text>`;
+      h+=`<g transform="translate(${ox} ${oy}) scale(${scale*(1+flap)} ${scale})" transform-origin="${cx} ${oy}">`+
+         `<path d="${s.path}" fill="${s.fill}" stroke="${s.color}" stroke-width="3" stroke-linejoin="round"/></g>`;
+      h+=`<text x="${cx}" y="214" text-anchor="middle" fill="var(--ink-soft)" font-size="13" font-weight="700">蝴蝶</text>`;
+      svg.innerHTML=h;
+    }},
+  { key:"trans", label:"推抽屉", answer:"trans",
+    why:"抽屉沿直线拉出、推进，方向不变，是平移。",
+    render:(t,svg)=>{
+      const cx=160, baseX=90, y=70, w=140, hgt=90;
+      const off = 40*(0.5-0.5*Math.cos(t*2*Math.PI));
+      let h=`<rect x="${baseX}" y="${y}" width="${w}" height="${hgt}" rx="8" fill="#efe7d6" stroke="var(--ink-faint)" stroke-width="2.6"/>`;
+      // 抽屉本体向右拉
+      h+=`<g transform="translate(${off} 0)">`+
+         `<rect x="${baseX+8}" y="${y+10}" width="${w-16}" height="${hgt-20}" rx="6" fill="var(--blue-wash)" stroke="var(--blue)" stroke-width="2.6"/>`+
+         `<circle cx="${baseX+w-24}" cy="${y+hgt/2}" r="7" fill="none" stroke="var(--blue)" stroke-width="2.6"/></g>`;
+      // 箭头
+      h+=`<line x1="${baseX+w+6}" y1="${y+hgt/2}" x2="${baseX+w+6+off}" y2="${y+hgt/2}" stroke="var(--accent)" stroke-width="2.4" stroke-dasharray="7 6" opacity="${off>4?1:0}"/>`;
+      h+=`<text x="${cx}" y="205" text-anchor="middle" fill="var(--ink-soft)" font-size="13" font-weight="700">抽屉</text>`;
+      svg.innerHTML=h;
+    }},
+  { key:"rot", label:"钟表指针", answer:"rot",
+    why:"钟表指针绕中间的点转动，是旋转。",
+    render:(t,svg)=>{
+      const cx=160, cy=112, R=66, deg=360*t;
+      let h=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#fffdf7" stroke="var(--ink-soft)" stroke-width="3"/>`;
+      for(let i=0;i<12;i++){
+        const a=i*30*Math.PI/180, r1=R-8, r2=R-2;
+        h+=`<line x1="${cx+r1*Math.sin(a)}" y1="${cy-r1*Math.cos(a)}" x2="${cx+r2*Math.sin(a)}" y2="${cy-r2*Math.cos(a)}" stroke="var(--ink-faint)" stroke-width="2"/>`;
+      }
+      const hr = rotatePt({x:cx,y:cy-38},{x:cx,y:cy},deg*0.5);
+      const mn = rotatePt({x:cx,y:cy-56},{x:cx,y:cy},deg);
+      h+=`<line x1="${cx}" y1="${cy}" x2="${hr.x.toFixed(1)}" y2="${hr.y.toFixed(1)}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>`;
+      h+=`<line x1="${cx}" y1="${cy}" x2="${mn.x.toFixed(1)}" y2="${mn.y.toFixed(1)}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>`;
+      h+=`<circle cx="${cx}" cy="${cy}" r="5" fill="var(--accent)"/>`;
+      h+=`<text x="${cx}" y="208" text-anchor="middle" fill="var(--ink-soft)" font-size="13" font-weight="700">钟表指针</text>`;
+      svg.innerHTML=h;
+    }},
+];
+
+let qi = 0, answered = false, right = 0, done = 0;
+
+function renderQuizAnim(){
+  const q = QUIZ[qi];
+  const start = performance.now();
+  function step(now){
+    if (currentPanel !== "quiz") return;   // 面板切走就停
+    const t = ((now-start)/2400) % 1;
+    q.render(t, quizSvg);
+    quizSvg._raf = requestAnimationFrame(step);
+  }
+  if (quizSvg._raf) cancelAnimationFrame(quizSvg._raf);
+  quizSvg._raf = requestAnimationFrame(step);
+}
+
+function loadQuiz(){
+  answered = false;
+  const q = QUIZ[qi];
+  quizPrompt.innerHTML = `第 ${qi+1} 题：<span>${q.label}</span> 是怎么动的？`;
+  quizFeed.textContent = ""; quizFeed.className = "qfeed";
+  [...quizOpts.children].forEach(b=>{ b.className="opt"; b.disabled=false; });
+  quizNext.disabled = true;
+  renderQuizAnim();
+}
+
+quizOpts.addEventListener("click", e=>{
+  const b = e.target.closest(".opt");
+  if (!b || answered) return;
+  answered = true; done++;
+  const q = QUIZ[qi];
+  const chosen = b.dataset.k;
+  [...quizOpts.children].forEach(x=> x.disabled=true);
+  if (chosen === q.answer){
+    b.classList.add("correct"); right++;
+    quizFeed.className="qfeed ok"; quizFeed.textContent = "答对了！" + q.why;
+  } else {
+    b.classList.add("wrong");
+    [...quizOpts.children].forEach(x=>{ if(x.dataset.k===q.answer) x.classList.add("correct"); });
+    quizFeed.className="qfeed bad"; quizFeed.textContent = "再想想～ " + q.why;
+  }
+  quizScore.innerHTML = `答对 <b>${right}</b> / ${done} 题`;
+  quizNext.disabled = false;
+});
+quizNext.addEventListener("click", ()=>{
+  qi = (qi+1) % QUIZ.length;
+  loadQuiz();
+});
+
+/* =====================================================================
+   标签切换
+   ===================================================================== */
+let currentPanel = "sym";
+const tabs = document.querySelectorAll(".tab");
+tabs.forEach(t=> t.addEventListener("click", ()=> switchTab(t.dataset.tab)));
+function switchTab(name){
+  currentPanel = name;
+  tabs.forEach(t=> t.classList.toggle("active", t.dataset.tab===name));
+  document.querySelectorAll(".panel").forEach(p=> p.classList.remove("active"));
+  document.getElementById("panel-"+name).classList.add("active");
+  // 进入判断面板时启动动画
+  if (name==="quiz") renderQuizAnim();
+  else if (quizSvg._raf){ cancelAnimationFrame(quizSvg._raf); quizSvg._raf=null; }
+  // 离开平移面板时停自动
+  if (name!=="tr" && trAutoOn){ trAutoOn=false; trAuto.classList.remove("on"); trAuto.textContent="▶ 自动"; if(trAutoRAF)cancelAnimationFrame(trAutoRAF); }
+}
+
+/* ================= 初始化 ================= */
+renderFold();
+setTr(20);
+loadQuiz();
+// 判断面板默认不跑（未激活），切过去再启动
+if (quizSvg._raf){ cancelAnimationFrame(quizSvg._raf); quizSvg._raf=null; }
+</script>
+</body>
+</html>

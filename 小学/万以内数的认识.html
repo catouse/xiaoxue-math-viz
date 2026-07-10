@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>万以内数的认识 · 数位、组成、读写与比大小</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+    /* 四个数位的语义色：千=蓝 百=绿 十=橙 个=金 */
+    --qian:#3f78b5; --qian-wash:#d3e2f0;
+    --bai:#5c9a6a;  --bai-wash:#dcebdf;
+    --shi:#d9613b;  --shi-wash:#f4d9cd;
+    --ge:#c8963e;   --ge-wash:#f0e2bd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* 画面切换开关 */
+  .switch{display:flex;gap:6px;background:#efe7d6;border-radius:999px;padding:5px;margin:clamp(4px,2vw,10px) 0 clamp(18px,3vw,26px);flex-wrap:wrap;justify-content:center}
+  .switch button{border:none;background:transparent;font-family:inherit;font-weight:700;font-size:1rem;
+    color:var(--ink-soft);padding:9px 22px;border-radius:999px;cursor:pointer;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .switch button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 3px 9px rgba(43,58,85,.14)}
+  .switch button:not(.on):hover{color:var(--ink)}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(880px,100%)}
+
+  .view{display:none}
+  .view.active{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ============ 画面 A：数位和组成 ============ */
+  .bignum{text-align:center;margin-bottom:4px}
+  .bignum .n{font-size:clamp(3rem,12vw,5rem);font-weight:800;line-height:1;letter-spacing:.03em;color:var(--ink)}
+
+  /* 读法句 */
+  .readsay{text-align:center;font-size:clamp(1.15rem,4.4vw,1.7rem);font-weight:800;
+    margin:clamp(8px,1.6vw,14px) 0 clamp(14px,2.4vw,22px);line-height:1.4;letter-spacing:.03em;min-height:1.4em}
+  .readsay .q{color:var(--qian)} .readsay .b{color:var(--bai)} .readsay .s{color:var(--shi)} .readsay .g{color:var(--ge)}
+  .readsay .zero{color:var(--ink-faint)}
+
+  /* 方块场地：千=大立方 百=板 十=条 个=小方 */
+  .yard{display:flex;justify-content:center;align-items:flex-end;gap:clamp(10px,2.4vw,26px);
+    margin:clamp(6px,1.6vw,14px) 0 clamp(12px,2.2vw,18px);flex-wrap:wrap}
+  .group{display:flex;flex-direction:column;align-items:center;gap:10px;flex:1 1 120px;min-width:0}
+  .group-label{font-weight:700;font-size:.86rem;color:var(--ink-soft);white-space:nowrap;text-align:center}
+  .group-label .cnt{font-weight:800;font-size:1.1rem}
+  .g-qian .cnt{color:var(--qian)} .g-bai .cnt{color:var(--bai)}
+  .g-shi .cnt{color:var(--shi)} .g-ge .cnt{color:var(--ge)}
+  .pit{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:8px;
+    padding:12px clamp(6px,1.4vw,12px);border-radius:16px;min-height:96px;width:100%;
+    align-content:flex-end;transition:background .3s}
+  .g-qian .pit{background:var(--qian-wash)} .g-bai .pit{background:var(--bai-wash)}
+  .g-shi .pit{background:var(--shi-wash)} .g-ge .pit{background:var(--ge-wash)}
+  .pit.empty{opacity:.5}
+  .pit .none{color:var(--ink-faint);font-weight:700;font-size:.86rem;padding:22px 4px;align-self:center}
+
+  /* 单元方块动画 */
+  @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  .blk{animation:pop .3s cubic-bezier(.34,1.56,.64,1)}
+
+  /* 千：大立方（用堆叠面表现体积） */
+  .cube{width:clamp(30px,7.5vw,44px);height:clamp(30px,7.5vw,44px);position:relative;margin-top:8px}
+  .cube .face{position:absolute;border:1.5px solid #2c5480}
+  .cube .top{width:76%;height:26%;left:12%;top:0;background:#5f92c4;
+    transform:skewX(-30deg);transform-origin:bottom left;border-radius:2px}
+  .cube .side{width:24%;height:74%;right:0;bottom:0;background:#2f5d8f;
+    transform:skewY(-30deg);transform-origin:bottom left;border-radius:2px}
+  .cube .front{width:76%;height:74%;left:0;bottom:0;background:var(--qian);border-radius:2px;
+    background-image:linear-gradient(rgba(255,255,255,.14) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.14) 1px,transparent 1px);
+    background-size:33.3% 33.3%}
+
+  /* 百：板（10×10 格） */
+  .flat{width:clamp(40px,10vw,58px);height:clamp(40px,10vw,58px);border:1.5px solid #3f7049;
+    border-radius:4px;background:var(--bai);
+    background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px);
+    background-size:10% 10%;box-shadow:0 3px 7px rgba(92,154,106,.28)}
+
+  /* 十：条（1×10 竖格） */
+  .rod{width:clamp(11px,2.6vw,15px);height:clamp(46px,11vw,62px);border:1.5px solid #a8481f;
+    border-radius:4px;background:var(--shi);
+    background-image:linear-gradient(rgba(255,255,255,.35) 1px,transparent 1px);
+    background-size:100% 10%;box-shadow:0 3px 7px rgba(217,97,59,.24)}
+
+  /* 个：小方 */
+  .unit{width:clamp(11px,2.6vw,15px);height:clamp(11px,2.6vw,15px);border:1.5px solid #a67a28;
+    border-radius:3px;background:var(--ge);box-shadow:0 2px 4px rgba(200,150,62,.30)}
+
+  /* 数位计数器：千 百 十 个 */
+  .place{display:flex;justify-content:center;gap:clamp(6px,1.6vw,14px);margin:clamp(12px,2.4vw,20px) 0 6px;flex-wrap:wrap}
+  .col{width:clamp(66px,18vw,104px);border-radius:16px;overflow:hidden;border:2px solid var(--paper-line);background:#fdfaf3}
+  .col .head{font-weight:700;font-size:.86rem;padding:7px 0;text-align:center;color:#fff}
+  .col.c-qian .head{background:var(--qian)} .col.c-bai .head{background:var(--bai)}
+  .col.c-shi .head{background:var(--shi)} .col.c-ge .head{background:var(--ge)}
+  .col .digit{font-size:clamp(1.8rem,7.5vw,2.9rem);font-weight:800;text-align:center;padding:8px 0 4px;line-height:1}
+  .col.c-qian .digit{color:var(--qian)} .col.c-bai .digit{color:var(--bai)}
+  .col.c-shi .digit{color:var(--shi)} .col.c-ge .digit{color:var(--ge)}
+  .col .worth{font-size:.72rem;color:var(--ink-faint);text-align:center;padding:0 2px 8px;font-weight:600}
+
+  /* 组成句 */
+  .compose{text-align:center;font-size:clamp(1rem,3.6vw,1.35rem);font-weight:800;margin:clamp(12px,2.2vw,18px) 0 6px;line-height:1.5}
+  .compose .q{color:var(--qian)} .compose .b{color:var(--bai)} .compose .s{color:var(--shi)} .compose .g{color:var(--ge)}
+  .compose .op{color:var(--ink-faint);margin:0 .18em;font-weight:700}
+  .compose .res{color:var(--green)}
+
+  .story{text-align:center;min-height:2.7em;margin:clamp(12px,2.2vw,18px) 0 clamp(14px,2.4vw,20px);
+    color:var(--ink-soft);font-size:1.02rem;line-height:1.6;transition:opacity .25s}
+  .story b.q{color:var(--qian)} .story b.b{color:var(--bai)} .story b.s{color:var(--shi)}
+  .story b.g{color:var(--ge)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 控制区：每位单独加减 */
+  .controls{display:flex;flex-direction:column;gap:16px;align-items:center;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(16px,2.5vw,22px)}
+  .digit-editors{display:flex;gap:clamp(6px,1.6vw,14px);justify-content:center;flex-wrap:wrap}
+  .ded{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .ded .dlab{font-size:.8rem;font-weight:700;color:var(--ink-soft)}
+  .ded .drow{display:flex;flex-direction:column;gap:5px;align-items:center}
+  .dbtn{width:clamp(38px,10vw,50px);height:26px;border:1.5px solid var(--paper-line);background:#fdfaf3;border-radius:8px;
+    cursor:pointer;color:var(--ink-soft);font-weight:800;font-size:1rem;line-height:1;display:flex;align-items:center;justify-content:center;
+    transition:all .16s}
+  .dbtn:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .dbtn:disabled{opacity:.3;cursor:not-allowed}
+  .dbtn.up.c-qian:hover:not(:disabled),.dbtn.down.c-qian:hover:not(:disabled){color:var(--qian);border-color:var(--qian)}
+  .dbtn.up.c-bai:hover:not(:disabled),.dbtn.down.c-bai:hover:not(:disabled){color:var(--bai);border-color:var(--bai)}
+  .dbtn.up.c-shi:hover:not(:disabled),.dbtn.down.c-shi:hover:not(:disabled){color:var(--shi);border-color:var(--shi)}
+  .dbtn.up.c-ge:hover:not(:disabled),.dbtn.down.c-ge:hover:not(:disabled){color:var(--ge);border-color:var(--ge)}
+
+  .slider-row{display:flex;align-items:center;gap:14px;width:100%;max-width:460px;justify-content:center}
+  .slider-row .end{font-weight:700;color:var(--ink-faint);font-size:.9rem;min-width:2.6em;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(340px,68vw);height:8px;border-radius:999px;
+    background:linear-gradient(90deg,var(--gold) var(--fill,50%),var(--paper-line) var(--fill,50%));
+    outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--gold);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--gold);cursor:grab}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px;align-items:center}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.92rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .chip.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+
+  /* ============ 画面 B：比大小 ============ */
+  .cmp-lead{text-align:center;color:var(--ink-soft);font-size:1.02rem;line-height:1.6;margin-bottom:clamp(16px,2.6vw,24px)}
+  .cmp-lead b.blue{color:var(--blue)} .cmp-lead b.grn{color:var(--green)} .cmp-lead b.gold{color:var(--gold)}
+
+  .cmp-stage{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.4vw,24px);flex-wrap:wrap;margin-bottom:6px}
+  .card{background:#fdfaf3;border:2px solid var(--paper-line);border-radius:18px;padding:clamp(12px,2.2vw,18px);
+    min-width:clamp(150px,40vw,220px);transition:border-color .3s,box-shadow .3s}
+  .card.win{border-color:var(--green);box-shadow:0 6px 18px rgba(92,154,106,.22)}
+  .card.lose{opacity:.72}
+  .card .cardnum{text-align:center;font-size:clamp(1.9rem,7vw,2.8rem);font-weight:800;color:var(--ink);line-height:1;margin-bottom:4px}
+  .card .cardnum.win{color:var(--green)}
+  .card .cardname{text-align:center;font-size:.82rem;font-weight:700;color:var(--ink-soft);margin-bottom:12px}
+  /* 位数对齐格：4 列 */
+  .digrow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .dcell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:9px;
+    font-weight:800;font-size:clamp(1.1rem,4.4vw,1.6rem);border:2px solid transparent;background:#efe7d6;color:var(--ink-soft)}
+  .dcell.filled{background:#fff;color:var(--ink);border-color:var(--paper-line)}
+  .dcell.pad{background:transparent;color:var(--ink-faint);font-size:.7rem;font-weight:600;border:2px dashed #e0d6c2}
+  .dcell.decide{border-color:var(--gold);background:var(--ge-wash);color:var(--gold);
+    box-shadow:0 0 0 3px rgba(200,150,62,.18)}
+  .dcell.decide.hi{border-color:var(--green);background:var(--bai-wash);color:var(--green);
+    box-shadow:0 0 0 3px rgba(92,154,106,.2)}
+  .dcell.decide.lo{border-color:var(--accent-soft);background:var(--accent-wash);color:var(--accent)}
+  .placelab{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+  .placelab span{text-align:center;font-size:.66rem;font-weight:700;color:var(--ink-faint)}
+
+  .cmp-op{font-size:clamp(2.6rem,10vw,4rem);font-weight:800;color:var(--gold);line-height:1;
+    min-width:1.2em;text-align:center;transition:color .3s}
+
+  .cmp-say{text-align:center;font-size:clamp(1.1rem,4vw,1.5rem);font-weight:800;
+    margin:clamp(18px,3vw,26px) 0 clamp(6px,1.4vw,10px);line-height:1.4}
+  .cmp-say .a{color:var(--blue)} .cmp-say .b{color:var(--accent)} .cmp-say .op{color:var(--gold);margin:0 .18em}
+  .cmp-reason{text-align:center;color:var(--ink-soft);font-size:1.02rem;line-height:1.6;
+    background:#faf5ea;border:1px dashed var(--paper-line);border-radius:14px;padding:14px 18px;
+    max-width:560px;margin:0 auto}
+  .cmp-reason b.grn{color:var(--green)} .cmp-reason b.gold{color:var(--gold)} .cmp-reason b.blue{color:var(--blue)} .cmp-reason b.acc{color:var(--accent)}
+
+  .cmp-controls{display:flex;flex-direction:column;gap:16px;align-items:center;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(16px,2.5vw,22px);margin-top:clamp(16px,2.6vw,22px)}
+  .cmp-editor{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .cmp-editor .who{font-size:.85rem;font-weight:800}
+  .cmp-editor.a .who{color:var(--blue)} .cmp-editor.b .who{color:var(--accent)}
+  .cmp-slider input[type=range]{background:linear-gradient(90deg,var(--c,var(--gold)) var(--fill,50%),var(--paper-line) var(--fill,50%))}
+  .cmp-editor.a input[type=range]::-webkit-slider-thumb{border-color:var(--blue)}
+  .cmp-editor.a input[type=range]::-moz-range-thumb{border-color:var(--blue)}
+  .cmp-editor.b input[type=range]::-webkit-slider-thumb{border-color:var(--accent)}
+  .cmp-editor.b input[type=range]::-moz-range-thumb{border-color:var(--accent)}
+  .cmp-chips .chip.on{background:var(--ink)}
+
+  /* 图例 */
+  .legend{display:flex;gap:clamp(10px,3vw,22px);justify-content:center;flex-wrap:wrap;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(14px,2.4vw,20px);margin-top:clamp(14px,2.2vw,18px);
+    font-size:.9rem;color:var(--ink-soft);font-weight:600}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(0,0,0,.08)}
+  .sw.q{background:var(--qian)} .sw.b{background:var(--bai)} .sw.s{background:var(--shi)} .sw.g{background:var(--ge)}
+
+  @media (max-width:460px){
+    .yard{gap:8px}
+    .group{flex-basis:44%}
+    .place .col{width:clamp(62px,22vw,90px)}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">二年级下册 · 万以内数的认识</div>
+    <h1>一个数，藏着<em>几个千几个百几个十几个一</em></h1>
+    <p class="sub">从百以内继续往上数，满 <b>10</b> 个百就是 <b>1</b> 个千。<br>
+      每个数字站在哪一位，就代表几个千、几个百、几个十或几个一。</p>
+  </header>
+
+  <div class="switch">
+    <button id="tab-place" class="on">🧱 数位和组成</button>
+    <button id="tab-cmp">⚖️ 比大小</button>
+  </div>
+
+  <div class="stage">
+
+    <!-- ============ 画面 A：数位和组成 ============ -->
+    <section class="view active" id="view-place">
+      <div class="bignum"><span class="n" id="bignum">2356</span></div>
+      <div class="readsay" id="readsay"></div>
+
+      <div class="yard">
+        <div class="group g-qian">
+          <div class="group-label">千：<span class="cnt" id="cnt-q">2</span> 个大立方</div>
+          <div class="pit" id="pit-q"></div>
+        </div>
+        <div class="group g-bai">
+          <div class="group-label">百：<span class="cnt" id="cnt-b">3</span> 块板</div>
+          <div class="pit" id="pit-b"></div>
+        </div>
+        <div class="group g-shi">
+          <div class="group-label">十：<span class="cnt" id="cnt-s">5</span> 根条</div>
+          <div class="pit" id="pit-s"></div>
+        </div>
+        <div class="group g-ge">
+          <div class="group-label">个：<span class="cnt" id="cnt-g">6</span> 个小方</div>
+          <div class="pit" id="pit-g"></div>
+        </div>
+      </div>
+
+      <div class="place">
+        <div class="col c-qian"><div class="head">千位</div><div class="digit" id="d-q">2</div><div class="worth" id="w-q">2000</div></div>
+        <div class="col c-bai"><div class="head">百位</div><div class="digit" id="d-b">3</div><div class="worth" id="w-b">300</div></div>
+        <div class="col c-shi"><div class="head">十位</div><div class="digit" id="d-s">5</div><div class="worth" id="w-s">50</div></div>
+        <div class="col c-ge"><div class="head">个位</div><div class="digit" id="d-g">6</div><div class="worth" id="w-g">6</div></div>
+      </div>
+
+      <div class="compose" id="compose"></div>
+      <div class="story" id="story"></div>
+
+      <div class="controls">
+        <div class="digit-editors" id="digit-editors">
+          <div class="ded"><div class="dlab" style="color:var(--qian)">千位</div>
+            <div class="drow"><button class="dbtn up c-qian" data-p="q" data-d="1">▲</button>
+            <button class="dbtn down c-qian" data-p="q" data-d="-1">▼</button></div></div>
+          <div class="ded"><div class="dlab" style="color:var(--bai)">百位</div>
+            <div class="drow"><button class="dbtn up c-bai" data-p="b" data-d="1">▲</button>
+            <button class="dbtn down c-bai" data-p="b" data-d="-1">▼</button></div></div>
+          <div class="ded"><div class="dlab" style="color:var(--shi)">十位</div>
+            <div class="drow"><button class="dbtn up c-shi" data-p="s" data-d="1">▲</button>
+            <button class="dbtn down c-shi" data-p="s" data-d="-1">▼</button></div></div>
+          <div class="ded"><div class="dlab" style="color:var(--ge)">个位</div>
+            <div class="drow"><button class="dbtn up c-ge" data-p="g" data-d="1">▲</button>
+            <button class="dbtn down c-ge" data-p="g" data-d="-1">▼</button></div></div>
+        </div>
+        <div class="slider-row">
+          <span class="end">0</span>
+          <input type="range" id="slider" min="0" max="9999" value="2356" step="1" aria-label="数值">
+          <span class="end">9999</span>
+        </div>
+        <div class="chips">
+          试试：
+          <span class="chip" data-n="2356">2356</span>
+          <span class="chip" data-n="2006">2006</span>
+          <span class="chip" data-n="2300">2300</span>
+          <span class="chip" data-n="1000">1000</span>
+          <span class="chip" data-n="3080">3080</span>
+          <span class="chip" data-n="9999">9999</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 画面 B：比大小 ============ -->
+    <section class="view" id="view-cmp">
+      <p class="cmp-lead">调出两个数，比比谁大——<br>
+        先看<b class="grn">位数</b>：<b class="grn">位数多的大</b>；<br>
+        位数一样，就<b class="gold">从最高位</b>一位一位往下比。</p>
+
+      <div class="cmp-stage">
+        <div class="card" id="card-a">
+          <div class="cardnum" id="cnum-a">3500</div>
+          <div class="cardname">第一个数</div>
+          <div class="digrow" id="drow-a"></div>
+          <div class="placelab"><span>千</span><span>百</span><span>十</span><span>个</span></div>
+        </div>
+        <div class="cmp-op" id="cmp-op">&gt;</div>
+        <div class="card" id="card-b">
+          <div class="cardnum" id="cnum-b">3050</div>
+          <div class="cardname">第二个数</div>
+          <div class="digrow" id="drow-b"></div>
+          <div class="placelab"><span>千</span><span>百</span><span>十</span><span>个</span></div>
+        </div>
+      </div>
+
+      <div class="cmp-say" id="cmp-say"></div>
+      <div class="cmp-reason" id="cmp-reason"></div>
+
+      <div class="cmp-controls">
+        <div class="cmp-editor a">
+          <div class="who">第一个数：<span id="lab-a">3500</span></div>
+          <div class="cmp-slider slider-row">
+            <span class="end">0</span>
+            <input type="range" id="slider-a" min="0" max="9999" value="3500" step="1" aria-label="第一个数">
+            <span class="end">9999</span>
+          </div>
+        </div>
+        <div class="cmp-editor b">
+          <div class="who">第二个数：<span id="lab-b">3050</span></div>
+          <div class="cmp-slider slider-row">
+            <span class="end">0</span>
+            <input type="range" id="slider-b" min="0" max="9999" value="3050" step="1" aria-label="第二个数">
+            <span class="end">9999</span>
+          </div>
+        </div>
+        <div class="chips cmp-chips">
+          试试：
+          <span class="chip" data-a="3500" data-b="3050">3500 与 3050</span>
+          <span class="chip" data-a="999" data-b="1000">999 与 1000</span>
+          <span class="chip" data-a="4321" data-b="4321">4321 与 4321</span>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="sw q"></i>千位</span>
+        <span><i class="sw b"></i>百位</span>
+        <span><i class="sw s"></i>十位</span>
+        <span><i class="sw g"></i>个位</span>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* =======================================================
+     数位分解（与 verify_num10000.mjs 逐字一致）
+       个位 ge   = n % 10
+       十位 shi  = floor(n/10) % 10
+       百位 bai  = floor(n/100) % 10
+       千位 qian = floor(n/1000)
+     组成守恒：qian*1000 + bai*100 + shi*10 + ge === n
+  ======================================================= */
+  const clamp = n => Math.max(0, Math.min(9999, n | 0));
+  const geOf   = n => n % 10;
+  const shiOf  = n => Math.floor(n / 10) % 10;
+  const baiOf  = n => Math.floor(n / 100) % 10;
+  const qianOf = n => Math.floor(n / 1000);
+  function digits(n){ return { q: qianOf(n), b: baiOf(n), s: shiOf(n), g: geOf(n) }; }
+
+  /* -------- 中文读数（含 0 的处理） --------
+     规则（万以内）：
+       从高位到低位读，位上有数字就读“数字+位名(千/百/十)”，个位只读数字。
+       连续的 0 只读一个“零”，末尾的 0 不读。
+     2356 -> 二千三百五十六
+     2006 -> 二千零六
+     2300 -> 二千三百
+     3080 -> 三千零八十
+     1000 -> 一千
+     0    -> 零
+  */
+  const CN = ["零","一","二","三","四","五","六","七","八","九"];
+  const UNIT = ["", "十", "百", "千"];           // 个/十/百/千
+  function readCN(n){
+    n = clamp(n);
+    if(n === 0) return "零";
+    const d = [geOf(n), shiOf(n), baiOf(n), qianOf(n)]; // 低->高
+    let out = "";
+    let zeroPending = false;   // 是否有待补的“零”
+    let started = false;       // 是否已经写出过非零高位
+    for(let i = 3; i >= 0; i--){
+      const val = d[i];
+      if(val === 0){
+        // 只有在已经开始、且后面还有非零位时才可能补零
+        if(started) zeroPending = true;
+      } else {
+        if(zeroPending){ out += "零"; zeroPending = false; }
+        out += CN[val] + UNIT[i];
+        started = true;
+      }
+    }
+    return out;
+  }
+  // 生成带颜色标记的读法（span 上色）
+  function readCNHtml(n){
+    n = clamp(n);
+    if(n === 0) return '<span class="zero">零</span>';
+    const cls = ["g","s","b","q"]; // 对应 个/十/百/千
+    const d = [geOf(n), shiOf(n), baiOf(n), qianOf(n)];
+    let html = "";
+    let zeroPending = false, started = false;
+    for(let i = 3; i >= 0; i--){
+      const val = d[i];
+      if(val === 0){
+        if(started) zeroPending = true;
+      } else {
+        if(zeroPending){ html += '<span class="zero">零</span>'; zeroPending = false; }
+        html += `<span class="${cls[i]}">${CN[val]}${UNIT[i]}</span>`;
+        started = true;
+      }
+    }
+    return html;
+  }
+
+  /* =================== 画面 A ==================== */
+  const stA = { n: 2356 };
+
+  function el(cls){ const e = document.createElement("div"); e.className = cls; return e; }
+
+  function paintBlocks(){
+    const d = digits(stA.n);
+    const specs = [
+      ["pit-q", d.q, "cube", n=>{ const c = el("blk cube");
+        c.appendChild(el("face top")); c.appendChild(el("face side")); c.appendChild(el("face front")); return c; }],
+      ["pit-b", d.b, "flat", ()=> el("blk flat")],
+      ["pit-s", d.s, "rod",  ()=> el("blk rod")],
+      ["pit-g", d.g, "unit", ()=> el("blk unit")],
+    ];
+    for(const [pid, count, , mk] of specs){
+      const pit = $(pid);
+      pit.innerHTML = "";
+      if(count === 0){
+        pit.classList.add("empty");
+        pit.appendChild(Object.assign(document.createElement("span"), {className:"none", textContent:"0 个"}));
+      } else {
+        pit.classList.remove("empty");
+        for(let i=0;i<count;i++) pit.appendChild(mk());
+      }
+    }
+  }
+
+  function paintPlace(){
+    const d = digits(stA.n);
+    $("d-q").textContent = d.q; $("d-b").textContent = d.b;
+    $("d-s").textContent = d.s; $("d-g").textContent = d.g;
+    // 位值（该数字实际代表多少）
+    $("w-q").textContent = d.q * 1000;
+    $("w-b").textContent = d.b * 100;
+    $("w-s").textContent = d.s * 10;
+    $("w-g").textContent = d.g;
+    // 计数器旁小计数
+    $("cnt-q").textContent = d.q; $("cnt-b").textContent = d.b;
+    $("cnt-s").textContent = d.s; $("cnt-g").textContent = d.g;
+  }
+
+  function paintReadSay(){
+    $("readsay").innerHTML = '读作：' + readCNHtml(stA.n);
+  }
+
+  function paintCompose(){
+    const d = digits(stA.n), n = stA.n;
+    const el2 = $("compose");
+    if(n === 0){ el2.innerHTML = '<span class="res">0</span>：什么都没有'; return; }
+    const parts = [];
+    if(d.q) parts.push(`<span class="q">${d.q} 个千</span>`);
+    if(d.b) parts.push(`<span class="b">${d.b} 个百</span>`);
+    if(d.s) parts.push(`<span class="s">${d.s} 个十</span>`);
+    if(d.g) parts.push(`<span class="g">${d.g} 个一</span>`);
+    el2.innerHTML = `<span class="res">${n}</span><span class="op">=</span>` +
+      parts.join('<span class="op">+</span>');
+  }
+
+  function paintStoryA(){
+    const d = digits(stA.n), n = stA.n;
+    let html;
+    if(n === 0){
+      html = `一个方块都没有。用上面的 <b class="q">▲▼</b> 调每一位，或拖动滑条看数怎么变。`;
+    } else if(n === 9999){
+      html = `<b class="q">9 个千</b>、<b class="b">9 个百</b>、<b class="s">9 个十</b>、<b class="g">9 个一</b>——这是万以内<b class="grn">最大</b>的数，再加 1 就满一万啦！`;
+    } else if(d.q === 0){
+      html = `这是个三位数以内的数，千位是 <b class="q">0</b>，所以没有大立方，最大的是 <b class="b">百</b> 那一堆。`;
+    } else {
+      const zeros = [d.b===0?"百":null, d.s===0?"十":null, d.g===0?"个":null].filter(Boolean);
+      if(zeros.length){
+        html = `${zeros.join("、")}位上是 <b class="gold">0</b> —— 那一堆空着。读数时，数中间的 0 要读“<b class="gold">零</b>”，末尾的 0 不读。`;
+      } else {
+        html = `<b class="q">${d.q} 个千</b>加 <b class="b">${d.b} 个百</b>加 <b class="s">${d.s} 个十</b>加 <b class="g">${d.g} 个一</b>，合起来正好是 <b class="grn">${n}</b>。`;
+      }
+    }
+    $("story").innerHTML = html;
+  }
+
+  function paintControlsA(){
+    const n = stA.n, d = digits(n);
+    $("bignum").textContent = n;
+    $("slider").value = n;
+    $("slider").style.setProperty("--fill", (n/9999*100) + "%");
+    // 每位加减按钮的可用性（0-9 范围内）
+    const dm = { q:d.q, b:d.b, s:d.s, g:d.g };
+    document.querySelectorAll("#digit-editors .dbtn").forEach(btn=>{
+      const p = btn.dataset.p, dir = +btn.dataset.d, v = dm[p];
+      btn.disabled = (dir > 0 && v >= 9) || (dir < 0 && v <= 0);
+    });
+    document.querySelectorAll("#view-place .chip").forEach(c=>{
+      c.classList.toggle("on", +c.dataset.n === n);
+    });
+  }
+
+  function renderA(){
+    paintBlocks(); paintPlace(); paintReadSay(); paintCompose(); paintStoryA(); paintControlsA();
+  }
+  function setA(n){ stA.n = clamp(n); renderA(); }
+  // 改单个数位（不进位，仅在 0-9 内加减该位）
+  function bumpDigit(p, dir){
+    const d = digits(stA.n);
+    const dm = { q:d.q, b:d.b, s:d.s, g:d.g };
+    dm[p] = Math.max(0, Math.min(9, dm[p] + dir));
+    setA(dm.q*1000 + dm.b*100 + dm.s*10 + dm.g);
+  }
+
+  /* =================== 画面 B：比大小 ==================== */
+  const stB = { a: 3500, b: 3050 };
+
+  // 位数（有效数字位数）：0 记作 1 位
+  function numLen(n){ return n === 0 ? 1 : String(n).length; }
+
+  // 找到从高位起第一处不同的位（返回 'q'|'b'|'s'|'g' 或 null 表示相等）
+  function firstDiffPlace(a, b){
+    const da = digits(a), db = digits(b);
+    for(const p of ["q","b","s","g"]){
+      if(da[p] !== db[p]) return p;
+    }
+    return null;
+  }
+
+  function buildDigrow(container, n, decidePlace, isWinnerSide){
+    // isWinnerSide: 1 该数大 / -1 该数小 / 0 相等
+    container.innerHTML = "";
+    const len = numLen(n);
+    const d = digits(n);
+    const order = [["q",d.q],["b",d.b],["s",d.s],["g",d.g]];
+    // 前 (4-len) 个高位是“没有这一位”的占位
+    const padCount = 4 - len;
+    order.forEach(([p, val], idx)=>{
+      const cell = document.createElement("div");
+      cell.className = "dcell";
+      if(idx < padCount){
+        cell.classList.add("pad");
+        cell.textContent = "·";
+      } else {
+        cell.classList.add("filled");
+        cell.textContent = val;
+        if(p === decidePlace){
+          cell.classList.add("decide");
+          if(isWinnerSide > 0) cell.classList.add("hi");
+          else if(isWinnerSide < 0) cell.classList.add("lo");
+        }
+      }
+      container.appendChild(cell);
+    });
+  }
+
+  function renderB(){
+    const a = stB.a, b = stB.b;
+    $("cnum-a").textContent = a;
+    $("cnum-b").textContent = b;
+    $("lab-a").textContent = a;
+    $("lab-b").textContent = b;
+    $("slider-a").value = a; $("slider-a").style.setProperty("--fill", (a/9999*100)+"%");
+    $("slider-b").value = b; $("slider-b").style.setProperty("--fill", (b/9999*100)+"%");
+
+    const la = numLen(a), lb = numLen(b);
+    let op, aWin, bWin, decidePlace = null, reason;
+
+    if(a === b){
+      op = "="; aWin = 0; bWin = 0;
+      reason = `两个数<b class="grn">完全一样</b>，每一位都相同，所以 <b class="blue">${a}</b> 等于 <b class="acc">${b}</b>。`;
+    } else if(la !== lb){
+      // 位数不同：位数多的大
+      const aBigger = la > lb;
+      op = aBigger ? ">" : "<";
+      aWin = aBigger ? 1 : -1; bWin = -aWin;
+      const bigN = aBigger ? a : b, smN = aBigger ? b : a;
+      const bigL = aBigger ? la : lb, smL = aBigger ? lb : la;
+      reason = `<b class="blue">${a}</b> 是 <b>${la}</b> 位数，<b class="acc">${b}</b> 是 <b>${lb}</b> 位数。` +
+        `<b class="grn">位数多的大</b>，所以 <b class="gold">${bigN}</b>（${bigL}位）比 <b>${smN}</b>（${smL}位）大。`;
+    } else {
+      // 位数相同：从高位比第一处不同
+      decidePlace = firstDiffPlace(a, b);
+      const da = digits(a), db = digits(b);
+      const aDigit = da[decidePlace], bDigit = db[decidePlace];
+      const aBigger = aDigit > bDigit;
+      op = aBigger ? ">" : "<";
+      aWin = aBigger ? 1 : -1; bWin = -aWin;
+      const placeName = { q:"千位", b:"百位", s:"十位", g:"个位" }[decidePlace];
+      reason = `位数一样（都是 <b>${la}</b> 位）。从高位比，一直到 <b class="gold">${placeName}</b> 才分出高下：` +
+        `一边是 <b>${aDigit}</b>，一边是 <b>${bDigit}</b>，<b class="gold">${Math.max(aDigit,bDigit)} 比 ${Math.min(aDigit,bDigit)} 大</b>，` +
+        `所以 <b class="${aBigger?'blue':'acc'}">${aBigger?a:b}</b> 大。`;
+    }
+
+    buildDigrow($("drow-a"), a, decidePlace, aWin);
+    buildDigrow($("drow-b"), b, decidePlace, bWin);
+
+    $("cmp-op").textContent = op;
+    $("cmp-op").style.color = (op === "=") ? "var(--green)" : "var(--gold)";
+
+    $("card-a").classList.toggle("win", aWin > 0);
+    $("card-a").classList.toggle("lose", aWin < 0);
+    $("card-b").classList.toggle("win", bWin > 0);
+    $("card-b").classList.toggle("lose", bWin < 0);
+    $("cnum-a").classList.toggle("win", aWin > 0);
+    $("cnum-b").classList.toggle("win", bWin > 0);
+
+    $("cmp-say").innerHTML = `<span class="a">${a}</span><span class="op">${op}</span><span class="b">${b}</span>`;
+    $("cmp-reason").innerHTML = reason;
+
+    document.querySelectorAll("#view-cmp .chip").forEach(c=>{
+      c.classList.toggle("on", +c.dataset.a === a && +c.dataset.b === b);
+    });
+  }
+  function setB(which, v){ stB[which] = clamp(v); renderB(); }
+
+  /* =================== 画面切换 ==================== */
+  function showView(which){
+    const isPlace = which === "place";
+    $("view-place").classList.toggle("active", isPlace);
+    $("view-cmp").classList.toggle("active", !isPlace);
+    $("tab-place").classList.toggle("on", isPlace);
+    $("tab-cmp").classList.toggle("on", !isPlace);
+  }
+
+  /* =================== 事件 ==================== */
+  // A
+  document.querySelectorAll("#digit-editors .dbtn").forEach(btn=>{
+    btn.addEventListener("click", ()=> bumpDigit(btn.dataset.p, +btn.dataset.d));
+  });
+  $("slider").addEventListener("input", e=> setA(+e.target.value));
+  document.querySelectorAll("#view-place .chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setA(+ch.dataset.n));
+  });
+  // B
+  $("slider-a").addEventListener("input", e=> setB("a", +e.target.value));
+  $("slider-b").addEventListener("input", e=> setB("b", +e.target.value));
+  document.querySelectorAll("#view-cmp .chip").forEach(ch=>{
+    ch.addEventListener("click", ()=>{ stB.a = clamp(+ch.dataset.a); stB.b = clamp(+ch.dataset.b); renderB(); });
+  });
+  // 键盘：A 画面激活时左右键调总数
+  window.addEventListener("keydown", e=>{
+    if(!$("view-place").classList.contains("active")) return;
+    if(e.target && e.target.tagName === "INPUT") return;
+    if(e.key === "ArrowRight" || e.key === "ArrowUp"){ setA(stA.n + 1); e.preventDefault(); }
+    if(e.key === "ArrowLeft"  || e.key === "ArrowDown"){ setA(stA.n - 1); e.preventDefault(); }
+  });
+  // Tab
+  $("tab-place").addEventListener("click", ()=> showView("place"));
+  $("tab-cmp").addEventListener("click", ()=> showView("cmp"));
+
+  /* =================== 启动 ==================== */
+  renderA();
+  renderB();
+
+  /* 供自验脚本读取（仅在被 Node 环境 require 类似场景时暴露；浏览器无副作用） */
+  if(typeof window !== "undefined"){ window.__mathAPI = { digits, readCN, numLen, firstDiffPlace, clamp }; }
+})();
+</script>
+</body>
+</html>

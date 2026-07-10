@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表内除法（一）· 平均分</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%),
+      var(--paper);
+    background-attachment:fixed;
+    line-height:1.6;
+    padding:clamp(20px,4vw,56px) clamp(14px,4vw,48px) 80px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* 返回链接 */
+  .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  /* 头部 */
+  header{max-width:960px;margin:0 auto clamp(22px,3.5vw,38px);text-align:center;padding-top:clamp(30px,5vw,44px)}
+  .kicker{display:inline-block;font-weight:700;font-size:.86rem;letter-spacing:.14em;
+    color:var(--accent);background:var(--accent-wash);border-radius:999px;padding:6px 16px;margin-bottom:16px}
+  h1{font-size:clamp(2rem,5vw,3.1rem);font-weight:800;letter-spacing:-.01em;line-height:1.15}
+  h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.28em;
+    background:var(--accent-wash);border-radius:4px;z-index:-1}
+  .sub{margin:16px auto 0;max-width:640px;color:var(--ink-soft);font-size:clamp(1rem,2vw,1.16rem)}
+
+  /* 主舞台大卡 */
+  .stage{max-width:960px;margin:0 auto;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.5vw,42px)}
+
+  /* 模式切换 */
+  .modes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:clamp(20px,3vw,30px)}
+  .mode-btn{cursor:pointer;border:1.5px solid var(--paper-line);background:var(--paper);
+    color:var(--ink-soft);font-weight:700;font-size:.98rem;font-family:inherit;
+    border-radius:999px;padding:10px 20px;transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .mode-btn:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(217,97,59,.28)}
+  .mode-desc{text-align:center;color:var(--ink-soft);font-size:1rem;margin-bottom:clamp(18px,2.5vw,26px);min-height:1.6em}
+  .mode-desc b{color:var(--ink);font-weight:700}
+
+  /* 读数条 */
+  .readout{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:clamp(8px,2vw,20px);
+    margin-bottom:clamp(18px,2.5vw,28px);text-align:center}
+  .eq{font-size:clamp(2.1rem,6.5vw,3.4rem);font-weight:800;letter-spacing:.01em;
+    display:flex;align-items:center;gap:.18em;flex-wrap:wrap;justify-content:center}
+  .eq .n-total{color:var(--blue)}
+  .eq .n-div{color:var(--accent)}
+  .eq .n-quo{color:var(--green)}
+  .eq .op{color:var(--ink-faint);font-weight:600}
+  .eq .q{color:var(--ink-faint);font-weight:700}
+  .quo-box{display:inline-block;min-width:1.15em;padding:0 .12em;border-radius:12px;
+    background:var(--accent-wash);color:var(--green);transition:background .25s}
+  .quo-box.solved{background:#d9ecdd}
+  .story{margin-top:6px;color:var(--ink-soft);font-size:clamp(.98rem,2vw,1.12rem);text-align:center;line-height:1.55}
+  .story b{color:var(--ink);font-weight:700}
+  .story .hl-total{color:var(--blue);font-weight:800}
+  .story .hl-div{color:var(--accent);font-weight:800}
+  .story .hl-quo{color:var(--green);font-weight:800}
+
+  /* 分东西可视区 */
+  .field{background:var(--paper);border:1px dashed var(--paper-line);border-radius:22px;
+    padding:clamp(16px,3vw,30px) clamp(12px,2.5vw,26px);margin-bottom:clamp(18px,2.5vw,26px);
+    min-height:170px;display:flex;flex-direction:column;gap:clamp(14px,2.5vw,22px);align-items:center;justify-content:center}
+
+  /* 源仓（未分的物品） */
+  .source-wrap{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .source-label{font-size:.9rem;font-weight:700;color:var(--blue);letter-spacing:.02em}
+  .source{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;
+    min-height:2.4em;max-width:560px;padding:8px 12px;background:var(--blue-wash);
+    border-radius:16px;border:1px solid #c2d6e8}
+  .source.empty{opacity:.35}
+  .source-empty-txt{color:var(--ink-faint);font-size:.9rem;font-style:italic}
+
+  /* 盘子区 */
+  .plates{display:flex;flex-wrap:wrap;gap:clamp(10px,2vw,18px);justify-content:center;align-items:flex-start;width:100%}
+  .plate{background:#fdfaf3;border:2px solid var(--accent-soft);border-radius:18px;
+    padding:12px 12px 10px;min-width:74px;min-height:76px;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+    box-shadow:0 4px 12px rgba(217,97,59,.10);transition:transform .2s, box-shadow .2s}
+  .plate.pulse{transform:translateY(-4px) scale(1.03);box-shadow:0 10px 20px rgba(217,97,59,.22)}
+  .plate-dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;
+    max-width:132px;min-height:1.4em}
+  .plate-count{font-size:.82rem;font-weight:800;color:var(--accent);letter-spacing:.03em}
+
+  /* 单个物品圆点 */
+  .item{width:clamp(18px,3.4vw,24px);height:clamp(18px,3.4vw,24px);border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, #6fa3d6, var(--blue));
+    box-shadow:0 2px 4px rgba(63,120,181,.35);flex:0 0 auto}
+  .item.pop{animation:pop .34s cubic-bezier(.34,1.56,.64,1) both}
+  @keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+  /* 口诀求商块 */
+  .verse{width:100%;max-width:560px;margin:0 auto;background:#fdfaf3;border:1.5px solid var(--paper-line);
+    border-radius:18px;padding:clamp(14px,2.5vw,22px);text-align:center}
+  .verse-title{font-size:.9rem;font-weight:700;color:var(--gold);letter-spacing:.05em;margin-bottom:12px}
+  .verse-think{font-size:clamp(1.15rem,3vw,1.5rem);font-weight:800;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;gap:.3em;flex-wrap:wrap;line-height:1.5}
+  .verse-think .think-div{color:var(--accent)}
+  .verse-think .think-total{color:var(--blue)}
+  .verse-blank{display:inline-block;min-width:1.2em;border-bottom:3px solid var(--gold);
+    color:var(--green);font-weight:800;padding:0 .1em;line-height:1.1}
+  .verse-blank.q{color:var(--gold)}
+  .verse-koujue{margin-top:14px;font-size:clamp(1.3rem,3.6vw,1.8rem);font-weight:800;
+    color:var(--gold);letter-spacing:.08em;opacity:0;transform:translateY(6px);
+    transition:opacity .35s, transform .35s}
+  .verse-koujue.show{opacity:1;transform:translateY(0)}
+  .verse-koujue .kj-underline{border-bottom:3px solid var(--green);color:var(--green)}
+  .verse-note{margin-top:12px;font-size:.98rem;color:var(--ink-soft);opacity:0;transition:opacity .35s}
+  .verse-note.show{opacity:1}
+  .verse-note b{color:var(--green);font-weight:800}
+
+  /* 控制区 */
+  .controls{display:flex;flex-wrap:wrap;gap:clamp(16px,3vw,30px);justify-content:center;align-items:flex-end;margin-bottom:clamp(16px,2.5vw,24px)}
+  .ctrl{display:flex;flex-direction:column;gap:8px;align-items:center}
+  .ctrl-label{font-size:.9rem;font-weight:700;color:var(--ink-soft)}
+  .ctrl-label .cl-total{color:var(--blue)}
+  .ctrl-label .cl-div{color:var(--accent)}
+  .stepper{display:flex;align-items:center;gap:10px;background:var(--paper);
+    border:1.5px solid var(--paper-line);border-radius:999px;padding:5px 6px}
+  .step-btn{cursor:pointer;width:38px;height:38px;border:none;border-radius:50%;
+    background:#fdfaf3;color:var(--ink);font-size:1.4rem;font-weight:700;font-family:inherit;
+    line-height:1;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 6px rgba(43,58,85,.12);transition:all .16s}
+  .step-btn:hover{background:var(--accent);color:#fff;transform:scale(1.06)}
+  .step-btn:active{transform:scale(.94)}
+  .step-btn:disabled{opacity:.35;cursor:not-allowed;background:#fdfaf3;color:var(--ink);transform:none}
+  .step-val{min-width:2.1em;text-align:center;font-size:1.5rem;font-weight:800}
+  .ctrl-total .step-val{color:var(--blue)}
+  .ctrl-div .step-val{color:var(--accent)}
+
+  .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:clamp(14px,2vw,20px)}
+  .btn{cursor:pointer;font-family:inherit;font-weight:700;font-size:1rem;border-radius:999px;
+    padding:12px 26px;border:1.5px solid transparent;transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .btn-primary{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(92,154,106,.28)}
+  .btn-primary:hover{filter:brightness(1.06);transform:translateY(-2px)}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+  .btn-ghost{background:transparent;border-color:var(--paper-line);color:var(--ink-soft)}
+  .btn-ghost:hover{border-color:var(--accent-soft);color:var(--accent)}
+
+  /* 例子快捷 */
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:clamp(8px,1.5vw,14px)}
+  .chips-label{width:100%;text-align:center;font-size:.85rem;color:var(--ink-faint);font-weight:600;margin-bottom:2px}
+  .chip{cursor:pointer;font-family:inherit;font-weight:700;font-size:.92rem;color:var(--ink-soft);
+    background:var(--paper);border:1.5px solid var(--paper-line);border-radius:999px;padding:7px 15px;
+    transition:all .18s}
+  .chip:hover{border-color:var(--blue);color:var(--blue)}
+  .chip.active{background:var(--blue-wash);border-color:var(--blue);color:var(--blue)}
+
+  /* 底部要点 */
+  .tips{max-width:960px;margin:clamp(24px,4vw,40px) auto 0;display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:clamp(14px,2.5vw,20px)}
+  .tip{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;padding:20px 22px}
+  .tip h3{font-size:1.02rem;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .tip .dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+  .tip p{font-size:.96rem;color:var(--ink-soft);line-height:1.6}
+  .tip p b{color:var(--ink);font-weight:700}
+
+  .foot{max-width:960px;margin:34px auto 0;text-align:center;color:var(--ink-faint);font-size:.85rem}
+
+  @media(max-width:560px){
+    .eq{font-size:2rem}
+    .plate{min-width:64px}
+  }
+</style>
+</head>
+<body>
+<a href="../目录.html" class="back-link">← 返回目录</a>
+
+<header>
+  <div class="kicker">二年级下册 · 表内除法（一）</div>
+  <h1>除法，就是<em>平均分</em></h1>
+  <p class="sub">把一些东西一个一个平均放进盘子里，每份同样多——这就是除法。再用乘法口诀，一想就知道商是几。</p>
+</header>
+
+<main class="stage">
+
+  <!-- 模式切换 -->
+  <div class="modes" id="modes">
+    <button class="mode-btn active" data-mode="equal">① 平均分成几份</button>
+    <button class="mode-btn" data-mode="contain">② 每份几个</button>
+    <button class="mode-btn" data-mode="verse">③ 用口诀求商</button>
+  </div>
+  <div class="mode-desc" id="modeDesc"></div>
+
+  <!-- 读数条 -->
+  <div class="readout">
+    <div class="eq" id="eq"></div>
+  </div>
+  <div class="story" id="story"></div>
+
+  <!-- 可视化区 -->
+  <div class="field" id="field"></div>
+
+  <!-- 控制区 -->
+  <div class="controls" id="controls">
+    <div class="ctrl ctrl-total">
+      <div class="ctrl-label"><span class="cl-total" id="lblTotal">被除数（总数）</span></div>
+      <div class="stepper">
+        <button class="step-btn" id="totalMinus" aria-label="减少总数">−</button>
+        <div class="step-val" id="totalVal">12</div>
+        <button class="step-btn" id="totalPlus" aria-label="增加总数">+</button>
+      </div>
+    </div>
+    <div class="ctrl ctrl-div">
+      <div class="ctrl-label"><span class="cl-div" id="lblDiv">除数（分成几份）</span></div>
+      <div class="stepper">
+        <button class="step-btn" id="divMinus" aria-label="减少除数">−</button>
+        <div class="step-val" id="divVal">3</div>
+        <button class="step-btn" id="divPlus" aria-label="增加除数">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 动作按钮 -->
+  <div class="actions">
+    <button class="btn btn-primary" id="goBtn">开始平均分</button>
+    <button class="btn btn-ghost" id="resetBtn">重来</button>
+  </div>
+
+  <!-- 例子快捷 -->
+  <div class="chips" id="chips">
+    <div class="chips-label">试试这些（都能正好分完）</div>
+  </div>
+
+</main>
+
+<!-- 底部要点 -->
+<section class="tips">
+  <div class="tip">
+    <h3><span class="dot" style="background:var(--blue)"></span>除法就是平均分</h3>
+    <p>把 <b>一些东西</b> 平均分开，每份 <b>同样多</b>，就用除法。<b>12÷3=4</b> 读作“12 除以 3 等于 4”。</p>
+  </div>
+  <div class="tip">
+    <h3><span class="dot" style="background:var(--accent)"></span>两种分法</h3>
+    <p><b>分成几份</b>：12 个分给 3 人，每人 4 个。<b>每份几个</b>：12 个每 4 个一份，能分 3 份。都是 <b>12÷…</b>。</p>
+  </div>
+  <div class="tip">
+    <h3><span class="dot" style="background:var(--gold)"></span>用口诀求商</h3>
+    <p>算 12÷3，就想“三□十二”——<b>三四十二</b>，商就是 <b>4</b>。<b>除法用乘法口诀算</b>，又快又准。</p>
+  </div>
+  <div class="tip">
+    <h3><span class="dot" style="background:var(--green)"></span>乘除互逆</h3>
+    <p>因为 <b>3×4=12</b>，所以 <b>12÷3=4</b>、<b>12÷4=3</b>。乘法和除法是一对好朋友，互相帮忙。</p>
+  </div>
+</section>
+
+<p class="foot">一个一个地分，每份一样多 —— 这就是除法的样子。</p>
+
+<script>
+(function(){
+  "use strict";
+
+  // 中文数字（1~9，供口诀用）
+  var CN = ["零","一","二","三","四","五","六","七","八","九"];
+
+  // 状态
+  var state = {
+    mode: "equal",   // equal(等分:定份数求每份) / contain(包含:定每份求份数) / verse(用口诀求商)
+    total: 12,       // 被除数
+    div: 3,          // 除数：equal下=份数，contain下=每份个数
+    animating: false,
+    solved: false
+  };
+
+  // 约束（表内相关，物品数量控制在可视范围）
+  var TOTAL_MIN = 2, TOTAL_MAX = 36;
+  var DIV_MIN = 2, DIV_MAX = 6;
+
+  var el = {
+    modes: document.getElementById("modes"),
+    modeDesc: document.getElementById("modeDesc"),
+    eq: document.getElementById("eq"),
+    story: document.getElementById("story"),
+    field: document.getElementById("field"),
+    lblTotal: document.getElementById("lblTotal"),
+    lblDiv: document.getElementById("lblDiv"),
+    totalVal: document.getElementById("totalVal"),
+    divVal: document.getElementById("divVal"),
+    totalMinus: document.getElementById("totalMinus"),
+    totalPlus: document.getElementById("totalPlus"),
+    divMinus: document.getElementById("divMinus"),
+    divPlus: document.getElementById("divPlus"),
+    goBtn: document.getElementById("goBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    chips: document.getElementById("chips")
+  };
+
+  // ---- 数学核心 ----
+  // 是否整除
+  function divides(total, d){ return d>0 && total % d === 0; }
+  // 商
+  function quotient(total, d){ return total / d; }
+
+  // 让 total 对当前 div “正好分完”：向下取到最接近的、能被 div 整除且>=div 的数
+  function snapTotal(total, d){
+    if(d<=0) return total;
+    var t = total;
+    if(t < d) t = d;            // 至少每份1个
+    t = Math.floor(t / d) * d;  // 向下取整到 d 的倍数
+    if(t < d) t = d;
+    if(t > TOTAL_MAX) t = Math.floor(TOTAL_MAX / d) * d;
+    if(t < TOTAL_MIN) t = d;
+    return t;
+  }
+
+  // ---- 模式文案 ----
+  var MODE_TEXT = {
+    equal: {
+      btnGo: "开始平均分",
+      desc: '把 <b>被除数</b> 个东西，<b>平均分成 除数 份</b>，看每份几个。',
+      lblTotal: "被除数（一共几个）",
+      lblDiv: "除数（分成几份）"
+    },
+    contain: {
+      btnGo: "开始分一分",
+      desc: '把 <b>被除数</b> 个东西，<b>每份放 除数 个</b>，看能分成几份。',
+      lblTotal: "被除数（一共几个）",
+      lblDiv: "除数（每份几个）"
+    },
+    verse: {
+      btnGo: "用口诀求商",
+      desc: '算 <b>被除数 ÷ 除数</b>，想一句乘法口诀，商立刻就有了。',
+      lblTotal: "被除数",
+      lblDiv: "除数"
+    }
+  };
+
+  // ---- 渲染读数条 ----
+  function renderEq(){
+    var t = state.total, d = state.div, q = quotient(t, d);
+    var quoHtml;
+    if(state.solved){
+      quoHtml = '<span class="quo-box solved">'+q+'</span>';
+    }else{
+      quoHtml = '<span class="quo-box q">?</span>';
+    }
+    el.eq.innerHTML =
+      '<span class="n-total">'+t+'</span>'+
+      '<span class="op">÷</span>'+
+      '<span class="n-div">'+d+'</span>'+
+      '<span class="op">=</span>'+
+      quoHtml;
+  }
+
+  // ---- 渲染故事文字 ----
+  function renderStory(){
+    var t = state.total, d = state.div, q = quotient(t, d);
+    var s = "";
+    if(state.mode === "equal"){
+      s = '把 <span class="hl-total">'+t+' 个</span>，平均分给 <span class="hl-div">'+d+' 个盘子</span>，';
+      s += state.solved
+        ? '每盘 <span class="hl-quo">'+q+' 个</span>。'
+        : '每盘几个呢？';
+    }else if(state.mode === "contain"){
+      s = '把 <span class="hl-total">'+t+' 个</span>，每盘放 <span class="hl-div">'+d+' 个</span>，';
+      s += state.solved
+        ? '正好分成 <span class="hl-quo">'+q+' 盘</span>。'
+        : '能分成几盘呢？';
+    }else{
+      s = '想：<span class="hl-div">'+CN[d]+'</span> 乘几得 <span class="hl-total">'+t+'</span>？';
+      s += state.solved
+        ? ' 商是 <span class="hl-quo">'+q+'</span>。'
+        : '';
+    }
+    el.story.innerHTML = s;
+  }
+
+  // 生成 n 个物品圆点的 DOM
+  function makeItem(pop){
+    var d = document.createElement("div");
+    d.className = "item" + (pop ? " pop" : "");
+    return d;
+  }
+
+  // ---- 渲染可视区（静态：分之前的初始态） ----
+  function renderFieldStatic(){
+    el.field.innerHTML = "";
+    if(state.mode === "verse"){
+      renderVerse(false);
+      return;
+    }
+    var t = state.total, d = state.div;
+
+    // 源仓
+    var srcWrap = document.createElement("div");
+    srcWrap.className = "source-wrap";
+    var srcLabel = document.createElement("div");
+    srcLabel.className = "source-label";
+    srcLabel.textContent = "一共 " + t + " 个";
+    var src = document.createElement("div");
+    src.className = "source";
+    src.id = "sourceBin";
+    for(var i=0;i<t;i++){ src.appendChild(makeItem(false)); }
+    srcWrap.appendChild(srcLabel);
+    srcWrap.appendChild(src);
+    el.field.appendChild(srcWrap);
+
+    // 盘子
+    var plates = document.createElement("div");
+    plates.className = "plates";
+    plates.id = "platesRow";
+    var nPlates = (state.mode === "equal") ? d : quotient(t, d); // equal:份数=div; contain:份数=商
+    for(var p=0;p<nPlates;p++){
+      var plate = document.createElement("div");
+      plate.className = "plate";
+      var dots = document.createElement("div");
+      dots.className = "plate-dots";
+      var cnt = document.createElement("div");
+      cnt.className = "plate-count";
+      cnt.textContent = "0 个";
+      plate.appendChild(dots);
+      plate.appendChild(cnt);
+      plates.appendChild(plate);
+    }
+    el.field.appendChild(plates);
+  }
+
+  // ---- 口诀求商视图 ----
+  function renderVerse(revealed){
+    el.field.innerHTML = "";
+    var t = state.total, d = state.div, q = quotient(t, d);
+    var wrap = document.createElement("div");
+    wrap.className = "verse";
+    wrap.innerHTML =
+      '<div class="verse-title">用乘法口诀求商</div>'+
+      '<div class="verse-think">'+
+        '要算 <span class="think-total">'+t+'</span> ÷ <span class="think-div">'+d+'</span>，想：'+
+        '<span class="think-div">'+CN[d]+'</span> 乘 '+
+        '<span class="verse-blank '+(revealed?'':'q')+'" id="verseBlank">'+(revealed?q:'几')+'</span>'+
+        ' 得 <span class="think-total">'+t+'</span>？'+
+      '</div>'+
+      '<div class="verse-koujue'+(revealed?' show':'')+'" id="verseKoujue">'+
+        CN[d]+' <span class="kj-underline">'+CN[q]+'</span> '+
+        ( (d*q<10) ? '得 '+CN[d*q] : CN[Math.floor((d*q)/10)]+((d*q)%10===0?'十':'十'+CN[(d*q)%10]) )+
+      '</div>'+
+      '<div class="verse-note'+(revealed?' show':'')+'" id="verseNote">'+
+        '所以 '+t+' ÷ '+d+' = <b>'+q+'</b>。（因为 '+d+' × '+q+' = '+t+'）'+
+      '</div>';
+    el.field.appendChild(wrap);
+  }
+
+  // ---- 动画：把源仓的物品一个个平均放进盘子 ----
+  function animateDeal(){
+    if(state.animating) return;
+    var t = state.total, d = state.div, q = quotient(t, d);
+    if(!divides(t, d)) return; // 保险：非整除不演示
+
+    state.animating = true;
+    state.solved = false;
+    setControlsEnabled(false);
+    renderEq();
+    renderStory();
+    renderFieldStatic();
+
+    var src = document.getElementById("sourceBin");
+    var plates = document.querySelectorAll("#platesRow .plate");
+    var nPlates = plates.length;
+    var perPlate = (state.mode === "equal") ? q : d; // equal:每盘=商; contain:每盘=除数
+
+    // 发牌顺序：等分(equal)用轮流发（一人一个转圈），包含(contain)用逐盘装满
+    var seq = [];
+    if(state.mode === "equal"){
+      for(var round=0; round<perPlate; round++){
+        for(var pi=0; pi<nPlates; pi++){ seq.push(pi); }
+      }
+    }else{
+      for(var pj=0; pj<nPlates; pj++){
+        for(var k=0; k<perPlate; k++){ seq.push(pj); }
+      }
+    }
+
+    var idx = 0;
+    var placed = new Array(nPlates).fill(0);
+
+    function stepOne(){
+      if(idx >= seq.length){
+        // 完成
+        state.animating = false;
+        state.solved = true;
+        renderEq();
+        renderStory();
+        setControlsEnabled(true);
+        return;
+      }
+      var plateIdx = seq[idx];
+      // 从源仓移除最后一个
+      if(src && src.lastElementChild && !src.lastElementChild.classList.contains("source-empty-txt")){
+        src.removeChild(src.lastElementChild);
+      }
+      // 放进盘子
+      var plate = plates[plateIdx];
+      var dots = plate.querySelector(".plate-dots");
+      dots.appendChild(makeItem(true));
+      placed[plateIdx]++;
+      var cnt = plate.querySelector(".plate-count");
+      cnt.textContent = placed[plateIdx] + " 个";
+      plate.classList.add("pulse");
+      (function(pl){ setTimeout(function(){ pl.classList.remove("pulse"); }, 200); })(plate);
+
+      // 源仓空了给个提示
+      if(src && src.children.length === 0){
+        src.classList.add("empty");
+      }
+
+      idx++;
+      setTimeout(stepOne, 240);
+    }
+    setTimeout(stepOne, 260);
+  }
+
+  // ---- 口诀揭示动画 ----
+  function animateVerse(){
+    if(state.animating) return;
+    state.animating = true;
+    setControlsEnabled(false);
+    state.solved = false;
+    renderEq();
+    renderStory();
+    renderVerse(false);
+
+    setTimeout(function(){
+      var q = quotient(state.total, state.div);
+      var blank = document.getElementById("verseBlank");
+      if(blank){ blank.textContent = q; blank.classList.remove("q"); }
+      var kj = document.getElementById("verseKoujue");
+      if(kj){ kj.classList.add("show"); }
+      setTimeout(function(){
+        var note = document.getElementById("verseNote");
+        if(note){ note.classList.add("show"); }
+        state.solved = true;
+        state.animating = false;
+        renderEq();
+        renderStory();
+        setControlsEnabled(true);
+      }, 480);
+    }, 520);
+  }
+
+  // ---- 触发（按模式派发） ----
+  function runGo(){
+    if(state.mode === "verse"){ animateVerse(); }
+    else{ animateDeal(); }
+  }
+
+  // ---- 控制可用性 ----
+  function setControlsEnabled(on){
+    var btns = [el.totalMinus, el.totalPlus, el.divMinus, el.divPlus, el.goBtn, el.resetBtn];
+    btns.forEach(function(b){ if(b) b.disabled = !on; });
+    if(on) refreshStepperDisabled();
+    // 模式与例子按钮
+    el.modes.querySelectorAll(".mode-btn").forEach(function(b){ b.disabled = !on; });
+    el.chips.querySelectorAll(".chip").forEach(function(b){ b.disabled = !on; });
+  }
+
+  // 步进按钮的边界禁用
+  function refreshStepperDisabled(){
+    el.totalMinus.disabled = state.total <= Math.max(TOTAL_MIN, state.div);
+    el.totalPlus.disabled  = state.total >= (Math.floor(TOTAL_MAX/state.div)*state.div);
+    el.divMinus.disabled   = state.div <= DIV_MIN;
+    el.divPlus.disabled    = state.div >= DIV_MAX;
+  }
+
+  // ---- 重置到静态未分状态 ----
+  function resetView(){
+    state.solved = false;
+    state.animating = false;
+    renderEq();
+    renderStory();
+    renderFieldStatic();
+    setControlsEnabled(true);
+    syncChips();
+  }
+
+  // ---- 全量刷新（改数字/切模式后） ----
+  function refreshAll(){
+    // 保证整除
+    state.total = snapTotal(state.total, state.div);
+    el.totalVal.textContent = state.total;
+    el.divVal.textContent = state.div;
+    el.goBtn.textContent = MODE_TEXT[state.mode].btnGo;
+    el.modeDesc.innerHTML = MODE_TEXT[state.mode].desc;
+    el.lblTotal.textContent = MODE_TEXT[state.mode].lblTotal;
+    el.lblDiv.textContent = MODE_TEXT[state.mode].lblDiv;
+    resetView();
+    refreshStepperDisabled();
+  }
+
+  // ---- 例子快捷 ----
+  var EXAMPLES = [
+    {t:12, d:3}, {t:24, d:6}, {t:15, d:5}, {t:18, d:2}, {t:20, d:4}, {t:16, d:4}
+  ];
+  function buildChips(){
+    EXAMPLES.forEach(function(ex){
+      var c = document.createElement("button");
+      c.className = "chip";
+      c.textContent = ex.t + "÷" + ex.d;
+      c.dataset.t = ex.t;
+      c.dataset.d = ex.d;
+      c.addEventListener("click", function(){
+        if(state.animating) return;
+        state.div = ex.d;
+        state.total = ex.t; // 例子本身整除
+        refreshAll();
+      });
+      el.chips.appendChild(c);
+    });
+  }
+  function syncChips(){
+    el.chips.querySelectorAll(".chip").forEach(function(c){
+      var on = (+c.dataset.t === state.total && +c.dataset.d === state.div);
+      c.classList.toggle("active", on);
+    });
+  }
+
+  // ---- 事件绑定 ----
+  el.modes.querySelectorAll(".mode-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(state.animating) return;
+      state.mode = b.dataset.mode;
+      el.modes.querySelectorAll(".mode-btn").forEach(function(x){ x.classList.remove("active"); });
+      b.classList.add("active");
+      refreshAll();
+    });
+  });
+
+  el.totalMinus.addEventListener("click", function(){
+    if(state.animating) return;
+    state.total = snapTotal(state.total - state.div, state.div);
+    refreshAll();
+  });
+  el.totalPlus.addEventListener("click", function(){
+    if(state.animating) return;
+    state.total = snapTotal(state.total + state.div, state.div);
+    refreshAll();
+  });
+  el.divMinus.addEventListener("click", function(){
+    if(state.animating) return;
+    state.div = Math.max(DIV_MIN, state.div - 1);
+    refreshAll();
+  });
+  el.divPlus.addEventListener("click", function(){
+    if(state.animating) return;
+    state.div = Math.min(DIV_MAX, state.div + 1);
+    refreshAll();
+  });
+
+  el.goBtn.addEventListener("click", runGo);
+  el.resetBtn.addEventListener("click", function(){ if(!state.animating) resetView(); });
+
+  // ---- 初始化 ----
+  buildChips();
+  refreshAll();
+
+})();
+</script>
+</body>
+</html>

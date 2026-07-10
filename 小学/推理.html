@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学广角—推理 · 排除法锁定唯一答案</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:760px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(880px,100%)}
+
+  /* ---------- 题目切换 ---------- */
+  .kinds{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(16px,2.5vw,22px)}
+  .kinds button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 16px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .kinds button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .kinds button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .kinds button.on:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+
+  /* ---------- 条件卡（蓝） ---------- */
+  .clues{display:grid;gap:10px;margin-bottom:clamp(16px,2.6vw,22px)}
+  .clue{display:flex;align-items:flex-start;gap:10px;background:var(--blue-wash);
+    border:1px solid #b9d2e8;border-radius:14px;padding:10px 14px;
+    transition:box-shadow .2s,transform .2s}
+  .clue .no{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;
+    font-size:.82rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .clue .tx{font-size:1rem;line-height:1.5;color:var(--ink);font-weight:600}
+  .clue .tx b.pos{color:var(--green)} .clue .tx b.neg{color:var(--accent)}
+  .clue.flash{box-shadow:0 0 0 3px var(--gold);transform:translateX(2px)}
+
+  /* ---------- 推理表格 ---------- */
+  .table-wrap{overflow-x:auto;display:flex;justify-content:center;
+    margin:clamp(6px,1.4vw,10px) 0 clamp(14px,2.4vw,20px)}
+  table.grid{border-collapse:separate;border-spacing:0;margin:0 auto}
+  table.grid th,table.grid td{padding:0}
+  table.grid th.corner{background:transparent}
+  table.grid th.colh, table.grid th.rowh{
+    font-weight:800;font-size:clamp(.86rem,2vw,1rem);color:var(--ink);
+    white-space:nowrap;padding:6px 10px}
+  table.grid th.colh{color:var(--accent)}
+  table.grid th.rowh{color:var(--blue);text-align:right;padding-right:12px}
+  .cell{
+    width:clamp(50px,10vw,68px);height:clamp(50px,10vw,68px);
+    border:1.5px solid var(--paper-line);background:#fdfaf3;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(1.3rem,4vw,1.7rem);font-weight:800;line-height:1;
+    cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+    transition:background .18s,border-color .18s,transform .12s;position:relative}
+  /* 网格内框：外边圆角 */
+  table.grid tbody tr:first-child td:first-of-type .cell{border-top-left-radius:14px}
+  table.grid tbody tr:first-child td:last-child .cell{border-top-right-radius:14px}
+  table.grid tbody tr:last-child td:first-of-type .cell{border-bottom-left-radius:14px}
+  table.grid tbody tr:last-child td:last-child .cell{border-bottom-right-radius:14px}
+  .cell:hover{border-color:var(--accent-soft);z-index:2}
+  .cell .mark{display:inline-block;transform:scale(.2);opacity:0;
+    transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .22s}
+  .cell.on .mark{transform:scale(1);opacity:1}
+  .cell.yes{background:#eef6ee;border-color:#bcd9c2}
+  .cell.yes .mark{color:var(--green)}
+  .cell.no{background:#fbe8e1;border-color:#f0c3b2}
+  .cell.no .mark{color:var(--accent)}
+  .cell.locked{cursor:default}
+  .cell.answer{background:#f7ecd2;border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+  .cell.answer .mark{color:var(--gold)}
+  .cell.hi{animation:cellpulse .5s ease}
+  @keyframes cellpulse{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .cell.autofx{background:#fbe8e1;border-color:#f0c3b2}
+
+  .legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+    margin:0 0 clamp(12px,2vw,16px);font-size:.9rem;color:var(--ink-soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .legend .sw{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;
+    justify-content:center;font-weight:800;font-size:.95rem}
+  .legend .sw.y{background:#eef6ee;border:1.5px solid #bcd9c2;color:var(--green)}
+  .legend .sw.n{background:#fbe8e1;border:1.5px solid #f0c3b2;color:var(--accent)}
+  .legend .sw.g{background:#f7ecd2;border:1.5px solid var(--gold);color:var(--gold)}
+
+  /* ---------- 提示 ---------- */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;
+    min-height:2.9em;margin:0 0 clamp(12px,2.2vw,18px);color:var(--ink-soft);font-size:1.04rem;
+    line-height:1.55;transition:color .2s;padding:0 6px}
+  .hint b.blue{color:var(--blue)} .hint b.acc{color:var(--accent)}
+  .hint b.grn{color:var(--green)} .hint b.gold{color:var(--gold)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  /* ---------- 控制条 ---------- */
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(14px,2.4vw,20px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .controls button:disabled{opacity:.45;cursor:not-allowed;transform:none;border-color:var(--paper-line);color:var(--ink-faint)}
+  .controls button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .controls button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+  .controls button.primary:disabled{background:var(--ink-faint);border-color:var(--ink-faint);color:#fdfaf3;opacity:.5}
+
+  /* ---------- 完成横幅 ---------- */
+  .banner{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1)}
+  .banner.show{grid-template-rows:1fr;margin-top:clamp(14px,2.4vw,20px)}
+  .banner-inner{min-height:0}
+  .banner .card{background:linear-gradient(180deg,#f7ecd2,#f1e2c1);border:1px solid #e3caa0;
+    border-radius:18px;padding:16px 20px;text-align:center;color:var(--ink)}
+  .banner .card .big{font-size:1.12rem;font-weight:800;color:var(--gold)}
+  .banner .card .small{margin-top:6px;color:var(--ink-soft);font-size:.98rem;line-height:1.6}
+  .banner .card b.blue{color:var(--blue)}.banner .card b.acc{color:var(--accent)}
+  .banner .card b.gold{color:var(--gold)}.banner .card b.grn{color:var(--green)}
+
+  .note{text-align:center;color:var(--ink-faint);font-size:.86rem;margin-top:clamp(14px,2.4vw,20px);line-height:1.6}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">二年级下册 · 数学广角—推理</div>
+    <h1>把不可能的<em>排除掉</em></h1>
+    <p class="sub">三个人、三样东西，一人一样。<b>已知的先填 ✓，同一行同一列其它都打 ✗</b>——<br>剩下唯一能填 ✓ 的地方，就是答案。这就是<b>排除法</b>。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 题目切换 -->
+    <div class="kinds" id="kinds"></div>
+
+    <!-- 条件卡 -->
+    <div class="clues" id="clues"></div>
+
+    <!-- 推理表格 -->
+    <div class="table-wrap">
+      <table class="grid" id="grid"></table>
+    </div>
+
+    <div class="legend">
+      <span><span class="sw y">✓</span>是（这个人拿这个）</span>
+      <span><span class="sw n">✗</span>不是（排除掉）</span>
+      <span><span class="sw g">✓</span>锁定的答案</span>
+    </div>
+
+    <!-- 提示 -->
+    <div class="hint" id="hint"></div>
+
+    <div class="controls">
+      <button id="btn-step" class="primary">▶ 分步演示排除法</button>
+      <button id="btn-solve">✨ 直接看答案</button>
+      <button id="btn-clear">↺ 我自己填 / 重来</button>
+    </div>
+
+    <!-- 完成横幅 -->
+    <div class="banner" id="banner">
+      <div class="banner-inner"><div class="card">
+        <div class="big">推理完成！🎉</div>
+        <div class="small" id="banner-text"></div>
+      </div></div>
+    </div>
+
+    <p class="note">你来填：点一个格子，在 <b>空 → ✓ → ✗</b> 之间切换。填 ✓ 时，同行同列会自动打上 ✗（一个人只拿一样，一样只给一个人）。</p>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数学核心 —— 与 verify_reasoning.mjs 完全一致
+     每题：people[] × items[]（等长 n），一一对应(排列)。
+     条件 clue：
+       {p, i, is:true}   第 p 个人 拿 第 i 样  （✓）
+       {p, i, is:false}  第 p 个人 不拿 第 i 样（✗）
+     solution[p] = i     第 p 个人拿第 i 样（下标，0-based）。
+     题目设计保证：满足全部条件的排列唯一。
+     ============================================================ */
+
+  // 经典题：语文=0 数学=1 品德=2 ；小红=0 小明=1 小刚=2
+  // 条件：小明拿数学(是) ；小红不拿语文(否)  →  唯一解 小红=品德 小明=数学 小刚=语文
+  const PUZZLES = [
+    {
+      id:"books",
+      tab:"猜书",
+      title:"三本书分给三个人",
+      people:["小红","小明","小刚"],
+      items:["语文","数学","品德"],
+      clues:[
+        {p:1, i:1, is:true,  text:'<b class="pos">小明</b>拿的是<b class="pos">数学</b>书。'},
+        {p:0, i:0, is:false, text:'<b class="neg">小红</b>拿的<b class="neg">不是语文</b>书。'}
+      ],
+      solution:[2,1,0],   // 小红→品德, 小明→数学, 小刚→语文
+      story:"小明数学 → 小红只剩品德(她不是语文) → 小刚只能是语文。"
+    },
+    {
+      id:"seats",
+      tab:"猜座位",
+      title:"三个小朋友坐哪一排",
+      people:["丁丁","乐乐","可可"],
+      items:["第一排","第二排","第三排"],
+      clues:[
+        {p:0, i:0, is:false, text:'<b class="neg">丁丁</b>坐的<b class="neg">不是第一排</b>。'},
+        {p:0, i:2, is:false, text:'<b class="neg">丁丁</b>坐的<b class="neg">不是第三排</b>。'},
+        {p:1, i:2, is:true,  text:'<b class="pos">乐乐</b>坐在<b class="pos">第三排</b>。'}
+      ],
+      solution:[1,2,0],   // 丁丁→第二排, 乐乐→第三排, 可可→第一排
+      story:"丁丁不是第一、不是第三 → 丁丁第二排；乐乐第三排 → 可可只剩第一排。"
+    },
+    {
+      id:"numbers",
+      tab:"猜数字",
+      title:"每人手里一张数字卡",
+      people:["小华","小丽","小美"],
+      items:["3","5","8"],
+      clues:[
+        {p:2, i:2, is:true,  text:'<b class="pos">小美</b>拿的是<b class="pos">8</b>。'},
+        {p:0, i:1, is:false, text:'<b class="neg">小华</b>拿的<b class="neg">不是5</b>。'}
+      ],
+      solution:[0,1,2],   // 小华→3, 小丽→5, 小美→8
+      story:"小美是8 → 小华、小丽只剩3和5；小华不是5 → 小华3 → 小丽5。"
+    }
+  ];
+
+  /* ---- 排除法求解器：只用给定条件，一步步推。返回步骤序列 ---- */
+  // 单元格状态：null(空) / true(✓ 是) / false(✗ 否)
+  function solveSteps(pz){
+    const n = pz.people.length;
+    // grid[p][i]
+    const grid = Array.from({length:n}, () => Array(n).fill(null));
+    const steps = [];  // {p,i,val,reason}
+
+    function setNo(p, i, reason){
+      if(grid[p][i] === false) return false;
+      grid[p][i] = false;
+      steps.push({p, i, val:false, reason});
+      return true;
+    }
+    function setYes(p, i, reason){
+      if(grid[p][i] === true) return false;
+      grid[p][i] = true;
+      steps.push({p, i, val:true, reason});
+      // 一人一物：同行同列排除
+      for(let k=0;k<n;k++){
+        if(k!==i) setNo(p, k, `${pz.people[p]}已确定，${pz.items[k]}排除`);
+        if(k!==p) setNo(k, i, `${pz.items[i]}已被拿走，别人排除`);
+      }
+      return true;
+    }
+
+    // 1) 先放入题目条件
+    pz.clues.forEach(c=>{
+      if(c.is) setYes(c.p, c.i, `条件：${pz.people[c.p]}是${pz.items[c.i]}`);
+      else     setNo(c.p, c.i, `条件：${pz.people[c.p]}不是${pz.items[c.i]}`);
+    });
+
+    // 2) 反复扫描：某行只剩一个可能 → 填✓；某列只剩一个可能 → 填✓
+    let changed = true, guard = 0;
+    while(changed && guard++ < 200){
+      changed = false;
+      // 行：某人只剩一个还没排除且未确定的物品
+      for(let p=0;p<n;p++){
+        if(grid[p].includes(true)) continue;             // 该人已确定
+        const cand = [];
+        for(let i=0;i<n;i++) if(grid[p][i] !== false) cand.push(i);
+        if(cand.length === 1){
+          if(setYes(p, cand[0], `${pz.people[p]}只剩下${pz.items[cand[0]]}没排除`)) changed = true;
+        }
+      }
+      // 列：某物品只剩一个人可能
+      for(let i=0;i<n;i++){
+        let already=false; for(let p=0;p<n;p++) if(grid[p][i]===true){already=true;break;}
+        if(already) continue;
+        const cand=[];
+        for(let p=0;p<n;p++) if(grid[p][i] !== false) cand.push(p);
+        if(cand.length === 1){
+          if(setYes(cand[0], i, `${pz.items[i]}只剩下${pz.people[cand[0]]}能拿`)) changed = true;
+        }
+      }
+    }
+
+    // 读出解：每人一个 ✓
+    const sol = Array(n).fill(-1);
+    for(let p=0;p<n;p++) for(let i=0;i<n;i++) if(grid[p][i]===true) sol[p]=i;
+    return {steps, grid, sol};
+  }
+
+  /* ============================================================
+     状态
+     ============================================================ */
+  let pzIdx = 0;
+  let n = 3;
+  let cells = [];           // cells[p][i] = null/true/false（用户/演示的当前表）
+  let playing = false;
+  let playTimer = null;
+  let solvedSol = null;     // 演示/直接看答案后记录的解（用于金色高亮）
+
+  function pz(){ return PUZZLES[pzIdx]; }
+
+  /* ============================================================
+     渲染表格
+     ============================================================ */
+  function buildGrid(){
+    const p = pz();
+    n = p.people.length;
+    let html = "<thead><tr><th class='corner'></th>";
+    p.items.forEach(it => html += `<th class="colh">${it}</th>`);
+    html += "</tr></thead><tbody>";
+    for(let r=0;r<n;r++){
+      html += `<tr><th class="rowh">${p.people[r]}</th>`;
+      for(let c=0;c<n;c++){
+        html += `<td><div class="cell" data-p="${r}" data-i="${c}"><span class="mark"></span></div></td>`;
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    $("grid").innerHTML = html;
+
+    $("grid").querySelectorAll(".cell").forEach(el=>{
+      el.addEventListener("click", ()=>{
+        if(playing) return;
+        onCellClick(Number(el.dataset.p), Number(el.dataset.i));
+      });
+    });
+  }
+
+  function cellEl(p,i){ return $("grid").querySelector(`.cell[data-p="${p}"][data-i="${i}"]`); }
+
+  function paintCell(p,i,{pulse=false}={}){
+    const el = cellEl(p,i);
+    if(!el) return;
+    const v = cells[p][i];
+    const mark = el.querySelector(".mark");
+    el.classList.remove("yes","no","on","answer","autofx");
+    if(v === true){
+      mark.textContent = "✓";
+      // 若已求解且这格是最终答案，用金色
+      if(solvedSol && solvedSol[p] === i) el.classList.add("answer");
+      else el.classList.add("yes");
+      el.classList.add("on");
+    } else if(v === false){
+      mark.textContent = "✗";
+      el.classList.add("no","on");
+    } else {
+      mark.textContent = "";
+    }
+    if(pulse){ el.classList.remove("hi"); void el.offsetWidth; el.classList.add("hi"); }
+  }
+
+  function paintAll(){
+    for(let p=0;p<n;p++) for(let i=0;i<n;i++) paintCell(p,i);
+  }
+
+  /* ============================================================
+     用户手动：空 → ✓ → ✗ → 空
+     填 ✓ 时自动把同行同列打 ✗
+     ============================================================ */
+  function onCellClick(p,i){
+    solvedSol = null;                 // 手动编辑就取消金色答案态
+    $("banner").classList.remove("show");
+    const cur = cells[p][i];
+    if(cur === null){
+      // 空 -> ✓，并自动排除同行同列
+      cells[p][i] = true;
+      for(let k=0;k<n;k++){
+        if(k!==i && cells[p][k] !== true) cells[p][k] = false;
+        if(k!==p && cells[k][i] !== true) cells[k][i] = false;
+      }
+      paintAll();
+      paintCell(p,i,{pulse:true});
+    } else if(cur === true){
+      cells[p][i] = false;            // ✓ -> ✗（仅此格，不自动改别人）
+      paintCell(p,i);
+    } else {
+      cells[p][i] = null;             // ✗ -> 空
+      paintCell(p,i);
+    }
+    checkUserSolved();
+  }
+
+  function gridComplete(){
+    // 每行恰好一个✓ 且 每列恰好一个✓
+    for(let p=0;p<n;p++){
+      let c=0; for(let i=0;i<n;i++) if(cells[p][i]===true) c++;
+      if(c!==1) return false;
+    }
+    for(let i=0;i<n;i++){
+      let c=0; for(let p=0;p<n;p++) if(cells[p][i]===true) c++;
+      if(c!==1) return false;
+    }
+    return true;
+  }
+  function currentSol(){
+    const s=Array(n).fill(-1);
+    for(let p=0;p<n;p++) for(let i=0;i<n;i++) if(cells[p][i]===true) s[p]=i;
+    return s;
+  }
+  function sameSol(a,b){ return a.length===b.length && a.every((v,k)=>v===b[k]); }
+
+  function checkUserSolved(){
+    if(!gridComplete()){ updateHintIdle(true); return; }
+    const s = currentSol();
+    if(sameSol(s, pz().solution)){
+      solvedSol = pz().solution.slice();
+      paintAll();
+      showBanner();
+      setHint(`完全正确！你用排除法锁定了唯一答案。`, "good");
+    } else {
+      setHint(`每人每物都填了一个 ✓，但和条件对不上——再看看条件，哪里排错了？`, "warn");
+    }
+  }
+
+  /* ============================================================
+     分步演示：把 solveSteps 的每一步慢放
+     ============================================================ */
+  function playSteps(){
+    if(playing) return;
+    clearBoard(true);
+    playing = true;
+    solvedSol = null;
+    setControlsEnabled(false);
+    const {steps, sol} = solveSteps(pz());
+    let k = 0;
+    const delay = 900;
+
+    playTimer = setInterval(()=>{
+      if(k >= steps.length){
+        clearInterval(playTimer); playTimer=null;
+        playing = false;
+        setControlsEnabled(true);
+        solvedSol = sol.slice();
+        paintAll();                 // 把最终 ✓ 变金色
+        showBanner();
+        setHint(`推理完成！剩下唯一能填 ✓ 的地方，就是每个人的答案。`, "good");
+        return;
+      }
+      const st = steps[k];
+      cells[st.p][st.i] = st.val;
+      paintCell(st.p, st.i, {pulse:true});
+      flashClueFor(st);
+      const who = pz().people[st.p], what = pz().items[st.i];
+      if(st.val === true){
+        setHint(`确定：<b class="grn">${who}</b> 拿 <b class="grn">${what}</b>（${st.reason}）。`, "good");
+      } else {
+        setHint(`排除：<b class="acc">${who}</b> 不拿 <b class="acc">${what}</b> ✗（${st.reason}）。`);
+      }
+      k++;
+    }, delay);
+  }
+
+  // 若这一步来自某条条件，闪一下那张条件卡
+  function flashClueFor(st){
+    const cs = pz().clues;
+    for(let ci=0; ci<cs.length; ci++){
+      const c = cs[ci];
+      if(c.p===st.p && c.i===st.i && c.is===st.val){
+        const el = $("clues").children[ci];
+        if(el){ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+          setTimeout(()=>el.classList.remove("flash"), 800); }
+        break;
+      }
+    }
+  }
+
+  /* ============================================================
+     直接看答案：一次性铺满正确表
+     ============================================================ */
+  function solveNow(){
+    if(playing) return;
+    clearBoard(true);
+    const {sol} = solveSteps(pz());
+    solvedSol = sol.slice();
+    for(let p=0;p<n;p++){
+      for(let i=0;i<n;i++){
+        cells[p][i] = (sol[p]===i) ? true : false;
+      }
+    }
+    paintAll();
+    // 让答案格逐一脉冲一下
+    for(let p=0;p<n;p++) paintCell(p, sol[p], {pulse:true});
+    showBanner();
+    setHint(`这就是唯一答案——每人一个金色 ✓，其余全是排除的 ✗。`, "good");
+  }
+
+  /* ============================================================
+     完成横幅
+     ============================================================ */
+  function showBanner(){
+    const p = pz();
+    const sol = solvedSol || p.solution;
+    const parts = p.people.map((who,idx)=>`<b class="gold">${who}</b>—${p.items[sol[idx]]}`);
+    $("banner-text").innerHTML =
+      `答案：${parts.join("，")}。<br>` +
+      `<span style="color:var(--ink-soft)">${p.story}</span>`;
+    $("banner").classList.add("show");
+  }
+
+  /* ============================================================
+     清空 / 重来
+     ============================================================ */
+  function clearBoard(silent){
+    if(playTimer){ clearInterval(playTimer); playTimer=null; }
+    playing = false;
+    solvedSol = null;
+    setControlsEnabled(true);
+    cells = Array.from({length:n}, ()=>Array(n).fill(null));
+    paintAll();
+    $("banner").classList.remove("show");
+    if(!silent) updateHintIdle();
+  }
+
+  function updateHintIdle(partial){
+    if(partial){
+      setHint(`继续填。把每个人、每样东西都对上一个 <b class="grn">✓</b>。`);
+    } else {
+      setHint(`先读上面的<b class="blue">条件</b>，把确定的填 <b class="grn">✓</b>、不可能的填 <b class="acc">✗</b>。<br>不会填？点“<b>分步演示</b>”看排除法怎么一步步锁定。`);
+    }
+  }
+
+  /* ============================================================
+     条件卡
+     ============================================================ */
+  function buildClues(){
+    const wrap = $("clues");
+    wrap.innerHTML = "";
+    pz().clues.forEach((c,idx)=>{
+      const div = document.createElement("div");
+      div.className = "clue";
+      div.innerHTML = `<span class="no">${idx+1}</span><span class="tx">${c.text}</span>`;
+      wrap.appendChild(div);
+    });
+  }
+
+  /* ============================================================
+     题目切换标签
+     ============================================================ */
+  function buildKinds(){
+    const wrap = $("kinds");
+    wrap.innerHTML = "";
+    PUZZLES.forEach((p,i)=>{
+      const btn = document.createElement("button");
+      btn.type="button";
+      btn.textContent = p.tab;
+      btn.dataset.i = i;
+      btn.addEventListener("click", ()=>switchPuzzle(i));
+      wrap.appendChild(btn);
+    });
+    markKind();
+  }
+  function markKind(){
+    $("kinds").querySelectorAll("button").forEach(b=>{
+      b.classList.toggle("on", Number(b.dataset.i)===pzIdx);
+    });
+  }
+  function switchPuzzle(i){
+    if(playTimer){ clearInterval(playTimer); playTimer=null; playing=false; setControlsEnabled(true); }
+    pzIdx = i;
+    markKind();
+    buildClues();
+    buildGrid();
+    clearBoard(false);
+  }
+
+  /* ============================================================
+     工具
+     ============================================================ */
+  function setHint(html, tone){
+    const h = $("hint");
+    h.className = "hint" + (tone ? " " + tone : "");
+    h.innerHTML = html;
+  }
+  function setControlsEnabled(on){
+    $("btn-step").disabled = !on;
+    $("btn-solve").disabled = !on;
+    $("btn-clear").disabled = !on;
+  }
+
+  /* ============================================================
+     绑定 & 初始化
+     ============================================================ */
+  $("btn-step").addEventListener("click", playSteps);
+  $("btn-solve").addEventListener("click", solveNow);
+  $("btn-clear").addEventListener("click", ()=>clearBoard(false));
+
+  buildKinds();
+  switchPuzzle(0);
+})();
+</script>
+</body>
+</html>

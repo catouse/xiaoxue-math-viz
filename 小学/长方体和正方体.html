@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>长方体和正方体 · 看得见的数学</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh; padding:clamp(24px,5vw,60px) 20px 90px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{margin-bottom:clamp(20px,3.5vw,32px);padding-top:clamp(8px,2vw,20px)}
+  .kicker{font-size:.82rem;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(2rem,5.4vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.16em;
+    background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.06rem;line-height:1.6;max-width:660px}
+
+  /* ---- 切换 ---- */
+  .switch{display:flex;flex-wrap:wrap;gap:10px;margin:clamp(18px,3vw,26px) 0 0}
+  .switch button{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:1rem;
+    padding:11px 20px;border-radius:999px;border:1px solid var(--paper-line);
+    background:#fdfaf3;color:var(--ink-soft);box-shadow:0 3px 10px rgba(43,58,85,.06);
+    transition:all .2s cubic-bezier(.22,1,.36,1);
+  }
+  .switch button:hover{transform:translateY(-2px);color:var(--accent);border-color:var(--accent-soft)}
+  .switch button.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px rgba(217,97,59,.28)}
+
+  /* ---- 主舞台 ---- */
+  .stage{
+    margin-top:18px;padding:clamp(18px,3vw,30px);
+    background:linear-gradient(180deg,rgba(253,250,243,.92),rgba(247,241,230,.9));
+    border:1px solid var(--paper-line);border-radius:26px;box-shadow:var(--shadow);
+    display:grid;grid-template-columns:minmax(0,1fr) 314px;gap:clamp(18px,3vw,30px);
+  }
+  .stage-main{min-width:0;display:flex;flex-direction:column}
+  .stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .stage-head h2{font-size:clamp(1.25rem,2.6vw,1.6rem);font-weight:900;line-height:1.2}
+  .step-tag{flex:0 0 auto;font-size:.82rem;font-weight:800;color:var(--blue);
+    background:var(--blue-wash);border-radius:999px;padding:5px 12px;white-space:nowrap}
+
+  .canvas-wrap{
+    position:relative;width:100%;margin-top:10px;
+    border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9;
+    overflow:hidden;
+  }
+  svg{display:block;width:100%;height:auto}
+
+  /* 三组面语义色（相对面同色）：蓝=左右, 绿=前后, 金=上下 */
+  .face{stroke-linejoin:round;stroke-width:2;transition:opacity .2s,fill .2s}
+  .f-lr{fill:rgba(63,120,181,.34);stroke:#356399}   /* 左右面 蓝 */
+  .f-fb{fill:rgba(92,154,106,.36);stroke:#4a7f57}   /* 前后面 绿 */
+  .f-tb{fill:rgba(200,150,62,.40);stroke:#a97c2f}   /* 上下面 金 */
+  .face.dim{opacity:.18}
+  .edge{stroke:#2b3a55;stroke-width:2;fill:none;stroke-linecap:round;opacity:.55}
+  .edge.hot{stroke:var(--accent);stroke-width:4;opacity:1}
+  .vtx{fill:#fffdf9;stroke:var(--ink);stroke-width:2}
+  .vtx.hot{fill:var(--accent);stroke:#b34e2c;r:6}
+  .cube-face{stroke-linejoin:round;stroke-width:1.4}
+  .cf-top{fill:#d3e2f0;stroke:#7ba2c9}
+  .cf-left{fill:#9dc0e0;stroke:#5f88b2}
+  .cf-right{fill:#bcd4ec;stroke:#6f97c1}
+  .dimg line{stroke:#efe6d4;stroke-width:1}
+
+  .lab{font-weight:800;paint-order:stroke;stroke:#fffdf9;stroke-width:4px;stroke-linejoin:round}
+  .lab-a{fill:var(--blue)}
+  .lab-b{fill:var(--green)}
+  .lab-c{fill:var(--gold)}
+  .lab-area{font-size:14px;font-weight:900;fill:var(--ink);paint-order:stroke;stroke:#fffdf9;stroke-width:3.5px}
+  .lab-face{font-size:12.5px;font-weight:800;fill:var(--ink-soft);paint-order:stroke;stroke:#fffdf9;stroke-width:3px}
+  .dim-line{stroke-width:2.4;fill:none;stroke-linecap:round}
+  .dl-a{stroke:var(--blue)} .dl-b{stroke:var(--green)} .dl-c{stroke:var(--gold)}
+
+  /* ---- 控制面板 ---- */
+  .panel{display:flex;flex-direction:column;gap:14px}
+  .formula-card{
+    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9;
+  }
+  .formula-card .lead{font-size:.86rem;font-weight:800;color:var(--ink-soft);margin-bottom:8px;letter-spacing:.02em}
+  .formula{font-size:1.05rem;font-weight:800;line-height:1.75;color:var(--ink)}
+  .formula .a{color:var(--blue)} .formula .b2{color:var(--green)} .formula .c{color:var(--gold)}
+  .formula .r{color:var(--accent)}
+  .res-big{margin-top:12px;font-size:clamp(1.7rem,4.6vw,2.3rem);font-weight:1000;line-height:1.05}
+  .res-big span{color:var(--accent)}
+  .res-unit{font-size:.98rem;font-weight:800;color:var(--ink-soft);margin-left:4px}
+
+  .ranges{display:grid;gap:13px;padding:16px 18px;border:1px solid var(--paper-line);
+    border-radius:18px;background:rgba(247,241,229,.55)}
+  .range-row{display:grid;grid-template-columns:4.6rem minmax(0,1fr) 2.4rem;gap:10px;align-items:center}
+  .range-row label{font-weight:900;font-size:.92rem}
+  .range-row label .k{display:inline-block;width:.9rem}
+  .rl-a{color:var(--blue)} .rl-b{color:var(--green)} .rl-c{color:var(--gold)}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .range-row .val{text-align:right;font-weight:1000;font-size:1.15rem}
+  .rv-a{color:var(--blue)} .rv-b{color:var(--green)} .rv-c{color:var(--gold)}
+
+  .actions{display:grid;gap:10px}
+  .play-btn{
+    font-family:inherit;cursor:pointer;font-weight:900;font-size:1.04rem;
+    padding:14px;border-radius:16px;border:none;color:#fff;
+    background:linear-gradient(180deg,var(--accent),#c8532f);
+    box-shadow:0 8px 20px rgba(217,97,59,.30);transition:transform .16s,box-shadow .2s;
+  }
+  .play-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(217,97,59,.36)}
+  .play-btn:active{transform:translateY(0)}
+  .play-btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:0 4px 10px rgba(217,97,59,.18)}
+  .ghost-btn{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:.96rem;
+    padding:11px;border-radius:14px;border:1px solid var(--paper-line);
+    background:#fffdf9;color:var(--ink-soft);transition:all .18s;
+  }
+  .ghost-btn:hover{color:var(--accent);border-color:var(--accent-soft)}
+
+  /* 特征模式的小切换 */
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg button{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:.92rem;padding:10px 6px;
+    border-radius:13px;border:1px solid var(--paper-line);background:#fffdf9;color:var(--ink-soft);
+    transition:all .18s;
+  }
+  .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 5px 13px rgba(217,97,59,.24)}
+
+  .live-note{
+    padding:13px 16px;border-radius:16px;background:var(--blue-wash);
+    color:#2c5f92;font-weight:700;line-height:1.55;font-size:.93rem;min-height:3.4em;
+    display:flex;align-items:center;
+  }
+
+  /* ---- 结论条 ---- */
+  .takeaways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+  .take{
+    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);color:var(--ink-soft);
+    line-height:1.55;font-weight:600;font-size:.92rem;box-shadow:0 6px 16px rgba(43,58,85,.05);
+  }
+  .take b{display:block;color:var(--ink);font-size:1.02rem;font-weight:900;margin-bottom:6px}
+  .take .eq{color:var(--accent);font-weight:900}
+
+  /* ---- 单位换算小模块 ---- */
+  .convert{
+    margin-top:20px;padding:clamp(16px,2.6vw,24px);
+    border:1px solid var(--paper-line);border-radius:22px;
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);box-shadow:0 6px 16px rgba(43,58,85,.05);
+  }
+  .convert h3{font-size:1.12rem;font-weight:900;margin-bottom:4px}
+  .convert p.cs{color:var(--ink-soft);font-size:.92rem;margin-bottom:16px;line-height:1.5}
+  .ladder{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+  .unit-chip{display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:12px 16px;border-radius:16px;background:#fffdf9;border:1px solid var(--paper-line);
+    min-width:104px;box-shadow:0 3px 9px rgba(43,58,85,.06)}
+  .unit-chip .u{font-weight:1000;font-size:1.15rem;color:var(--ink)}
+  .unit-chip .un{font-size:.78rem;color:var(--ink-faint);font-weight:700}
+  .rate{display:flex;flex-direction:column;align-items:center;color:var(--accent);font-weight:900;font-size:.86rem;line-height:1.2}
+  .rate .arw{font-size:1.35rem;line-height:1}
+  .conv-note{margin-top:14px;font-size:.9rem;color:var(--ink-soft);line-height:1.55}
+  .conv-note b{color:var(--accent)}
+
+  footer{margin-top:44px;text-align:center;color:var(--ink-faint);font-size:.85rem;line-height:1.6}
+
+  @media(max-width:860px){
+    .stage{grid-template-columns:1fr}
+    .takeaways{grid-template-columns:1fr}
+    .back-link{position:static;display:inline-block;margin-bottom:18px}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <div class="wrap">
+    <header>
+      <div class="kicker">五年级下册 · 长方体和正方体</div>
+      <h1>棱、面、体积，都能<em>亲眼看见</em></h1>
+      <p class="sub">拖动长、宽、高，看一个立体的长方体。想懂表面积，就把它<b>展开成 6 个平面</b>；想懂体积，就用<b>小方块把它填满</b>。公式不是背的，是数出来的。</p>
+
+      <div class="switch" id="switch">
+        <button data-mode="feature" class="active">特征</button>
+        <button data-mode="surface">表面积 · 展开图</button>
+        <button data-mode="volume">体积 · 填充</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="stage-main">
+        <div class="stage-head">
+          <h2 id="stageTitle">长方体的特征</h2>
+          <div class="step-tag" id="stepTag">6 个面 · 12 条棱 · 8 个顶点</div>
+        </div>
+        <div class="canvas-wrap">
+          <svg id="board" viewBox="0 0 560 420" role="img" aria-label="长方体演示画面">
+            <g class="dimg" id="grid"></g>
+            <g id="faceLayer"></g>
+            <g id="cubeLayer"></g>
+            <g id="edgeLayer"></g>
+            <g id="vtxLayer"></g>
+            <g id="labelLayer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="formula-card">
+          <div class="lead" id="formulaLead">这个长方体</div>
+          <div class="formula" id="formula"></div>
+          <div class="res-big" id="resBig"></div>
+        </div>
+
+        <div class="ranges">
+          <div class="range-row">
+            <label class="rl-a" for="rng-a"><span class="k">长</span> a</label>
+            <input id="rng-a" type="range" min="1" max="6" step="1" value="4">
+            <span class="val rv-a" id="val-a">4</span>
+          </div>
+          <div class="range-row">
+            <label class="rl-b" for="rng-b"><span class="k">宽</span> b</label>
+            <input id="rng-b" type="range" min="1" max="6" step="1" value="3">
+            <span class="val rv-b" id="val-b">3</span>
+          </div>
+          <div class="range-row">
+            <label class="rl-c" for="rng-c"><span class="k">高</span> c</label>
+            <input id="rng-c" type="range" min="1" max="6" step="1" value="3">
+            <span class="val rv-c" id="val-c">3</span>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink-soft);font-size:.9rem;cursor:pointer;margin-top:2px">
+            <input type="checkbox" id="cubeChk" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer">
+            正方体（长=宽=高）
+          </label>
+        </div>
+
+        <!-- 特征模式：局部切换高亮 -->
+        <div class="seg" id="featSeg" style="display:none">
+          <button data-hi="face" class="on">6 个面</button>
+          <button data-hi="edge">12 条棱</button>
+          <button data-hi="vtx">8 个顶点</button>
+        </div>
+
+        <!-- 表面积/体积模式：动画按钮 -->
+        <div class="actions" id="actions" style="display:none">
+          <button class="play-btn" id="playBtn">▶ 展开</button>
+          <button class="ghost-btn" id="resetBtn">↺ 合起来</button>
+        </div>
+
+        <div class="live-note" id="liveNote"></div>
+      </aside>
+    </section>
+
+    <section class="takeaways" id="takeaways"></section>
+
+    <!-- 单位换算模块 -->
+    <section class="convert">
+      <h3>体积单位换算</h3>
+      <p class="cs">相邻两个体积单位之间，进率是 <b style="color:var(--accent)">1000</b>。因为每条边都放大 10 倍，10×10×10 = 1000 个小立方体。</p>
+      <div class="ladder">
+        <div class="unit-chip"><span class="u">1</span><span class="un">立方米 m³</span></div>
+        <div class="rate"><span class="arw">→</span><span>×1000</span></div>
+        <div class="unit-chip"><span class="u">1000</span><span class="un">立方分米 dm³</span></div>
+        <div class="rate"><span class="arw">→</span><span>×1000</span></div>
+        <div class="unit-chip"><span class="u">1000000</span><span class="un">立方厘米 cm³</span></div>
+      </div>
+      <div class="conv-note">
+        <b>1 立方米 = 1000 立方分米</b>（棱长 1 米 = 10 分米的正方体，能装 10×10×10 = 1000 个棱长 1 分米的小正方体）。<br>
+        <b>1 立方分米 = 1000 立方厘米</b>（也就是 <b>1 升 = 1000 毫升</b>）。所以 1 立方米 = 1000000 立方厘米。
+      </div>
+    </section>
+
+    <footer>
+      长方体有 6 个面、12 条棱、8 个顶点，相对的面完全相同、相对的棱一样长。<br>
+      表面积 = 6 个面的面积和 = 2(ab+bc+ac)；体积 = 每层小方块数 × 层数 = a×b×c。正方体是它们的特例。
+    </footer>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ============================================================
+  //  等距（isometric）投影
+  //  逻辑坐标 (x,y,z)：x=长(向右后), y=宽(向左后), z=高(向上)
+  //  屏幕：  sx = ORIGIN.x + (x - y)*UX
+  //          sy = ORIGIN.y - z*UZ + (x + y)*UY
+  //  这样 +x 往右下、+y 往左下、+z 往上 —— 标准课本等距图。
+  // ============================================================
+  const VB = { w: 560, h: 420 };
+  const state = {
+    mode: "feature",      // feature | surface | volume
+    a: 4, b: 3, c: 3,
+    cube: false,
+    highlight: "face",    // 特征模式：face|edge|vtx
+    phase: 0,             // 展开/填充进度 0..1
+    playing: false,
+    animId: null,
+  };
+
+  const els = {
+    switch: document.getElementById("switch"),
+    grid: document.getElementById("grid"),
+    faceLayer: document.getElementById("faceLayer"),
+    cubeLayer: document.getElementById("cubeLayer"),
+    edgeLayer: document.getElementById("edgeLayer"),
+    vtxLayer: document.getElementById("vtxLayer"),
+    labelLayer: document.getElementById("labelLayer"),
+    stageTitle: document.getElementById("stageTitle"),
+    stepTag: document.getElementById("stepTag"),
+    formulaLead: document.getElementById("formulaLead"),
+    formula: document.getElementById("formula"),
+    resBig: document.getElementById("resBig"),
+    valA: document.getElementById("val-a"),
+    valB: document.getElementById("val-b"),
+    valC: document.getElementById("val-c"),
+    rngA: document.getElementById("rng-a"),
+    rngB: document.getElementById("rng-b"),
+    rngC: document.getElementById("rng-c"),
+    cubeChk: document.getElementById("cubeChk"),
+    featSeg: document.getElementById("featSeg"),
+    actions: document.getElementById("actions"),
+    playBtn: document.getElementById("playBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    liveNote: document.getElementById("liveNote"),
+    takeaways: document.getElementById("takeaways"),
+  };
+
+  // ---------- 纯数学（整数） ----------
+  const surfaceArea = (a,b,c) => 2*(a*b + b*c + a*c);
+  const volume      = (a,b,c) => a*b*c;
+  const edgeSum     = (a,b,c) => 4*(a+b+c);
+
+  // ---------- 投影参数（随尺寸自适应缩放，保证不出画布） ----------
+  function proj() {
+    const {a,b,c} = state;
+    // 相对比例（相对 UX）：UY=0.5·UX（水平斜度）, UZ=1.02·UX（竖直）。
+    const kY = 0.5, kZ = 1.02;
+    // 先以 UX=1 计算 8 顶点的投影包围盒，得到实际张开范围，再据此求 UX 使其恰好放进带留白的画布。
+    // 归一投影： nx = (x - y) ; ny = -z·kZ + (x + y)·kY
+    let minNx=1e9, maxNx=-1e9, minNy=1e9, maxNy=-1e9;
+    for (const x of [0,a]) for (const y of [0,b]) for (const z of [0,c]) {
+      const nx = (x - y);
+      const ny = -z*kZ + (x + y)*kY;
+      if(nx<minNx)minNx=nx; if(nx>maxNx)maxNx=nx;
+      if(ny<minNy)minNy=ny; if(ny>maxNy)maxNy=ny;
+    }
+    const spanNx = maxNx - minNx || 1;
+    const spanNy = maxNy - minNy || 1;
+    const PAD = 46;                                   // 画布四周留白（给标注留空间）
+    const availW = VB.w - 2*PAD, availH = VB.h - 2*PAD;
+    const UX = Math.min(46, availW/spanNx, availH/spanNy);   // 取能放下的最大单位像素（封顶46）
+    const UY = UX*kY, UZ = UX*kZ;
+    // 居中：让归一包围盒中心对到画布中心
+    const midNx = (minNx+maxNx)/2, midNy = (minNy+maxNy)/2;
+    const originX = VB.w/2 - midNx*UX;
+    const originY = VB.h/2 - midNy*UX;   // 注意 ny 已含 kZ/kY，乘 UX 即像素
+    return { UX, UY, UZ, originX, originY };
+  }
+  function P(x,y,z, pr) {
+    return {
+      x: pr.originX + (x - y)*pr.UX,
+      y: pr.originY - z*pr.UZ + (x + y)*pr.UY,
+    };
+  }
+  const S = arr => arr.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const lerp = (a,b,t)=>a+(b-a)*t;
+  const lerpP = (p,q,t)=>({x:lerp(p.x,q.x,t), y:lerp(p.y,q.y,t)});
+
+  // ============================================================
+  //  背景网格（淡）
+  // ============================================================
+  function drawGrid() {
+    let h="";
+    for(let gx=0; gx<=VB.w; gx+=28) h+=`<line x1="${gx}" y1="0" x2="${gx}" y2="${VB.h}"/>`;
+    for(let gy=0; gy<=VB.h; gy+=28) h+=`<line x1="0" y1="${gy}" x2="${VB.w}" y2="${gy}"/>`;
+    els.grid.innerHTML=h;
+  }
+
+  // ============================================================
+  //  模式一：特征（立体图 + 高亮面/棱/顶点）
+  // ============================================================
+  function renderFeature() {
+    els.cubeLayer.innerHTML="";
+    const {a,b,c,highlight} = state;
+    const pr = proj();
+    // 8 个顶点
+    const V = {
+      A: P(0,0,0,pr), B: P(a,0,0,pr), C: P(a,b,0,pr), D: P(0,b,0,pr),  // 底
+      E: P(0,0,c,pr), F: P(a,0,c,pr), G: P(a,b,c,pr), H: P(0,b,c,pr),  // 顶
+    };
+    // 三对可见面（前=ABFE 绿, 右=BCGF 蓝, 顶=EFGH 金）
+    // 语义：左右面(蓝)=含高的侧面之一, 前后面(绿), 上下面(金)
+    const faces = [
+      { key:"top",  cls:"f-tb", pts:[V.E,V.F,V.G,V.H], area:a*b, name:"上面 a×b" },
+      { key:"front",cls:"f-fb", pts:[V.A,V.B,V.F,V.E], area:a*c, name:"前面 a×c" },
+      { key:"right",cls:"f-lr", pts:[V.B,V.C,V.G,V.F], area:b*c, name:"右面 b×c" },
+    ];
+    const faceDim = highlight!=="face";
+    els.faceLayer.innerHTML = faces.map(f =>
+      `<polygon class="face ${f.cls} ${faceDim?'dim':''}" points="${S(f.pts)}"/>`
+    ).join("");
+
+    // 12 条棱：分 3 组（沿 x=4条 蓝, 沿 y=4条 绿, 沿 z=4条 金）——高亮时全部橙
+    const edges = [
+      // 沿 x（长）
+      [V.A,V.B],[V.D,V.C],[V.E,V.F],[V.H,V.G],
+      // 沿 y（宽）
+      [V.A,V.D],[V.B,V.C],[V.E,V.H],[V.F,V.G],
+      // 沿 z（高）
+      [V.A,V.E],[V.B,V.F],[V.C,V.G],[V.D,V.H],
+    ];
+    // 被顶/右/前遮挡的隐藏棱用虚线：只有 A-D, A-E... 其实后方隐藏棱是 D-C?
+    // 隐藏顶点是 D 与 A？在此视角 A(前左下) 可见，真正被完全挡住的顶点是「后下」= C?
+    // 采用课本习惯：不可见棱=经过后底角的三条 (与顶点 C 相关的底后棱)。这里用简化：底后两条 + 一条竖 画虚线。
+    const hotEdge = highlight==="edge";
+    // 判定隐藏棱（与后下顶点 相连、且不在可见面轮廓上）
+    // 在本投影，后下顶点是 y 最大且 x 最小之外 —— 直接指定：隐藏棱 = D-C(底后), 和...
+    // 为清晰：把 3 条“藏在体内”的棱设为虚线：D-C? 实测后角顶点是 C(a,b,0) 被三面挡。相关棱：C-D, C-B, C-G 均可见(在右/前投影边界)。
+    // 结论：本等距视角 8 顶点里被完全遮住的是 (0,b,0)=D 的对面… 直接用经典：隐藏棱=从“正后下”角发出。此角 = P(x=0,y=b?)
+    // 简化且视觉正确：不画虚线隐藏棱（信息足够），全部实线；高亮时全橙。
+    els.edgeLayer.innerHTML = edges.map(([p,q]) =>
+      `<line class="edge ${hotEdge?'hot':''}" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`
+    ).join("");
+
+    // 顶点
+    const hotV = highlight==="vtx";
+    const vlist = Object.values(V);
+    els.vtxLayer.innerHTML = vlist.map(p =>
+      `<circle class="vtx ${hotV?'hot':''}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5"/>`
+    ).join("");
+
+    // 标注 长/宽/高（在三条可见棱旁）
+    let lab="";
+    // 长 a：沿前底 A->B
+    const mAB = lerpP(V.A,V.B,0.5);
+    lab += `<text class="lab lab-a" x="${mAB.x.toFixed(1)}" y="${(mAB.y+18).toFixed(1)}" text-anchor="middle" font-size="15">长 ${a}</text>`;
+    // 宽 b：沿右底 B->C
+    const mBC = lerpP(V.B,V.C,0.5);
+    lab += `<text class="lab lab-b" x="${(mBC.x+14).toFixed(1)}" y="${(mBC.y+14).toFixed(1)}" text-anchor="start" font-size="15">宽 ${b}</text>`;
+    // 高 c：沿右前竖棱 B->F
+    const mBF = lerpP(V.B,V.F,0.5);
+    lab += `<text class="lab lab-c" x="${(mBF.x+10).toFixed(1)}" y="${mBF.y.toFixed(1)}" text-anchor="start" font-size="15">高 ${c}</text>`;
+    els.labelLayer.innerHTML = lab;
+  }
+
+  // ============================================================
+  //  模式二：表面积 · 展开图
+  //  立体 -> 展开成「十字形」6 个矩形。
+  //  6 个面成对：上下=a×b, 前后=a×c, 左右=b×c。
+  //  用一个像素单元 U，把展开图平铺在画布上。
+  // ============================================================
+  function netLayout() {
+    const {a,b,c} = state;
+    // 展开图（单位=格）。以“底面”为中心的十字：
+    //   列宽方向：左(b宽) | 中(a宽) | 右(b宽) 其实标准十字：
+    //   我们排成竖向 T/十字：
+    //        [上 a×b]
+    //   [左 c×b][前 a×c... ] — 面尺寸要匹配拼接边。
+    // 采用规范展开（宽度方向 = a，纵向堆叠）：
+    //   段①  前面 a×c   （宽a 高c）
+    //   段②  底面 a×b   （宽a 高b）  接在前面下方
+    //   段③  后面 a×c   （宽a 高c）  接在底面下方
+    //   段④  顶面 a×b   （宽a 高b）  接在后面下方（合起来贴回前面上方，逻辑等价）
+    //   左右面 c×b：贴在“底面”的左右两侧
+    // 这样 6 面：前(a×c) 底(a×b) 后(a×c) 顶(a×b) 左(c×b) 右(c×b)
+    //   面积和 = 2ac + 2ab + 2cb = 表面积 ✓
+    const gridW = 2*c + a;          // 横向格数（左c + 中a + 右c）
+    const gridH = c + b + c + b;    // 纵向：前c + 底b + 后c + 顶b
+    const U = Math.min(52, Math.min((VB.w-60)/gridW, (VB.h-50)/gridH));
+    const totalW = gridW*U, totalH = gridH*U;
+    const ox = (VB.w - totalW)/2;
+    const oy = (VB.h - totalH)/2;
+    // 每个面：{gx,gy(左上格坐标), w,h(格), cls, area, label}
+    const midX = c; // 中列起点（格）
+    const faces = [
+      { id:"front", gx:midX, gy:0,        w:a, h:c, cls:"f-fb", area:a*c, t:`前 ${a}×${c}` },
+      { id:"bottom",gx:midX, gy:c,        w:a, h:b, cls:"f-tb", area:a*b, t:`底 ${a}×${b}` },
+      { id:"back",  gx:midX, gy:c+b,      w:a, h:c, cls:"f-fb", area:a*c, t:`后 ${a}×${c}` },
+      { id:"top",   gx:midX, gy:c+b+c,    w:a, h:b, cls:"f-tb", area:a*b, t:`顶 ${a}×${b}` },
+      { id:"left",  gx:0,    gy:c,        w:c, h:b, cls:"f-lr", area:c*b, t:`左 ${c}×${b}` },
+      { id:"right", gx:midX+a,gy:c,       w:c, h:b, cls:"f-lr", area:c*b, t:`右 ${c}×${b}` },
+    ];
+    return { U, ox, oy, faces };
+  }
+
+  // 立体图里同样的 6 面（含隐藏面）的四个角，用于 phase=0 起始位置
+  function solidFaceQuads() {
+    const {a,b,c}=state; const pr=proj();
+    const V = {
+      A:P(0,0,0,pr),B:P(a,0,0,pr),C:P(a,b,0,pr),D:P(0,b,0,pr),
+      E:P(0,0,c,pr),F:P(a,0,c,pr),G:P(a,b,c,pr),H:P(0,b,c,pr),
+    };
+    // 四角顺序统一为屏幕顺时针（与 netQuad 的 [左上,右上,右下,左下] 同向），
+    // 保证“展开”补间过程中每个面平滑摊开、不会中途扭成蝴蝶结。
+    // front/back 若按自然环绕会与网格反向，这里调整其角序使其与 net 同向。
+    return {
+      front:[V.E,V.F,V.B,V.A],   // 反向 -> 与 net 同为顺时针
+      bottom:[V.A,V.B,V.C,V.D],
+      back:[V.H,V.G,V.C,V.D],    // 反向
+      top:[V.E,V.F,V.G,V.H],
+      left:[V.A,V.D,V.H,V.E],
+      right:[V.B,V.C,V.G,V.F],
+    };
+  }
+
+  function renderSurface() {
+    els.cubeLayer.innerHTML="";
+    els.vtxLayer.innerHTML="";
+    const t = state.phase;
+    const nl = netLayout();
+    const solid = solidFaceQuads();
+    const {a,b,c}=state;
+
+    // 展开图目标：每个面的 4 角（左上、右上、右下、左下）像素
+    function netQuad(f) {
+      const x0 = nl.ox + f.gx*nl.U, y0 = nl.oy + f.gy*nl.U;
+      const x1 = x0 + f.w*nl.U, y1 = y0 + f.h*nl.U;
+      return [ {x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1} ];
+    }
+    // 立体图起始四角 —— 顺序须与 netQuad 对应（左上,右上,右下,左下）
+    // solid 里我按 [A,B,F,E] 之类顺序给的是面的自然环绕，直接线性插值即可（视觉上是“摊开”过程，不需严格角点匹配）。
+    const startMap = {
+      front:  solid.front,
+      bottom: solid.bottom,
+      back:   solid.back,
+      top:    solid.top,
+      left:   solid.left,
+      right:  solid.right,
+    };
+
+    let poly="", lab="";
+    nl.faces.forEach(f => {
+      const start = startMap[f.id];
+      const end = netQuad(f);
+      const now = end.map((p,i)=>lerpP(start[i%4], p, t));
+      poly += `<polygon class="face ${f.cls}" points="${S(now)}" style="opacity:${(0.55+0.45*t).toFixed(2)}"/>`;
+      // 面标签：t>0.5 才显示（展开后）
+      if (t > 0.45) {
+        const cx=(now[0].x+now[2].x)/2, cy=(now[0].y+now[2].y)/2;
+        const op=((t-0.45)/0.55).toFixed(2);
+        lab += `<text class="lab-face" x="${cx.toFixed(1)}" y="${(cy-3).toFixed(1)}" text-anchor="middle" style="opacity:${op}">${f.t}</text>`;
+        lab += `<text class="lab-area" x="${cx.toFixed(1)}" y="${(cy+14).toFixed(1)}" text-anchor="middle" style="opacity:${op}">= ${f.area}</text>`;
+      }
+    });
+    els.faceLayer.innerHTML = poly;
+
+    // 立体阶段(t<0.15)画棱，展开后隐藏棱
+    if (t < 0.2) {
+      const pr=proj();
+      const V={A:P(0,0,0,pr),B:P(a,0,0,pr),C:P(a,b,0,pr),D:P(0,b,0,pr),E:P(0,0,c,pr),F:P(a,0,c,pr),G:P(a,b,c,pr),H:P(0,b,c,pr)};
+      const E=[[V.A,V.B],[V.E,V.F],[V.H,V.G],[V.A,V.D],[V.B,V.C],[V.E,V.H],[V.F,V.G],[V.A,V.E],[V.B,V.F],[V.C,V.G],[V.D,V.H]];
+      els.edgeLayer.innerHTML = E.map(([p,q])=>`<line class="edge" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}" style="opacity:${(0.55*(1-t/0.2)).toFixed(2)}"/>`).join("");
+    } else {
+      els.edgeLayer.innerHTML="";
+    }
+    els.labelLayer.innerHTML = lab;
+  }
+
+  // ============================================================
+  //  模式三：体积 · 单位立方体填充
+  //  一层 a×b 个小立方体，逐层往上填，直到 c 层 = a×b×c。
+  //  用等距小立方体（顶/左/右三面）。按 painter 顺序绘制。
+  // ============================================================
+  function unitCube(x,y,z,pr,op) {
+    // 单位立方体在 (x,y,z)~(x+1,y+1,z+1)
+    const p = (X,Y,Z)=>P(X,Y,Z,pr);
+    const top   = [p(x,y,z+1),p(x+1,y,z+1),p(x+1,y+1,z+1),p(x,y+1,z+1)];
+    const left  = [p(x,y+1,z),p(x,y+1,z+1),p(x+1,y+1,z+1),p(x+1,y+1,z)]; // 前面(朝观察者的绿位) —— 这里当“左显示面”
+    const right = [p(x+1,y,z),p(x+1,y,z+1),p(x+1,y+1,z+1),p(x+1,y+1,z)]; // 右显示面
+    return `<polygon class="cube-face cf-left"  points="${S(left)}"  style="opacity:${op}"/>`
+         + `<polygon class="cube-face cf-right" points="${S(right)}" style="opacity:${op}"/>`
+         + `<polygon class="cube-face cf-top"   points="${S(top)}"   style="opacity:${op}"/>`;
+  }
+
+  function renderVolume() {
+    els.faceLayer.innerHTML="";
+    els.vtxLayer.innerHTML="";
+    els.labelLayer.innerHTML="";
+    const {a,b,c}=state;
+    const pr=proj();
+    // 当前应显示的层数（0..c）由 phase 决定；每层内平滑
+    const filledExact = state.phase * c;         // 连续层高
+    const fullLayers = Math.floor(filledExact);
+    const partial = filledExact - fullLayers;    // 顶层填充比例
+
+    // painter 顺序：由远到近画，深度键 = x+y+z（沿 +x/+y/+z 都朝观察者靠近）。
+    // 这样底部靠前的方块能正确遮住后上方的方块，而“哪些方块可见”仍由 z 分层控制（与绘制顺序无关）。
+    let cubes="";
+    const order=[];
+    for(let z=0; z<c; z++)
+      for(let x=0;x<a;x++)
+        for(let y=0;y<b;y++)
+          order.push({x,y,z});
+    order.sort((A,B)=> ((A.x+A.y+A.z)-(B.x+B.y+B.z)) );
+
+    for(const cell of order){
+      let op;
+      if(cell.z < fullLayers) op=1;
+      else if(cell.z===fullLayers) op = partial<=0 ? 0 : 1; // 顶层：要么整层出现（简单可靠）
+      else op=0;
+      if(op>0) cubes += unitCube(cell.x,cell.y,cell.z,pr,op);
+    }
+    els.cubeLayer.innerHTML = cubes;
+
+    // 半透明外框线（长方体轮廓），提示“要填满的空间”
+    const V={A:P(0,0,0,pr),B:P(a,0,0,pr),C:P(a,b,0,pr),D:P(0,b,0,pr),E:P(0,0,c,pr),F:P(a,0,c,pr),G:P(a,b,c,pr),H:P(0,b,c,pr)};
+    const outline=[[V.A,V.B],[V.B,V.C],[V.C,V.D],[V.D,V.A],[V.E,V.F],[V.F,V.G],[V.G,V.H],[V.H,V.E],[V.A,V.E],[V.B,V.F],[V.C,V.G],[V.D,V.H]];
+    els.edgeLayer.innerHTML = outline.map(([p,q])=>`<line class="edge" style="opacity:.28" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${q.x.toFixed(1)}" y2="${q.y.toFixed(1)}"/>`).join("");
+
+    // 计数标注
+    const shownLayers = partial>0 ? fullLayers+1 : fullLayers;
+    const shownCubes = (fullLayers)*a*b + (partial>0? a*b:0);
+    let lab="";
+    lab += `<text class="lab lab-c" x="${(VB.w-14)}" y="26" text-anchor="end" font-size="15">已填 ${shownCubes} 个</text>`;
+    els.labelLayer.innerHTML = lab;
+    return {shownLayers, shownCubes};
+  }
+
+  // ============================================================
+  //  面板文案 / 公式
+  // ============================================================
+  function classNumbers() {
+    const {a,b,c}=state;
+    return {
+      a, b, c,
+      S: surfaceArea(a,b,c),
+      V: volume(a,b,c),
+      E: edgeSum(a,b,c),
+      isCube: (a===b && b===c),
+    };
+  }
+
+  function renderPanel() {
+    const n = classNumbers();
+    const {a,b,c}=n;
+    if (state.mode==="feature") {
+      els.stageTitle.textContent = n.isCube ? "正方体的特征" : "长方体的特征";
+      els.stepTag.textContent = "6 个面 · 12 条棱 · 8 个顶点";
+      els.formulaLead.textContent = "棱长总和";
+      els.formula.innerHTML =
+        `4 × (长<span class="a">${a}</span> + 宽<span class="b2">${b}</span> + 高<span class="c">${c}</span>)`;
+      els.resBig.innerHTML = `= <span>${n.E}</span><span class="res-unit">（12 条棱的总长）</span>`;
+    } else if (state.mode==="surface") {
+      els.stageTitle.textContent = "表面积 = 6 个面的面积和";
+      els.stepTag.textContent = "点“展开”，把 6 个面摊平";
+      els.formulaLead.textContent = n.isCube ? "正方体表面积" : "长方体表面积";
+      els.formula.innerHTML = n.isCube
+        ? `6 × 棱长<span class="a">${a}</span> × 棱长<span class="a">${a}</span>`
+        : `2 × (长<span class="a">${a}</span>×宽<span class="b2">${b}</span> + 宽<span class="b2">${b}</span>×高<span class="c">${c}</span> + 长<span class="a">${a}</span>×高<span class="c">${c}</span>)`;
+      els.resBig.innerHTML = `= <span>${n.S}</span><span class="res-unit">平方单位</span>`;
+    } else {
+      els.stageTitle.textContent = "体积 = 装满它的小方块数";
+      els.stepTag.textContent = "点“填充”，一层层填满";
+      els.formulaLead.textContent = n.isCube ? "正方体体积" : "长方体体积";
+      els.formula.innerHTML = n.isCube
+        ? `棱长<span class="a">${a}</span> × 棱长<span class="a">${a}</span> × 棱长<span class="a">${a}</span>`
+        : `长<span class="a">${a}</span> × 宽<span class="b2">${b}</span> × 高<span class="c">${c}</span>`;
+      els.resBig.innerHTML = `= <span>${n.V}</span><span class="res-unit">立方单位</span>`;
+    }
+  }
+
+  function renderNote() {
+    const n = classNumbers();
+    const {a,b,c}=n;
+    if (state.mode==="feature") {
+      const map = {
+        face:`长方体有 <b>6 个面</b>，都是长方形。相对的两个面完全相同：上=下（${a}×${b}）、前=后（${a}×${c}）、左=右（${b}×${c}）。${n.isCube?'正方体 6 个面都是相同的正方形。':''}`,
+        edge:`长方体有 <b>12 条棱</b>，分 3 组、每组 4 条一样长：4 条长（${a}）、4 条宽（${b}）、4 条高（${c}）。棱长总和 = 4×(${a}+${b}+${c}) = <b>${n.E}</b>。`,
+        vtx:`长方体有 <b>8 个顶点</b>，每个顶点都汇聚 3 条棱（一条长、一条宽、一条高）。`,
+      };
+      els.liveNote.innerHTML = map[state.highlight];
+    } else if (state.mode==="surface") {
+      if (state.phase < 0.05) {
+        els.liveNote.innerHTML = `点“展开”，沿着棱把 6 个面摊到一个平面上。看清楚每个面是哪个长方形。`;
+      } else if (state.phase > 0.95) {
+        els.liveNote.innerHTML = `6 个面：${a}×${b} 两个、${a}×${c} 两个、${b}×${c} 两个，加起来正好 = <b>${n.S}</b>。所以表面积 = 2(ab+bc+ac)。`;
+      } else {
+        els.liveNote.innerHTML = `正在展开…… 6 个面沿棱摊开成十字形。`;
+      }
+    } else {
+      const layers = Math.round(state.phase*c);
+      if (state.phase < 0.05) {
+        els.liveNote.innerHTML = `点“填充”，用棱长 1 的小方块把长方体填满。先铺满一层，再往上叠。`;
+      } else if (state.phase > 0.95) {
+        els.liveNote.innerHTML = `一层是 ${a}×${b} = <b>${a*b}</b> 个，共 ${c} 层，总共 ${a*b}×${c} = <b>${n.V}</b> 个。体积 = 长×宽×高。`;
+      } else {
+        els.liveNote.innerHTML = `每层 ${a}×${b} = ${a*b} 个，正在填第 ${Math.min(layers+1,c)} 层……`;
+      }
+    }
+  }
+
+  function renderTakeaways() {
+    let items;
+    const n=classNumbers();
+    if (state.mode==="feature") {
+      items = [
+        ["6 面 · 12 棱 · 8 顶点","长方体的“骨架”：6 个长方形面、12 条棱、8 个顶点。"],
+        ["相对的相等","相对的面完全相同，相对的棱一样长；棱分长、宽、高 3 组。"],
+        ["正方体是特例",`当长=宽=高，6 个面变成相同的正方形，就是正方体。`],
+      ];
+    } else if (state.mode==="surface") {
+      items = [
+        ["展开就看见","把长方体沿棱剪开摊平，得到 6 个长方形，这就是它的表面。"],
+        ["成对出现","6 个面两两相等：ab、bc、ac 各 2 个。"],
+        ["得到公式",`表面积 <span class="eq">= 2(ab + bc + ac)</span>，正方体 = 6a²。`],
+      ];
+    } else {
+      items = [
+        ["填满来数","用棱长 1 的小方块把它塞满，数出用了多少个，就是体积。"],
+        ["一层一层",`一层 = 长×宽 = ${n.a}×${n.b} 个，一共 ${n.c} 层。`],
+        ["得到公式",`体积 <span class="eq">= 长 × 宽 × 高</span>，正方体 = a³。`],
+      ];
+    }
+    els.takeaways.innerHTML = items.map(([h,b])=>`<div class="take"><b>${h}</b>${b}</div>`).join("");
+  }
+
+  // ============================================================
+  //  渲染总入口
+  // ============================================================
+  function renderScene() {
+    if (state.mode==="feature") renderFeature();
+    else if (state.mode==="surface") renderSurface();
+    else renderVolume();
+  }
+  function renderAll() {
+    renderScene();
+    renderPanel();
+    renderNote();
+    renderTakeaways();
+    if (state.mode==="surface") els.playBtn.textContent = state.phase>0.95 ? "▶ 再展开一次" : "▶ 展开";
+    if (state.mode==="volume")  els.playBtn.textContent = state.phase>0.95 ? "▶ 再填一次" : "▶ 填充";
+  }
+
+  // ============================================================
+  //  动画
+  // ============================================================
+  function stopAnim(){ if(state.animId){cancelAnimationFrame(state.animId);state.animId=null;} state.playing=false; els.playBtn.disabled=false; }
+  const easeInOut = t => t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2;
+
+  function play() {
+    stopAnim();
+    if (state.phase>0.95) state.phase=0;
+    state.playing=true; els.playBtn.disabled=true;
+    // 体积模式：按“层”给节奏，时长随层数
+    const dur = state.mode==="volume" ? Math.max(1200, 420*state.c) : 1600;
+    const start=performance.now();
+    function frame(now){
+      const raw=Math.min(1,(now-start)/dur);
+      state.phase = easeInOut(raw);
+      renderScene(); renderNote();
+      if (raw<1) state.animId=requestAnimationFrame(frame);
+      else { state.phase=1; stopAnim(); renderAll(); }
+    }
+    state.animId=requestAnimationFrame(frame);
+  }
+  function reset(){ stopAnim(); state.phase=0; renderAll(); }
+
+  // ============================================================
+  //  UI 事件
+  // ============================================================
+  function syncModeUI() {
+    const feat = state.mode==="feature";
+    els.featSeg.style.display = feat ? "grid" : "none";
+    els.actions.style.display = feat ? "none" : "grid";
+  }
+
+  els.switch.addEventListener("click", e=>{
+    const btn=e.target.closest("button"); if(!btn) return;
+    els.switch.querySelectorAll("button").forEach(b=>b.classList.toggle("active", b===btn));
+    state.mode = btn.dataset.mode;
+    stopAnim(); state.phase=0;
+    syncModeUI(); renderAll();
+  });
+
+  els.featSeg.addEventListener("click", e=>{
+    const btn=e.target.closest("button"); if(!btn) return;
+    els.featSeg.querySelectorAll("button").forEach(b=>b.classList.toggle("on", b===btn));
+    state.highlight = btn.dataset.hi;
+    renderScene(); renderNote();
+  });
+
+  function readRanges(changedKey){
+    let a=+els.rngA.value, b=+els.rngB.value, c=+els.rngC.value;
+    if (state.cube) {
+      // 正方体：三滑块联动到刚改动的那个
+      const v = changedKey==="a"?a : changedKey==="b"?b : changedKey==="c"?c : a;
+      a=b=c=v;
+      els.rngA.value=a; els.rngB.value=b; els.rngC.value=c;
+    }
+    state.a=a; state.b=b; state.c=c;
+    els.valA.textContent=a; els.valB.textContent=b; els.valC.textContent=c;
+    stopAnim(); state.phase=0;
+    renderAll();
+  }
+  els.rngA.addEventListener("input", ()=>readRanges("a"));
+  els.rngB.addEventListener("input", ()=>readRanges("b"));
+  els.rngC.addEventListener("input", ()=>readRanges("c"));
+
+  els.cubeChk.addEventListener("change", ()=>{
+    state.cube = els.cubeChk.checked;
+    if (state.cube) {
+      const v = state.a;           // 以“长”为准
+      state.b=v; state.c=v;
+      els.rngB.value=v; els.rngC.value=v;
+      els.valB.textContent=v; els.valC.textContent=v;
+    }
+    // 禁用 b/c 滑块（正方体时只调一个）
+    els.rngB.disabled = state.cube;
+    els.rngC.disabled = state.cube;
+    els.rngB.style.opacity = state.cube? .45:1;
+    els.rngC.style.opacity = state.cube? .45:1;
+    stopAnim(); state.phase=0;
+    renderAll();
+  });
+
+  els.playBtn.addEventListener("click", play);
+  els.resetBtn.addEventListener("click", reset);
+
+  // ============================================================
+  //  初始化
+  // ============================================================
+  drawGrid();
+  syncModeUI();
+  renderAll();
+})();
+</script>
+</body>
+</html>

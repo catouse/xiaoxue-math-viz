@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小数的初步认识 · 0.几就是十分之几</title>
+<style>
+  :root{
+    --paper:#f5efe3;
+    --paper-line:#e7ddc9;
+    --ink:#2b3a55;          /* 主结构色·靛蓝墨水 */
+    --ink-soft:#5a6b86;
+    --ink-faint:#9aa6bb;
+    --accent:#d9613b;       /* 取出的份·柿子橙 */
+    --accent-soft:#e89a7f;
+    --accent-wash:#f4d9cd;
+    --blue:#3f78b5;
+    --blue-wash:#d3e2f0;
+    --green:#5c9a6a;        /* 结果绿 */
+    --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---- 顶部标题 ---- */
+  header{
+    text-align:center;
+    max-width:720px;
+    margin-bottom:clamp(22px,3.5vw,40px);
+  }
+  .kicker{
+    font-size:.82rem;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:12px;
+  }
+  h1{
+    font-size:clamp(1.9rem,5vw,3rem);
+    font-weight:800;letter-spacing:-.01em;line-height:1.08;
+  }
+  h1 em{font-style:normal;color:var(--accent);position:relative;}
+  h1 em::after{
+    content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.14em;
+    background:var(--accent-wash);z-index:-1;border-radius:2px;
+  }
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.62}
+  .sub b{color:var(--ink);font-weight:700}
+
+  /* ---- 主卡片 ---- */
+  .stage{
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);
+    border:1px solid var(--paper-line);
+    border-radius:28px;
+    box-shadow:var(--shadow);
+    padding:clamp(20px,3.2vw,38px);
+    width:min(800px,100%);
+    position:relative;
+    margin-bottom:clamp(22px,3.5vw,40px);
+  }
+  /* 装订孔装饰 */
+  .stage::before{
+    content:"";position:absolute;left:24px;top:32px;bottom:32px;width:2px;
+    background:repeating-linear-gradient(var(--paper-line) 0 6px, transparent 6px 16px);
+    opacity:.55;
+  }
+  .stage-inner{padding-left:clamp(6px,1.5vw,18px)}
+
+  /* ---- 小节标题 ---- */
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+  .sec-num{
+    font-size:.78rem;font-weight:800;letter-spacing:.06em;color:#fdfaf3;
+    background:var(--ink);border-radius:999px;padding:3px 11px;flex:0 0 auto;
+  }
+  .sec-title{font-size:clamp(1.25rem,3vw,1.6rem);font-weight:800;color:var(--ink)}
+  .sec-desc{color:var(--ink-soft);font-size:.98rem;line-height:1.55;margin:8px 0 22px}
+  .sec-desc b{color:var(--accent);font-weight:700}
+
+  /* ================= 通用 ================= */
+  svg{display:block;overflow:visible}
+  .canvas-wrap{display:flex;justify-content:center;align-items:center;margin:6px 0 4px}
+
+  /* 涂色条格子 */
+  .bar-cell-base{fill:var(--blue-wash);stroke:#fdfaf3;stroke-width:3;transition:fill .25s}
+  .bar-cell-on{fill:var(--accent);stroke:#fdfaf3;stroke-width:3;transition:fill .3s cubic-bezier(.22,1,.36,1)}
+  .whole-outline{fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:2 7;stroke-linecap:round;opacity:.5}
+  .tick-lbl{fill:var(--ink-soft);font-size:13px;font-weight:600;font-family:inherit}
+
+  /* ---- 读数（分数=小数）---- */
+  .readout{
+    text-align:center;margin:20px 0 26px;
+    display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;
+  }
+  .frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1;
+    font-weight:800;font-size:clamp(2rem,5.4vw,3rem);color:var(--ink);}
+  .frac .num{color:var(--accent)}
+  .frac .bar{width:1.15em;height:4px;background:var(--ink);border-radius:2px;margin:6px 0}
+  .eq{font-size:1.7rem;color:var(--ink-faint);font-weight:400}
+  .decimal{font-size:clamp(2rem,5.4vw,3rem);color:var(--green);font-weight:800}
+  .say{
+    flex-basis:100%;margin-top:8px;color:var(--ink-soft);font-size:1.05rem;line-height:1.5}
+  .say b{color:var(--accent);font-weight:700}
+  .say .g{color:var(--green);font-weight:700}
+
+  /* ---- 滑块 ---- */
+  .controls{display:grid;gap:20px;max-width:540px;margin:0 auto}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;
+    font-weight:700;font-size:1rem;margin-bottom:10px}
+  .ctl label .name{color:var(--ink)}
+  .ctl label .name small{color:var(--ink-faint);font-weight:500;margin-left:8px;font-size:.82rem}
+  .ctl label .val{font-size:1.5rem;font-weight:800;color:var(--accent)}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer;
+  }
+  input[type=range].tint-accent{
+    background:linear-gradient(90deg,var(--accent) var(--fill,50%),var(--paper-line) var(--fill,50%));}
+  input[type=range].tint-blue{
+    background:linear-gradient(90deg,var(--blue) var(--fill,50%),var(--paper-line) var(--fill,50%));}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--accent);cursor:grab;
+    box-shadow:0 3px 8px rgba(43,58,85,.28);transition:transform .12s}
+  input[type=range].tint-blue::-webkit-slider-thumb{border-color:var(--blue)}
+  input[type=range]::-webkit-slider-thumb:active{transform:scale(1.14);cursor:grabbing}
+  input[type=range]::-moz-range-thumb{
+    width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--accent);
+    cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  input[type=range].tint-blue::-moz-range-thumb{border-color:var(--blue)}
+
+  .hint{
+    text-align:center;margin-top:24px;color:var(--ink-faint);font-size:.92rem;
+    display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;}
+  .hint .chip{background:#efe7d6;padding:5px 14px;border-radius:999px;
+    color:var(--ink-soft);font-weight:600;cursor:pointer;transition:all .2s;
+    border:1px solid transparent}
+  .hint .chip:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+
+  /* ================= 元角 ================= */
+  .coins-wrap{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .coins{
+    display:flex;flex-wrap:wrap;gap:9px;justify-content:center;max-width:520px;
+    margin:6px auto 18px;min-height:52px}
+  .jiao{
+    width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    font-weight:800;font-size:.86rem;color:#7a5a12;
+    background:radial-gradient(circle at 34% 30%, #f6dc9a, #e6b94e 70%, #cf9a2f);
+    border:2px solid #d9ad3f;box-shadow:0 3px 7px rgba(120,90,20,.30);
+    animation:pop .3s cubic-bezier(.22,1.4,.4,1) both}
+  @keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+  .money-read{
+    text-align:center;margin:4px 0 22px;font-size:clamp(1.3rem,3.6vw,1.75rem);font-weight:800}
+  .money-read .yuan{color:var(--accent)}
+  .money-read .eqm{color:var(--ink-faint);font-weight:400;margin:0 .5em}
+  .money-read .jiaosum{color:var(--gold)}
+  .money-read .breakdown{
+    display:block;margin-top:8px;font-size:.98rem;color:var(--ink-soft);font-weight:600}
+
+  /* ================= 数轴 ================= */
+  .nl-read{text-align:center;margin-top:16px;font-size:1.05rem;color:var(--ink-soft)}
+  .nl-read b{color:var(--accent);font-weight:800;font-size:1.2em}
+  .nl-dot{fill:var(--accent);stroke:#fdfaf3;stroke-width:3;
+    transition:cx .18s cubic-bezier(.22,1,.36,1)}
+  .nl-axis{stroke:var(--ink-soft);stroke-width:3;stroke-linecap:round}
+  .nl-tick{stroke:var(--ink-faint);stroke-width:2}
+  .nl-tick-major{stroke:var(--ink);stroke-width:3}
+  .nl-fill{stroke:var(--accent);stroke-width:6;stroke-linecap:round;opacity:.35;transition:all .18s}
+  .nl-flag{fill:var(--accent)}
+  .nl-flagtext{fill:#fdfaf3;font-weight:800;font-size:15px;font-family:inherit;text-anchor:middle}
+
+  /* ================= 比大小 ================= */
+  .cmp-wrap{display:flex;align-items:flex-end;justify-content:center;gap:clamp(18px,6vw,54px);margin:8px 0 6px}
+  .cmp-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .cmp-num{font-size:clamp(2rem,6vw,3rem);font-weight:800;transition:color .2s}
+  .cmp-a .cmp-num{color:var(--blue)}
+  .cmp-b .cmp-num{color:var(--accent)}
+  .cmp-bar-track{
+    width:clamp(46px,12vw,72px);height:clamp(150px,30vw,210px);
+    border:2px solid var(--paper-line);border-radius:12px;background:#efe7d6;
+    display:flex;align-items:flex-end;overflow:hidden;position:relative}
+  .cmp-fill{width:100%;border-radius:0 0 10px 10px;transition:height .35s cubic-bezier(.22,1,.36,1)}
+  .cmp-a .cmp-fill{background:linear-gradient(180deg,var(--blue),#5a90c8)}
+  .cmp-b .cmp-fill{background:linear-gradient(180deg,var(--accent),var(--accent-soft))}
+  .cmp-sign{
+    font-size:clamp(2.4rem,8vw,4rem);font-weight:800;color:var(--green);align-self:center;
+    min-width:1.3em;text-align:center;padding-bottom:.5em}
+  .cmp-say{text-align:center;margin-top:18px;color:var(--ink-soft);font-size:1.02rem;line-height:1.5}
+  .cmp-say b{color:var(--green);font-weight:700}
+
+  /* ================= 加减 ================= */
+  .calc-toggle{
+    display:inline-flex;gap:4px;background:#efe7d6;border:1px solid var(--paper-line);
+    border-radius:999px;padding:5px;margin:2px auto 20px;
+    position:relative;left:50%;transform:translateX(-50%)}
+  .calc-toggle button{
+    border:0;background:transparent;cursor:pointer;font-family:inherit;
+    font-size:.96rem;font-weight:700;color:var(--ink-soft);
+    padding:8px 22px;border-radius:999px;transition:all .28s cubic-bezier(.22,1,.36,1)}
+  .calc-toggle button.on{background:var(--ink);color:#fdfaf3;box-shadow:0 4px 12px rgba(43,58,85,.24)}
+
+  .calc-eq{
+    text-align:center;font-size:clamp(1.7rem,5vw,2.6rem);font-weight:800;
+    margin:6px 0 18px;letter-spacing:.01em}
+  .calc-eq .a{color:var(--blue)}
+  .calc-eq .b{color:var(--accent)}
+  .calc-eq .op,.calc-eq .eqs{color:var(--ink-faint);font-weight:600;margin:0 .18em}
+  .calc-eq .res{color:var(--green)}
+  .calc-strip{display:flex;flex-direction:column;gap:9px;max-width:560px;margin:0 auto 4px}
+  .strip-row{display:flex;align-items:center;gap:12px}
+  .strip-lbl{flex:0 0 clamp(58px,14vw,74px);font-weight:700;font-size:.96rem;text-align:right}
+  .strip-lbl.la{color:var(--blue)} .strip-lbl.lb{color:var(--accent)} .strip-lbl.lr{color:var(--green)}
+  .strip-cells{display:flex;gap:3px;flex:1}
+  .pip{flex:1;height:26px;border-radius:5px;background:#e7ddc9;transition:background .25s, transform .25s}
+  .pip.a{background:var(--blue)} .pip.b{background:var(--accent)} .pip.r{background:var(--green)}
+  .pip.pop{animation:pip .3s cubic-bezier(.22,1.5,.4,1) both}
+  @keyframes pip{from{transform:scale(.4)}to{transform:scale(1)}}
+  .calc-say{text-align:center;margin-top:16px;color:var(--ink-soft);font-size:1rem;line-height:1.55}
+  .calc-say b{color:var(--ink);font-weight:700}
+  .calc-say .g{color:var(--green);font-weight:800}
+  .calc-controls{display:grid;gap:18px;max-width:520px;margin:18px auto 0}
+
+  /* 关键提示条 */
+  .keynote{
+    margin-top:clamp(24px,4vw,40px);width:min(800px,100%);
+    background:var(--accent-wash);border:1px solid var(--accent-soft);
+    border-radius:20px;padding:clamp(16px,2.6vw,24px) clamp(20px,3vw,30px);
+    color:#7d3a22;font-size:1.02rem;line-height:1.7;text-align:center}
+  .keynote b{color:var(--accent);font-weight:800}
+  .keynote .big{display:block;font-size:1.15rem;font-weight:800;color:var(--accent);margin-bottom:6px}
+
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1);
+  }
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  @media(max-width:480px){
+    .stage-inner{padding-left:8px}
+    .strip-lbl{flex-basis:52px}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">三年级下册 · 小数的初步认识</div>
+    <h1>0.几，<br>其实就是<em>十分之几</em></h1>
+    <p class="sub">把「1」平均分成 <b>10</b> 份，取几份，就是零点几。<br>下面动手拖一拖：涂色、数钱、找位置、比大小、算加减。</p>
+  </header>
+
+  <!-- ============ 1. 意义：0.几 = 十分之几 ============ -->
+  <section class="stage">
+    <div class="stage-inner">
+      <div class="sec-head">
+        <span class="sec-num">1</span>
+        <span class="sec-title">0.几 就是 十分之几</span>
+      </div>
+      <p class="sec-desc">把一整条平均分成 <b>10</b> 小格。涂几格，就是 <b>十分之几</b>，也就是 <b>0.几</b>。拖滑块试试。</p>
+
+      <div class="canvas-wrap">
+        <svg id="mean-svg" viewBox="0 0 620 150" width="100%" style="max-width:620px" aria-label="十等分涂色条"></svg>
+      </div>
+
+      <div class="readout">
+        <div class="frac">
+          <span class="num" id="m-num">3</span>
+          <span class="bar"></span>
+          <span class="den">10</span>
+        </div>
+        <span class="eq">=</span>
+        <span class="decimal" id="m-dec">0.3</span>
+        <div class="say" id="m-say"></div>
+      </div>
+
+      <div class="controls">
+        <div class="ctl">
+          <label>
+            <span class="name">涂了几格 <small>十分之几</small></span>
+            <span class="val" id="m-val">3</span>
+          </label>
+          <input type="range" id="m-slider" class="tint-accent" min="0" max="10" value="3" step="1">
+        </div>
+      </div>
+
+      <div class="hint">
+        试试：
+        <span class="chip" data-m="1">0.1</span>
+        <span class="chip" data-m="3">0.3</span>
+        <span class="chip" data-m="5">0.5</span>
+        <span class="chip" data-m="7">0.7</span>
+        <span class="chip" data-m="10">10 格 = 1</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. 元角对应 ============ -->
+  <section class="stage">
+    <div class="stage-inner">
+      <div class="sec-head">
+        <span class="sec-num">2</span>
+        <span class="sec-title">用钱来看：1 元 = 10 角</span>
+      </div>
+      <p class="sec-desc">1 元平均分成 <b>10</b> 角。所以 <b>0.1 元 = 1 角</b>，<b>0.5 元 = 5 角</b>。拖一拖，数数金币。</p>
+
+      <div class="coins-wrap">
+        <div class="coins" id="coins"></div>
+      </div>
+
+      <div class="money-read" id="money-read"></div>
+
+      <div class="controls">
+        <div class="ctl">
+          <label>
+            <span class="name">一共多少角</span>
+            <span class="val" id="j-val">5 角</span>
+          </label>
+          <input type="range" id="j-slider" class="tint-accent" min="0" max="15" value="5" step="1">
+        </div>
+      </div>
+
+      <div class="hint">
+        试试：
+        <span class="chip" data-j="1">0.1 元</span>
+        <span class="chip" data-j="5">0.5 元</span>
+        <span class="chip" data-j="8">0.8 元</span>
+        <span class="chip" data-j="10">1 元</span>
+        <span class="chip" data-j="12">1.2 元</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 数轴 ============ -->
+  <section class="stage">
+    <div class="stage-inner">
+      <div class="sec-head">
+        <span class="sec-num">3</span>
+        <span class="sec-title">在数轴上找 0.几</span>
+      </div>
+      <p class="sec-desc">从 <b>0</b> 到 <b>1</b> 之间，也平均分成 <b>10</b> 份。每一小步就是 <b>0.1</b>。拖圆点，看它停在哪。</p>
+
+      <div class="canvas-wrap">
+        <svg id="nl-svg" viewBox="0 0 640 140" width="100%" style="max-width:640px" aria-label="0到1数轴"></svg>
+      </div>
+
+      <p class="nl-read" id="nl-read"></p>
+
+      <div class="controls" style="margin-top:18px">
+        <div class="ctl">
+          <label>
+            <span class="name">走到第几步 <small>每步 0.1</small></span>
+            <span class="val" id="n-val">0.4</span>
+          </label>
+          <input type="range" id="n-slider" class="tint-accent" min="0" max="10" value="4" step="1">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. 比大小 ============ -->
+  <section class="stage">
+    <div class="stage-inner">
+      <div class="sec-head">
+        <span class="sec-num">4</span>
+        <span class="sec-title">谁大？比十分位</span>
+      </div>
+      <p class="sec-desc">两个一位小数比大小，就看小数点后那一位（<b>十分位</b>）谁大。柱子高的就大。</p>
+
+      <div class="cmp-wrap">
+        <div class="cmp-col cmp-a">
+          <div class="cmp-num" id="cmp-a-num">0.7</div>
+          <div class="cmp-bar-track"><div class="cmp-fill" id="cmp-a-fill"></div></div>
+        </div>
+        <div class="cmp-sign" id="cmp-sign">＞</div>
+        <div class="cmp-col cmp-b">
+          <div class="cmp-num" id="cmp-b-num">0.3</div>
+          <div class="cmp-bar-track"><div class="cmp-fill" id="cmp-b-fill"></div></div>
+        </div>
+      </div>
+
+      <p class="cmp-say" id="cmp-say"></p>
+
+      <div class="calc-controls">
+        <div class="ctl">
+          <label>
+            <span class="name" style="color:var(--blue)">左边这个数</span>
+            <span class="val" id="cmp-a-val" style="color:var(--blue)">0.7</span>
+          </label>
+          <input type="range" id="cmp-a-slider" class="tint-blue" min="0" max="9" value="7" step="1">
+        </div>
+        <div class="ctl">
+          <label>
+            <span class="name" style="color:var(--accent)">右边这个数</span>
+            <span class="val" id="cmp-b-val">0.3</span>
+          </label>
+          <input type="range" id="cmp-b-slider" class="tint-accent" min="0" max="9" value="3" step="1">
+        </div>
+      </div>
+
+      <div class="hint">
+        试试：
+        <span class="chip" data-ca="7" data-cb="3">0.7 与 0.3</span>
+        <span class="chip" data-ca="5" data-cb="8">0.5 与 0.8</span>
+        <span class="chip" data-ca="6" data-cb="6">0.6 与 0.6</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. 加减 ============ -->
+  <section class="stage">
+    <div class="stage-inner">
+      <div class="sec-head">
+        <span class="sec-num">5</span>
+        <span class="sec-title">加减：数一数有几个 0.1</span>
+      </div>
+      <p class="sec-desc">一位小数加减，就是数「<b>几个 0.1</b>」。相同数位对齐再加减：<b>3 个 0.1 ＋ 4 个 0.1 = 7 个 0.1 = 0.7</b>。</p>
+
+      <div class="calc-toggle">
+        <button id="calc-add" class="on">＋ 加法</button>
+        <button id="calc-sub">－ 减法</button>
+      </div>
+
+      <div class="calc-eq" id="calc-eq"></div>
+
+      <div class="calc-strip" id="calc-strip"></div>
+
+      <p class="calc-say" id="calc-say"></p>
+
+      <div class="calc-controls">
+        <div class="ctl">
+          <label>
+            <span class="name" style="color:var(--blue)" id="calc-a-name">第一个数</span>
+            <span class="val" id="calc-a-val" style="color:var(--blue)">0.3</span>
+          </label>
+          <input type="range" id="calc-a-slider" class="tint-blue" min="0" max="9" value="3" step="1">
+        </div>
+        <div class="ctl">
+          <label>
+            <span class="name" style="color:var(--accent)" id="calc-b-name">第二个数</span>
+            <span class="val" id="calc-b-val">0.4</span>
+          </label>
+          <input type="range" id="calc-b-slider" class="tint-accent" min="0" max="9" value="4" step="1">
+        </div>
+      </div>
+
+      <div class="hint">
+        试试：
+        <span class="chip" data-op="add" data-x="3" data-y="4">0.3 ＋ 0.4</span>
+        <span class="chip" data-op="add" data-x="6" data-y="3">0.6 ＋ 0.3</span>
+        <span class="chip" data-op="sub" data-x="8" data-y="5">0.8 － 0.5</span>
+        <span class="chip" data-op="sub" data-x="9" data-y="5">0.9 － 0.5</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="keynote">
+    <span class="big">记住这一句</span>
+    <b>0.几 = 十分之几</b>。把 1 分成 10 份，涂几份就是 0.几；
+    1 元 = 10 角，所以 0.几元 = 几角。加减、比大小，都先把它看成「几个 0.1」。
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs){
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+  // 一位小数格式化：整数分子(几个0.1) -> "0.3" / "1.2" / "1"（整十时省小数）
+  function fmt(tenths){
+    const whole = Math.trunc(tenths/10);
+    const frac = ((tenths%10)+10)%10;
+    if (frac === 0) return String(whole);
+    return whole + "." + frac;
+  }
+  function setFill(slider){
+    const min = +slider.min, max = +slider.max, v = +slider.value;
+    slider.style.setProperty("--fill", ((v-min)/(max-min)*100) + "%");
+  }
+
+  /* ===================== 1. 意义 ===================== */
+  (() => {
+    const svg = document.getElementById("mean-svg");
+    const slider = document.getElementById("m-slider");
+    const val = document.getElementById("m-val");
+    const num = document.getElementById("m-num");
+    const dec = document.getElementById("m-dec");
+    const say = document.getElementById("m-say");
+
+    const N = 10;
+    const X0 = 20, Y0 = 44, BARW = 580, BARH = 62, gap = 3;
+    const cellW = (BARW - gap*(N-1)) / N;
+
+    function render(k){
+      svg.innerHTML = "";
+      for (let i=0;i<N;i++){
+        const x = X0 + i*(cellW+gap);
+        svg.appendChild(el("rect",{
+          x:x.toFixed(2), y:Y0, width:cellW.toFixed(2), height:BARH, rx:7,
+          class: i<k ? "bar-cell-on" : "bar-cell-base"
+        }));
+      }
+      // 整体外框 = 1
+      svg.appendChild(el("rect",{x:X0-3,y:Y0-3,width:BARW+6,height:BARH+6,rx:10,class:"whole-outline"}));
+      // 两端标注 0 和 1
+      const t0 = el("text",{x:X0, y:Y0+BARH+22, class:"tick-lbl"}); t0.textContent="0";
+      const t1 = el("text",{x:X0+BARW, y:Y0+BARH+22, class:"tick-lbl","text-anchor":"end"}); t1.textContent="1（整条）";
+      svg.appendChild(t0); svg.appendChild(t1);
+    }
+
+    function update(){
+      const k = +slider.value;
+      val.textContent = k;
+      num.textContent = k;
+      dec.textContent = fmt(k);
+      setFill(slider);
+      if (k === 0){
+        say.innerHTML = `一格也没涂 —— 就是 <b>0</b>。`;
+      } else if (k === 10){
+        say.innerHTML = `10 格全涂满，就是一整条 = <span class="g">1</span>（也就是 10/10）。`;
+      } else {
+        say.innerHTML = `涂了 <b>${k}</b> 格，就是十分之 <b>${k}</b>，写作小数 <span class="g">${fmt(k)}</span>。`;
+      }
+      render(k);
+    }
+
+    slider.addEventListener("input", update);
+    document.querySelectorAll('.chip[data-m]').forEach(c=>{
+      c.addEventListener("click", ()=>{ slider.value = c.dataset.m; update(); });
+    });
+    update();
+  })();
+
+  /* ===================== 2. 元角 ===================== */
+  (() => {
+    const slider = document.getElementById("j-slider");
+    const val = document.getElementById("j-val");
+    const coins = document.getElementById("coins");
+    const read = document.getElementById("money-read");
+
+    function update(){
+      const j = +slider.value;          // 总角数（整数）
+      val.textContent = j + " 角";
+      setFill(slider);
+
+      // 画金币
+      coins.innerHTML = "";
+      if (j === 0){
+        const empty = document.createElement("span");
+        empty.style.color = "var(--ink-faint)";
+        empty.style.fontWeight = "600";
+        empty.textContent = "（0 角，一个也没有）";
+        coins.appendChild(empty);
+      } else {
+        for (let i=0;i<j;i++){
+          const c = document.createElement("div");
+          c.className = "jiao";
+          c.textContent = "1角";
+          c.style.animationDelay = (i*0.03) + "s";
+          coins.appendChild(c);
+        }
+      }
+
+      // 读数：j 角 = j 个 0.1 元；用整数拆分展示元与角
+      const yuanStr = fmt(j);            // j 是"几个0.1元"，fmt 给出元的小数写法
+      const yuanWhole = Math.trunc(j/10);
+      const jiaoRem = j % 10;
+      let breakdown = "";
+      if (j === 0){
+        breakdown = "";
+      } else if (yuanWhole === 0){
+        breakdown = `${j} 角 = 十分之 ${jiaoRem} 元`;
+      } else if (jiaoRem === 0){
+        breakdown = `${j} 角 正好 = ${yuanWhole} 元`;
+      } else {
+        breakdown = `${j} 角 = ${yuanWhole} 元 ${jiaoRem} 角`;
+      }
+      read.innerHTML =
+        `<span class="yuan">${yuanStr} 元</span>` +
+        `<span class="eqm">=</span>` +
+        `<span class="jiaosum">${j} 角</span>` +
+        (breakdown ? `<span class="breakdown">${breakdown}</span>` : ``);
+    }
+
+    slider.addEventListener("input", update);
+    document.querySelectorAll('.chip[data-j]').forEach(c=>{
+      c.addEventListener("click", ()=>{ slider.value = c.dataset.j; update(); });
+    });
+    update();
+  })();
+
+  /* ===================== 3. 数轴 ===================== */
+  (() => {
+    const svg = document.getElementById("nl-svg");
+    const slider = document.getElementById("n-slider");
+    const val = document.getElementById("n-val");
+    const read = document.getElementById("nl-read");
+
+    const N = 10;
+    const X0 = 40, X1 = 600, Y = 92;
+    const step = (X1 - X0) / N;
+
+    function baseAxis(){
+      // 主轴
+      svg.appendChild(el("line",{x1:X0-14,y1:Y,x2:X1+14,y2:Y,class:"nl-axis"}));
+      for (let i=0;i<=N;i++){
+        const x = X0 + i*step;
+        const major = (i===0 || i===N);
+        svg.appendChild(el("line",{x1:x,y1:major?Y-15:Y-9,x2:x,y2:major?Y+15:Y+9,
+          class:major?"nl-tick-major":"nl-tick"}));
+        // 刻度文字：0、0.1…0.9、1
+        const t = el("text",{x:x,y:Y+34,"text-anchor":"middle",class:"tick-lbl"});
+        t.textContent = fmt(i);
+        if (!major) t.setAttribute("font-size","12");
+        svg.appendChild(t);
+      }
+    }
+
+    function update(){
+      const k = +slider.value;
+      val.textContent = fmt(k);
+      setFill(slider);
+      svg.innerHTML = "";
+      baseAxis();
+      const x = X0 + k*step;
+      // 已走过的一段（淡橙）
+      if (k>0) svg.appendChild(el("line",{x1:X0,y1:Y,x2:x,y2:Y,class:"nl-fill"}));
+      // 旗子标签
+      const flagY = Y - 46, flagH = 26, flagW = 52;
+      svg.appendChild(el("line",{x1:x,y1:Y,x2:x,y2:flagY+flagH,stroke:"var(--accent)","stroke-width":2}));
+      svg.appendChild(el("rect",{x:x-flagW/2,y:flagY,width:flagW,height:flagH,rx:7,class:"nl-flag"}));
+      const ft = el("text",{x:x,y:flagY+flagH/2+5,class:"nl-flagtext"}); ft.textContent=fmt(k);
+      svg.appendChild(ft);
+      // 圆点
+      svg.appendChild(el("circle",{cx:x,cy:Y,r:8,class:"nl-dot"}));
+
+      if (k===0) read.innerHTML = `圆点停在 <b>0</b>（起点）。`;
+      else if (k===10) read.innerHTML = `走满 10 小步，到 <b>1</b>（终点）。`;
+      else read.innerHTML = `走了 <b>${k}</b> 小步，每步 0.1，停在 <b>${fmt(k)}</b>。`;
+    }
+
+    slider.addEventListener("input", update);
+    update();
+  })();
+
+  /* ===================== 4. 比大小 ===================== */
+  (() => {
+    const sA = document.getElementById("cmp-a-slider");
+    const sB = document.getElementById("cmp-b-slider");
+    const vA = document.getElementById("cmp-a-val");
+    const vB = document.getElementById("cmp-b-val");
+    const nA = document.getElementById("cmp-a-num");
+    const nB = document.getElementById("cmp-b-num");
+    const fA = document.getElementById("cmp-a-fill");
+    const fB = document.getElementById("cmp-b-fill");
+    const sign = document.getElementById("cmp-sign");
+    const say = document.getElementById("cmp-say");
+
+    function update(){
+      const a = +sA.value, b = +sB.value;   // 十分位整数 0..9
+      vA.textContent = fmt(a); vB.textContent = fmt(b);
+      nA.textContent = fmt(a); nB.textContent = fmt(b);
+      setFill(sA); setFill(sB);
+      // 柱子高度 = 十分位/9（满格约当 0.9）
+      fA.style.height = (a/9*100) + "%";
+      fB.style.height = (b/9*100) + "%";
+
+      // 比较：整数直接比
+      let s;
+      if (a > b){ s = ">"; }
+      else if (a < b){ s = "<"; }
+      else { s = "="; }
+      sign.textContent = s === ">" ? "＞" : (s === "<" ? "＜" : "＝");
+
+      if (s === "="){
+        say.innerHTML = `十分位都是 <b>${a}</b>，所以 ${fmt(a)} <b>=</b> ${fmt(b)}，一样大。`;
+      } else {
+        const bigA = a > b;
+        say.innerHTML = `十分位 <b>${a}</b> ${bigA?"大于":"小于"} <b>${b}</b>，` +
+          `所以 ${fmt(a)} <b>${s}</b> ${fmt(b)}。`;
+      }
+    }
+
+    sA.addEventListener("input", update);
+    sB.addEventListener("input", update);
+    document.querySelectorAll('.chip[data-ca]').forEach(c=>{
+      c.addEventListener("click", ()=>{
+        sA.value = c.dataset.ca; sB.value = c.dataset.cb; update();
+      });
+    });
+    update();
+  })();
+
+  /* ===================== 5. 加减 ===================== */
+  (() => {
+    const state = { op: "add" };
+    const sA = document.getElementById("calc-a-slider");
+    const sB = document.getElementById("calc-b-slider");
+    const vA = document.getElementById("calc-a-val");
+    const vB = document.getElementById("calc-b-val");
+    const nameB = document.getElementById("calc-b-name");
+    const eqBox = document.getElementById("calc-eq");
+    const strip = document.getElementById("calc-strip");
+    const say = document.getElementById("calc-say");
+    const btnAdd = document.getElementById("calc-add");
+    const btnSub = document.getElementById("calc-sub");
+
+    // 一行 10 格 pip
+    function pipRow(labelText, labelCls, activeCount, pipCls, popFrom){
+      const row = document.createElement("div");
+      row.className = "strip-row";
+      const lbl = document.createElement("div");
+      lbl.className = "strip-lbl " + labelCls;
+      lbl.textContent = labelText;
+      row.appendChild(lbl);
+      const cells = document.createElement("div");
+      cells.className = "strip-cells";
+      for (let i=0;i<10;i++){
+        const p = document.createElement("div");
+        p.className = "pip";
+        if (i < activeCount){
+          p.classList.add(pipCls);
+          if (popFrom !== null && i >= popFrom) p.classList.add("pop");
+        }
+        cells.appendChild(p);
+      }
+      row.appendChild(cells);
+      return row;
+    }
+
+    function update(){
+      let a = +sA.value, b = +sB.value;   // 几个 0.1
+      setFill(sA); setFill(sB);
+
+      if (state.op === "add"){
+        // 保证不进位越界：a+b<=10（10 格）。若超出，钳制 b。
+        if (a + b > 10){ b = 10 - a; sB.value = b; setFill(sB); }
+      } else {
+        // 减法保证不退位为负：a>=b。若 b>a，钳制 b=a。
+        if (b > a){ b = a; sB.value = b; setFill(sB); }
+      }
+      vA.textContent = fmt(a); vB.textContent = fmt(b);
+
+      const res = state.op === "add" ? a + b : a - b;   // 整数运算，杜绝浮点
+      const opSym = state.op === "add" ? "＋" : "－";
+
+      eqBox.innerHTML =
+        `<span class="a">${fmt(a)}</span>` +
+        `<span class="op">${opSym}</span>` +
+        `<span class="b">${fmt(b)}</span>` +
+        `<span class="eqs">=</span>` +
+        `<span class="res">${fmt(res)}</span>`;
+
+      // 条：加法显示 a(蓝) + b(橙)，再合成结果(绿)；减法显示整根划掉 b，剩 res
+      strip.innerHTML = "";
+      if (state.op === "add"){
+        strip.appendChild(pipRow(fmt(a), "la", a, "a", null));
+        strip.appendChild(pipRow(fmt(b), "lb", b, "b", null));
+        const resRow = pipRow("= " + fmt(res), "lr", res, "r", a); // 新增的从 a 起弹入
+        strip.appendChild(resRow);
+        say.innerHTML = `<b>${a}</b> 个 0.1 加 <b>${b}</b> 个 0.1，` +
+          `一共 <span class="g">${res}</span> 个 0.1，就是 <span class="g">${fmt(res)}</span>。`;
+      } else {
+        // 减法：整根 a，划掉后面 b 格，剩 res
+        const row = document.createElement("div");
+        row.className = "strip-row";
+        const lbl = document.createElement("div");
+        lbl.className = "strip-lbl la"; lbl.textContent = fmt(a);
+        row.appendChild(lbl);
+        const cells = document.createElement("div");
+        cells.className = "strip-cells";
+        for (let i=0;i<10;i++){
+          const p = document.createElement("div");
+          p.className = "pip";
+          if (i < res){ p.classList.add("a"); }               // 剩下的（蓝）
+          else if (i < a){                                     // 被减掉的（虚线框）
+            p.style.background = "var(--accent-wash)";
+            p.style.border = "1px dashed var(--accent-soft)";
+          }
+          cells.appendChild(p);
+        }
+        row.appendChild(cells);
+        strip.appendChild(row);
+        strip.appendChild(pipRow("= " + fmt(res), "lr", res, "r", null));
+        say.innerHTML = `<b>${a}</b> 个 0.1 去掉 <b>${b}</b> 个 0.1，` +
+          `还剩 <span class="g">${res}</span> 个 0.1，就是 <span class="g">${fmt(res)}</span>。`;
+      }
+    }
+
+    function setOp(op){
+      state.op = op;
+      btnAdd.classList.toggle("on", op==="add");
+      btnSub.classList.toggle("on", op==="sub");
+      nameB.textContent = op==="add" ? "加上的数" : "减去的数";
+      update();
+    }
+
+    sA.addEventListener("input", update);
+    sB.addEventListener("input", update);
+    btnAdd.addEventListener("click", ()=>setOp("add"));
+    btnSub.addEventListener("click", ()=>setOp("sub"));
+    document.querySelectorAll('.chip[data-op]').forEach(c=>{
+      c.addEventListener("click", ()=>{
+        setOp(c.dataset.op);
+        sA.value = c.dataset.x; sB.value = c.dataset.y;
+        update();
+      });
+    });
+    setOp("add");
+  })();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>倍的认识 · 一个数里有几个另一个数</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:760px;margin-bottom:clamp(20px,3.5vw,34px)}
+  .kicker{font-size:.82rem;letter-spacing:.30em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.14}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  h1 em.b{color:var(--blue)}
+  h1 em.b::after{background:var(--blue-wash)}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.65}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(880px,100%);
+    display:flex;flex-direction:column;align-items:center}
+
+  /* ── 模块切换 ── */
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;background:#efe7d6;padding:5px;border-radius:16px;margin-bottom:clamp(16px,2.6vw,26px)}
+  .tabs button{border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;
+    font-size:.94rem;color:var(--ink-soft);padding:9px 18px;border-radius:12px;white-space:nowrap;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .tabs button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 2px 6px rgba(43,58,85,.12)}
+
+  .panel{display:none;width:100%;flex-direction:column;align-items:center}
+  .panel.on{display:flex;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .lead{text-align:center;color:var(--ink-soft);font-size:1.02rem;line-height:1.65;margin-bottom:clamp(14px,2.4vw,20px);max-width:640px}
+  .lead b.blue{color:var(--blue)} .lead b.grn{color:var(--green)} .lead b.gold{color:var(--gold)} .lead b.acc{color:var(--accent)}
+
+  /* ── 控制条 ── */
+  .ctrl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;max-width:520px;margin:clamp(4px,1vw,7px) 0}
+  .ctrl .cl{font-size:.95rem;font-weight:700;color:var(--ink-soft);white-space:nowrap}
+  .ctrl .cv{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.15rem;min-width:2.4em;text-align:right}
+  .ctrl.b .cv{color:var(--blue)} .ctrl.a .cv{color:var(--accent)} .ctrl.g .cv{color:var(--gold)} .ctrl.n .cv{color:var(--green)}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;outline:none;cursor:pointer}
+  .ctrl.b input[type="range"]{background:linear-gradient(90deg,#8fb3d6,var(--blue-wash))}
+  .ctrl.a input[type="range"]{background:linear-gradient(90deg,var(--accent-soft),var(--accent-wash))}
+  .ctrl.g input[type="range"]{background:linear-gradient(90deg,#e4c98f,#f6e6c6)}
+  .ctrl.n input[type="range"]{background:linear-gradient(90deg,#9cc3a5,#e5f0e7)}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;
+    border-radius:50%;background:#fdfaf3;box-shadow:0 2px 6px rgba(43,58,85,.18);cursor:pointer}
+  input[type="range"]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fdfaf3;
+    box-shadow:0 2px 6px rgba(43,58,85,.18);cursor:pointer;border:3px solid}
+  .ctrl.b input::-webkit-slider-thumb{border:3px solid var(--blue)} .ctrl.b input::-moz-range-thumb{border-color:var(--blue)}
+  .ctrl.a input::-webkit-slider-thumb{border:3px solid var(--accent)} .ctrl.a input::-moz-range-thumb{border-color:var(--accent)}
+  .ctrl.g input::-webkit-slider-thumb{border:3px solid var(--gold)} .ctrl.g input::-moz-range-thumb{border-color:var(--gold)}
+  .ctrl.n input::-webkit-slider-thumb{border:3px solid var(--green)} .ctrl.n input::-moz-range-thumb{border-color:var(--green)}
+
+  /* ── 条形舞台（主角）── */
+  .bars{width:100%;max-width:660px;margin:clamp(16px,2.8vw,26px) auto clamp(8px,1.6vw,14px)}
+  .barrow{display:flex;align-items:center;gap:clamp(8px,1.6vw,14px);margin:clamp(8px,1.5vw,13px) 0}
+  .barlabel{flex:none;width:clamp(52px,10vw,74px);text-align:right;font-weight:800;font-size:.9rem;line-height:1.25}
+  .barlabel .n{font-variant-numeric:tabular-nums;font-size:1.12rem;display:block}
+  .barlabel.blue .n{color:var(--blue)} .barlabel.blue{color:var(--blue)}
+  .barlabel.acc .n{color:var(--accent)} .barlabel.acc{color:var(--accent)}
+  .bartrack{flex:1;display:flex;gap:clamp(4px,.9vw,7px);min-height:44px;align-items:stretch}
+
+  /* 一段 = 基准量 B 个方块 */
+  .seg{display:flex;gap:2px;padding:5px;border-radius:10px;position:relative;
+    animation:segin .34s cubic-bezier(.22,1,.36,1) both}
+  @keyframes segin{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+  .seg.blue{background:var(--blue-wash);outline:1.5px solid #b6cee5}
+  .seg.acc{background:var(--accent-wash);outline:1.5px solid var(--accent-soft)}
+  .seg .blk{width:clamp(11px,2.3vw,16px);height:clamp(20px,4.2vw,30px);border-radius:4px;
+    animation:pop .3s cubic-bezier(.34,1.56,.64,1) both}
+  .seg.blue .blk{background:var(--blue)}
+  .seg.acc .blk{background:var(--accent)}
+  @keyframes pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+  .seg .segno{position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+    font-size:.66rem;font-weight:800;color:#fff;background:var(--ink-soft);
+    border-radius:999px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 3px rgba(43,58,85,.25)}
+
+  /* 一份标准的“1倍”标注 */
+  .basetag{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:.82rem;font-weight:800;
+    color:var(--gold);background:#f6e6c6;border:1.5px solid #e4c98f;border-radius:999px;padding:3px 12px}
+  .basewrap{width:100%;max-width:660px;text-align:left;padding-left:clamp(60px,11vw,88px)}
+
+  /* ── 读数条 ── */
+  .readbox{width:100%;max-width:660px;background:#fdfaf3;border:1.5px solid var(--paper-line);
+    border-radius:18px;padding:clamp(16px,2.6vw,24px);text-align:center;margin-top:clamp(10px,1.8vw,16px)}
+  .count-line{font-size:1.02rem;color:var(--ink-soft);font-weight:700;line-height:1.6;margin-bottom:12px}
+  .count-line .cA{color:var(--accent);font-weight:800} .count-line .cB{color:var(--blue);font-weight:800}
+  .count-line .cN{color:var(--green);font-weight:800;font-size:1.15em}
+  .eq{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.5rem,5.5vw,2.3rem);
+    line-height:1.2;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:.12em}
+  .eq .a{color:var(--accent)} .eq .b{color:var(--blue)} .eq .r{color:var(--green)}
+  .eq .op{color:var(--ink-faint);font-weight:700;margin:0 .06em}
+  .eq .tail{font-size:.6em;color:var(--ink-soft);font-weight:700;width:100%;margin-top:6px}
+  .eq .tail .g{color:var(--gold)}
+
+  /* 反向：谜题小卡 */
+  .puzzle{width:100%;max-width:660px;background:#f6e6c6;border:1.5px solid #e4c98f;border-radius:16px;
+    padding:clamp(12px,2.2vw,18px) clamp(16px,2.6vw,22px);text-align:center;color:#8a6620;
+    font-size:1.04rem;line-height:1.6;font-weight:700;margin-bottom:clamp(12px,2.2vw,18px)}
+  .puzzle .q{color:var(--accent);font-weight:800} .puzzle .b{color:var(--gold);font-weight:800}
+  .revealbtn{margin-top:10px;border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:.94rem;
+    color:#fff;background:var(--gold);border-radius:999px;padding:8px 22px;box-shadow:0 3px 9px rgba(200,150,62,.35);
+    transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .revealbtn:hover{transform:translateY(-1px);box-shadow:0 5px 13px rgba(200,150,62,.42)}
+  .revealbtn.done{background:var(--green);box-shadow:0 3px 9px rgba(92,154,106,.35);cursor:default}
+
+  /* ── 例子快选 ── */
+  .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:clamp(14px,2.4vw,20px)}
+  .chip{border:1.5px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:.9rem;color:var(--ink-soft);padding:7px 15px;border-radius:999px;
+    font-variant-numeric:tabular-nums;transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+
+  /* ── 讲解卡 ── */
+  .why{width:min(880px,100%);background:linear-gradient(180deg,#fdfaf3,#f7f1e6);
+    border:1px solid var(--paper-line);border-radius:24px;box-shadow:var(--shadow);
+    padding:clamp(20px,3vw,34px);margin-top:clamp(20px,3vw,30px)}
+  .why h2{font-size:clamp(1.15rem,3.4vw,1.5rem);font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .why h2 .dot{width:12px;height:12px;border-radius:50%;background:var(--gold);flex:none}
+  .why p{color:var(--ink-soft);font-size:1rem;line-height:1.78;margin-bottom:clamp(10px,1.8vw,14px)}
+  .why p:last-child{margin-bottom:0}
+  .why p b.acc{color:var(--accent)} .why p b.grn{color:var(--green)} .why p b.gold{color:var(--gold)} .why p b.blue{color:var(--blue)}
+
+  @media (max-width:560px){
+    .ctrl{grid-template-columns:1fr auto;grid-template-areas:"l v" "s s";row-gap:6px}
+    .ctrl .cl{grid-area:l} .ctrl .cv{grid-area:v} .ctrl input{grid-area:s}
+    .barlabel{width:46px} .basewrap{padding-left:56px}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">三年级上册 · 倍的认识</div>
+    <h1>几倍，就是里面有<em class="b">几个</em>那么多</h1>
+    <p class="sub">“倍”不是一个孤零零的数量，而是两个量的<b>关系</b>。把小的那份看作<b>1 份（1 倍）</b>，大的那个数里装得下<b>几份</b>，它就是几倍。这一页用一排排方块，让你一段一段数出“几个几”。</p>
+  </header>
+
+  <section class="stage">
+    <div class="tabs" id="tabs">
+      <button data-tab="see" class="on">看倍数</button>
+      <button data-tab="grow">求几倍量</button>
+      <button data-tab="find">求一倍量</button>
+    </div>
+
+    <!-- ============ 模块 1：看倍数（A 是 B 的几倍 = A÷B）============ -->
+    <div class="panel on" id="panel-see">
+      <p class="lead">把 <b class="blue">B</b> 个方块看作 <b class="gold">1 份（标准）</b>。<b class="acc">A</b> 里面能分出<b class="grn">几段</b>这样的份，<b class="acc">A</b> 就是 <b class="blue">B</b> 的<b class="grn">几倍</b>。拖一拖，一段一段数出来。</p>
+
+      <div class="ctrl b">
+        <span class="cl">1 份 B</span>
+        <input type="range" id="seeB" min="1" max="6" step="1" value="3">
+        <span class="cv" id="seeBv">3</span>
+      </div>
+      <div class="ctrl n">
+        <span class="cl">几倍</span>
+        <input type="range" id="seeN" min="1" max="8" step="1" value="4">
+        <span class="cv" id="seeNv">4</span>
+      </div>
+
+      <div class="bars" id="seeBars"></div>
+      <div class="basewrap"><span class="basetag">↑ 这一份 = 1 倍标准</span></div>
+
+      <div class="readbox">
+        <div class="count-line" id="seeCount"></div>
+        <div class="eq" id="seeEq"></div>
+      </div>
+
+      <div class="chips" id="seeChips">
+        <button class="chip" data-b="3" data-n="4">12 是 3 的几倍</button>
+        <button class="chip" data-b="5" data-n="3">15 是 5 的几倍</button>
+        <button class="chip" data-b="6" data-n="4">24 是 6 的几倍</button>
+        <button class="chip" data-b="2" data-n="7">14 是 2 的几倍</button>
+      </div>
+    </div>
+
+    <!-- ============ 模块 2：求几倍量（B 的 n 倍 = B×n）============ -->
+    <div class="panel" id="panel-grow">
+      <p class="lead">已知 <b class="blue">1 份是 B</b>，要求<b class="grn">它的 n 倍</b>是多少：就把这一份<b class="grn">连着摆 n 段</b>，一共有多少个方块，答案就是多少。<b class="blue">B</b> 的 <b class="grn">n</b> 倍 = <b class="blue">B</b> × <b class="grn">n</b>。</p>
+
+      <div class="ctrl b">
+        <span class="cl">1 份 B</span>
+        <input type="range" id="growB" min="1" max="6" step="1" value="6">
+        <span class="cv" id="growBv">6</span>
+      </div>
+      <div class="ctrl n">
+        <span class="cl">n 倍</span>
+        <input type="range" id="growN" min="1" max="8" step="1" value="4">
+        <span class="cv" id="growNv">4</span>
+      </div>
+
+      <div class="bars" id="growBars"></div>
+      <div class="basewrap"><span class="basetag">↑ 这一份 = 1 倍标准</span></div>
+
+      <div class="readbox">
+        <div class="count-line" id="growCount"></div>
+        <div class="eq" id="growEq"></div>
+      </div>
+
+      <div class="chips" id="growChips">
+        <button class="chip" data-b="6" data-n="4">6 的 4 倍</button>
+        <button class="chip" data-b="5" data-n="3">5 的 3 倍</button>
+        <button class="chip" data-b="3" data-n="4">3 的 4 倍</button>
+        <button class="chip" data-b="4" data-n="6">4 的 6 倍</button>
+      </div>
+    </div>
+
+    <!-- ============ 模块 3：求一倍量（A 是某数的 n 倍，求 B = A÷n）============ -->
+    <div class="panel" id="panel-find">
+      <p class="lead">反过来想：<b class="acc">大数 A</b> 是某个数的 <b class="green" style="color:var(--green)">n 倍</b>，这个数（<b class="gold">1 倍量</b>）是多少？把 <b class="acc">A</b> <b class="grn">平均分成 n 段</b>，一段有几个，那个数就是几。<b class="gold">1 倍量</b> = <b class="acc">A</b> ÷ <b class="grn">n</b>。</p>
+
+      <div class="ctrl g">
+        <span class="cl">1 份 B</span>
+        <input type="range" id="findB" min="1" max="6" step="1" value="4">
+        <span class="cv" id="findBv">4</span>
+      </div>
+      <div class="ctrl n">
+        <span class="cl">n 倍</span>
+        <input type="range" id="findN" min="1" max="8" step="1" value="5">
+        <span class="cv" id="findNv">5</span>
+      </div>
+
+      <div class="puzzle" id="findPuzzle"></div>
+
+      <div class="bars" id="findBars"></div>
+
+      <div class="readbox">
+        <div class="count-line" id="findCount"></div>
+        <div class="eq" id="findEq"></div>
+      </div>
+
+      <div class="chips" id="findChips">
+        <button class="chip" data-b="4" data-n="5">某数的 5 倍是 20</button>
+        <button class="chip" data-b="3" data-n="4">某数的 4 倍是 12</button>
+        <button class="chip" data-b="5" data-n="3">某数的 3 倍是 15</button>
+        <button class="chip" data-b="6" data-n="2">某数的 2 倍是 12</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="why">
+    <h2><span class="dot"></span>为什么“倍”就是“几个几”？</h2>
+    <p><b class="acc">“多几”和“几倍”是两码事。</b>“6 比 2 多 4”说的是<b>相差</b>，用减法；“6 是 2 的 3 倍”说的是<b class="grn">6 里面有 3 个 2</b>，用除法。关键是先想清楚：<b class="gold">把谁看作 1 份</b>。把那个较小的量看作 1 倍标准，大的数里能装几份，就是几倍。</p>
+    <p>所以三件事其实是<b>同一根条子</b>的三种问法：知道 <b class="blue">1 份 B</b> 和 <b class="grn">倍数 n</b>，求几倍量就 <b class="blue">B</b>×<b class="grn">n</b>；知道 <b class="acc">大数 A</b> 和 <b class="blue">1 份 B</b>，求倍数就 <b class="acc">A</b>÷<b class="blue">B</b>；知道 <b class="acc">大数 A</b> 和 <b class="grn">倍数 n</b>，求 1 份就 <b class="acc">A</b>÷<b class="grn">n</b>。条子里<b>段数就是倍数，每段就是那 1 份</b>——数得清，就算得对。</p>
+    <p>再记一句：倍数一定是<b>整数倍</b>时才这么整齐地分段。比如 12 是 3 的 4 倍，正好分成 4 段不多不少；要是 13，就分不成整齐的 3 一段了。这一页只玩<b class="grn">分得整齐</b>的情形，先把“几个几”看进眼睛里。</p>
+  </section>
+
+  <script>
+  (function(){
+    "use strict";
+
+    /* ======================================================
+       核心逻辑 —— 与 scratchpad/verify_times.mjs 完全一致
+       ====================================================== */
+    // A 是 B 的几倍（整数倍时）
+    function timesOf(A, B){
+      if(!Number.isInteger(A) || !Number.isInteger(B) || B<=0) return null;
+      if(A % B !== 0) return null;
+      return A / B;
+    }
+    // B 的 n 倍是多少
+    function nTimes(B, n){ return B * n; }
+    // 已知 A 是 B 的 n 倍，求一倍量 B
+    function oneUnit(A, n){
+      if(!Number.isInteger(n) || n<=0) return null;
+      if(A % n !== 0) return null;
+      return A / n;
+    }
+
+    var $ = function(id){ return document.getElementById(id); };
+
+    /* 造 n 段方块条：每段 B 个，蓝/橙交替。base=true 时另画一行 1 份标准 */
+    // returns HTML for the .bars container
+    function barsHTML(B, n, opts){
+      opts = opts || {};
+      var html = "";
+
+      // 第一行：1 份标准（蓝）
+      html += '<div class="barrow">'
+            +   '<div class="barlabel gold" style="color:var(--gold)"><span class="n">'+B+'</span>1 份</div>'
+            +   '<div class="bartrack">' + oneSeg(B, "blue", 0, "") + '</div>'
+            + '</div>';
+
+      // 第二行：A = n 段
+      var track = "";
+      for(var i=0;i<n;i++){
+        var cls = (i%2===0) ? "blue" : "acc";
+        track += oneSeg(B, cls, i, "第"+(i+1)+"段");
+      }
+      var Alabel = opts.aLabelHidden
+        ? '<div class="barlabel acc"><span class="n">?</span>大数</div>'
+        : '<div class="barlabel acc"><span class="n">'+(B*n)+'</span>大数</div>';
+      html += '<div class="barrow">'
+            +   Alabel
+            +   '<div class="bartrack">'+track+'</div>'
+            + '</div>';
+      return html;
+    }
+    function oneSeg(B, cls, idx, tag){
+      var blks = "";
+      for(var k=0;k<B;k++){
+        blks += '<span class="blk" style="animation-delay:'+(idx*70 + k*22)+'ms"></span>';
+      }
+      var no = tag ? '<span class="segno">'+tag+'</span>' : '';
+      return '<div class="seg '+cls+'" style="animation-delay:'+(idx*70)+'ms">'+no+blks+'</div>';
+    }
+
+    /* ============ 模块切换 ============ */
+    var tabs = $("tabs");
+    Array.prototype.forEach.call(tabs.querySelectorAll("button"), function(b){
+      b.addEventListener("click", function(){
+        var t=b.getAttribute("data-tab");
+        Array.prototype.forEach.call(tabs.querySelectorAll("button"), function(x){ x.classList.toggle("on", x===b); });
+        ["see","grow","find"].forEach(function(name){
+          $("panel-"+name).classList.toggle("on", name===t);
+        });
+      });
+    });
+
+    /* ============ 模块 1：看倍数 ============ */
+    function renderSee(){
+      var B = +$("seeB").value, n = +$("seeN").value;
+      $("seeBv").textContent = B; $("seeNv").textContent = n;
+      var A = nTimes(B, n);              // = B*n
+      var times = timesOf(A, B);         // 应 == n
+
+      $("seeBars").innerHTML = barsHTML(B, n, {});
+
+      $("seeCount").innerHTML =
+        '数一数：<span class="cA">'+A+'</span> 里面有 <span class="cN">'+times+'</span> 个 <span class="cB">'+B+'</span>';
+      $("seeEq").innerHTML =
+        '<span class="a">'+A+'</span><span class="op">÷</span><span class="b">'+B+'</span>'
+        + '<span class="op">=</span><span class="r">'+times+'</span>'
+        + '<span class="tail">读作：<span class="a">'+A+'</span> 是 <span class="b">'+B+'</span> 的 <span class="g">'+times+' 倍</span></span>';
+    }
+    $("seeB").addEventListener("input", renderSee);
+    $("seeN").addEventListener("input", renderSee);
+    bindChips("seeChips", function(B,n){ $("seeB").value=B; $("seeN").value=n; renderSee(); });
+
+    /* ============ 模块 2：求几倍量 ============ */
+    function renderGrow(){
+      var B = +$("growB").value, n = +$("growN").value;
+      $("growBv").textContent = B; $("growNv").textContent = n;
+      var A = nTimes(B, n);             // B×n
+
+      $("growBars").innerHTML = barsHTML(B, n, {});
+
+      $("growCount").innerHTML =
+        '把 <span class="cB">'+B+'</span> 连着摆 <span class="cN">'+n+'</span> 段，一共 <span class="cA">'+A+'</span> 个';
+      $("growEq").innerHTML =
+        '<span class="b">'+B+'</span><span class="op">×</span><span style="color:var(--green)">'+n+'</span>'
+        + '<span class="op">=</span><span class="a">'+A+'</span>'
+        + '<span class="tail"><span class="b">'+B+'</span> 的 <span class="g">'+n+' 倍</span>是 <span style="color:var(--accent)">'+A+'</span></span>';
+    }
+    $("growB").addEventListener("input", renderGrow);
+    $("growN").addEventListener("input", renderGrow);
+    bindChips("growChips", function(B,n){ $("growB").value=B; $("growN").value=n; renderGrow(); });
+
+    /* ============ 模块 3：求一倍量 ============ */
+    var findRevealed = false;
+    function renderFind(keepReveal){
+      var B = +$("findB").value, n = +$("findN").value;
+      $("findBv").textContent = B; $("findNv").textContent = n;
+      var A = nTimes(B, n);            // 大数（已知）
+      var one = oneUnit(A, n);        // 求出的 1 倍量，应 == B
+
+      if(!keepReveal) findRevealed = false;
+
+      // 谜题描述
+      $("findPuzzle").innerHTML =
+        '一个数的 <span class="q">'+n+' 倍</span>是 <span class="q">'+A+'</span>，这个数（<span class="b">1 倍量</span>）是多少？'
+        + (findRevealed
+            ? ''
+            : '<br><button class="revealbtn" id="findReveal">分成 '+n+' 段看看 →</button>');
+
+      // 条形：未揭晓时大数那行盖住 B、藏答案；揭晓后正常显示
+      $("findBars").innerHTML = barsHTML(B, n, { aLabelHidden: !findRevealed });
+
+      if(findRevealed){
+        $("findCount").innerHTML =
+          '把 <span class="cA">'+A+'</span> 平均分成 <span class="cN">'+n+'</span> 段，每段是 <span class="cB">'+one+'</span>';
+        $("findEq").innerHTML =
+          '<span class="a">'+A+'</span><span class="op">÷</span><span style="color:var(--green)">'+n+'</span>'
+          + '<span class="op">=</span><span style="color:var(--gold)">'+one+'</span>'
+          + '<span class="tail">这个数（1 倍量）是 <span class="g">'+one+'</span></span>';
+      } else {
+        $("findCount").innerHTML = '每段藏着答案 —— 点上面的按钮把它分开';
+        $("findEq").innerHTML =
+          '<span class="a">'+A+'</span><span class="op">÷</span><span style="color:var(--green)">'+n+'</span>'
+          + '<span class="op">=</span><span style="color:var(--gold)">?</span>';
+      }
+
+      var rb = $("findReveal");
+      if(rb){
+        rb.addEventListener("click", function(){
+          findRevealed = true;
+          renderFind(true);
+        });
+      }
+    }
+    $("findB").addEventListener("input", function(){ renderFind(false); });
+    $("findN").addEventListener("input", function(){ renderFind(false); });
+    bindChips("findChips", function(B,n){ $("findB").value=B; $("findN").value=n; renderFind(false); });
+
+    /* ============ 通用：例子快选 ============ */
+    function bindChips(hostId, apply){
+      var host = $(hostId);
+      Array.prototype.forEach.call(host.querySelectorAll(".chip"), function(c){
+        c.addEventListener("click", function(){
+          apply(+c.getAttribute("data-b"), +c.getAttribute("data-n"));
+        });
+      });
+    }
+
+    /* ============ 首屏渲染 ============ */
+    renderSee();
+    renderGrow();
+    renderFind(false);
+  })();
+  </script>
+</body>
+</html>

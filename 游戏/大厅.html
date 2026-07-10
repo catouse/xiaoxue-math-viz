@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>思维训练营 · 游戏大厅</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd; --gold:#c8963e;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a;
+    --shadow: 16px 16px 34px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 16% 10%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh; padding:clamp(24px,5vw,64px) 20px 80px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:clamp(24px,4vw,40px);text-align:center}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(2rem,5.4vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.05rem;line-height:1.6;max-width:600px;margin-left:auto;margin-right:auto}
+  .count{margin-top:18px;display:inline-flex;align-items:center;gap:8px;background:#efe7d6;border:1px solid var(--paper-line);
+    border-radius:999px;padding:6px 16px;font-size:.9rem;font-weight:600;color:var(--ink-soft)}
+  .count b{color:var(--accent);font-weight:800}
+
+  /* 方向分区 */
+  .dir-group{margin-bottom:clamp(22px,3.6vw,34px);padding:clamp(18px,3vw,26px);
+    background:linear-gradient(180deg,rgba(253,250,243,.9),rgba(247,241,230,.86));
+    border:1px solid var(--paper-line);border-radius:24px;box-shadow:var(--shadow)}
+  .dir-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .dir-emoji{flex:0 0 auto;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;
+    font-size:1.7rem;background:#fdfaf3;border:1px solid var(--paper-line);box-shadow:0 4px 12px rgba(43,58,85,.07)}
+  .dir-meta h2{font-size:clamp(1.35rem,2.8vw,1.7rem);font-weight:900;color:var(--ink);line-height:1.1}
+  .dir-meta p{margin-top:3px;color:var(--ink-soft);font-size:.92rem;font-weight:600}
+  .dir-tag{margin-left:auto;flex:0 0 auto;font-size:.78rem;font-weight:800;color:var(--ink-faint);
+    background:#efe7d6;border:1px solid var(--paper-line);border-radius:999px;padding:5px 12px}
+  .dir-tag.has{color:var(--green);border-color:#bcd9c2;background:#eef6ee}
+
+  .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px}
+
+  a.game{display:flex;flex-direction:column;text-decoration:none;color:inherit;
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);border-radius:18px;
+    padding:18px 18px 16px;box-shadow:8px 10px 22px rgba(43,58,85,.06);
+    transition:transform .26s cubic-bezier(.22,1,.36,1),box-shadow .26s;position:relative;overflow:hidden;min-height:150px}
+  a.game:hover{transform:translateY(-4px);box-shadow:22px 22px 42px rgba(43,58,85,.14)}
+  a.game::after{content:"开始 →";position:absolute;right:18px;bottom:15px;color:var(--accent);font-weight:800;font-size:.9rem;
+    opacity:0;transform:translateX(-6px);transition:all .26s cubic-bezier(.22,1,.36,1)}
+  a.game:hover::after{opacity:1;transform:translateX(0)}
+  .game .g-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .game .g-icon{font-size:1.5rem}
+  .game .g-name{font-size:1.16rem;font-weight:800;line-height:1.2}
+  .game .g-skill{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.04em;color:var(--accent);
+    background:var(--accent-wash);border-radius:6px;padding:3px 9px;margin-bottom:10px;align-self:flex-start}
+  .game .g-desc{font-size:.9rem;color:var(--ink-soft);line-height:1.5;padding-right:14px}
+  .game .g-levels{margin-top:12px;display:flex;gap:4px}
+  .game .g-levels i{width:22px;height:6px;border-radius:3px;background:var(--accent-soft);opacity:.85;font-style:normal}
+  .game .g-levels i:nth-child(1){opacity:.4}
+  .game .g-levels i:nth-child(2){opacity:.55}
+  .game .g-levels i:nth-child(3){opacity:.7}
+  .game .g-levels i:nth-child(4){opacity:.85}
+  .game .g-levels i:nth-child(5){opacity:1}
+
+  /* 未上线占位卡 */
+  .soon{display:flex;flex-direction:column;background:repeating-linear-gradient(135deg,#f7f1e6,#f7f1e6 10px,#f3ecdd 10px,#f3ecdd 20px);
+    border:1px dashed var(--paper-line);border-radius:18px;padding:18px;min-height:150px;color:var(--ink-faint)}
+  .soon .g-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;opacity:.7}
+  .soon .g-icon{font-size:1.4rem;filter:grayscale(.4)}
+  .soon .g-name{font-size:1.08rem;font-weight:800;color:var(--ink-soft)}
+  .soon .g-desc{font-size:.86rem;line-height:1.5;padding-right:6px}
+  .soon .g-badge{margin-top:auto;align-self:flex-start;font-size:.72rem;font-weight:800;color:var(--ink-faint);
+    background:#efe7d6;border:1px solid var(--paper-line);border-radius:999px;padding:4px 11px}
+
+  footer{margin-top:56px;text-align:center;color:var(--ink-faint);font-size:.85rem;line-height:1.6}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回总目录</a>
+
+  <div class="wrap">
+    <header>
+      <div class="kicker">看得见的数学 · 附属</div>
+      <h1>🧩 思维<em>训练营</em></h1>
+      <p class="sub">这里不讲课本知识点，只练一种东西——<b>会想</b>。每个游戏 5 关越来越难，每一关都能<b>无限换新题</b>，题题保证有唯一答案、都能靠推理做出来。</p>
+      <div class="count" id="count"></div>
+    </header>
+
+    <main id="hall"></main>
+
+    <footer>随做随长 · 这里只放已经做透、能玩的思维游戏<br>五个方向：逻辑 · 空间 · 数感 · 规律 · 策略</footer>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ===== 五个思维方向（固定骨架，即使某方向还没游戏也陈列出来）=====
+  const DIRECTIONS = [
+    { key:"逻辑", emoji:"🔍", title:"逻辑推理", blurb:"读线索、排除不可能，锁定唯一答案" },
+    { key:"空间", emoji:"🧊", title:"空间想象", blurb:"在脑子里翻转、折叠、透视立体图形" },
+    { key:"数感", emoji:"🔢", title:"数字感觉", blurb:"凑数、拆数，对数字大小和运算有手感" },
+    { key:"规律", emoji:"🌀", title:"发现规律", blurb:"看出重复和变化，续写下一个" },
+    { key:"策略", emoji:"🗺️", title:"路径策略", blurb:"规划路线、想清步骤，一次走通" },
+  ];
+
+  // ===== 已完成游戏（随做随长：只登记做透、验证过的）=====
+  const GAMES = [
+    {
+      id:"logic-deduction",
+      name:"逻辑推理",
+      direction:"逻辑",
+      icon:"🔍",
+      skill:"排除法 · 唯一解",
+      desc:"三到五个人配几样东西，读懂“是 / 不是 / 比…更…”的线索，在表格里一步步排除，锁定谁对应谁。",
+      href:"逻辑推理.html",
+      done:"2026-07-10"
+    },
+    {
+      id:"find-pattern",
+      name:"找规律",
+      direction:"规律",
+      icon:"🌀",
+      skill:"规律 · 下一项唯一",
+      desc:"一排数或图形藏着规律——看它在怎么重复、每次加多少、乘几倍，推出末尾空格该是什么。数列填空、图形四选一。",
+      href:"找规律.html",
+      done:"2026-07-10"
+    },
+    // ↓ 其余游戏做透一个登记一个（数独 / 方块计数 / 图形折叠 / 凑24 / 一笔画 …）
+  ];
+
+  // 每个方向“规划中”的游戏名（做出来后从这挪走、进 GAMES）——给玩家一个地图感
+  const PLANNED = {
+    "逻辑":["数独"],
+    "空间":["方块计数","图形折叠"],
+    "数感":["凑24点"],
+    "规律":[],
+    "策略":["一笔画"],
+  };
+
+  function render(){
+    const done = GAMES.length;
+    document.getElementById("count").innerHTML =
+      `已上线 <b>${done}</b> 个游戏 · 覆盖 <b>${new Set(GAMES.map(g=>g.direction)).size}</b> / 5 个方向`;
+
+    let html = "";
+    for(const dir of DIRECTIONS){
+      const mine = GAMES.filter(g=>g.direction===dir.key);
+      const planned = (PLANNED[dir.key]||[]);
+      html += `<section class="dir-group">
+        <div class="dir-head">
+          <div class="dir-emoji">${dir.emoji}</div>
+          <div class="dir-meta"><h2>${dir.key} · ${dir.title}</h2><p>${dir.blurb}</p></div>
+          <div class="dir-tag ${mine.length?'has':''}">${mine.length?('已上线 '+mine.length+' 个'):'即将上线'}</div>
+        </div>
+        <div class="games">`;
+
+      for(const g of mine){
+        html += `<a class="game" href="${g.href}">
+          <div class="g-top"><span class="g-icon">${g.icon}</span><span class="g-name">${g.name}</span></div>
+          <span class="g-skill">${g.skill}</span>
+          <p class="g-desc">${g.desc}</p>
+          <div class="g-levels" title="5 关难度递进"><i></i><i></i><i></i><i></i><i></i></div>
+        </a>`;
+      }
+      for(const name of planned){
+        html += `<div class="soon">
+          <div class="g-top"><span class="g-icon">🔒</span><span class="g-name">${name}</span></div>
+          <p class="g-desc">这个游戏正在打磨，很快就能玩。</p>
+          <span class="g-badge">敬请期待</span>
+        </div>`;
+      }
+      if(mine.length===0 && planned.length===0){
+        html += `<div class="soon"><div class="g-top"><span class="g-icon">🔒</span><span class="g-name">筹备中</span></div><p class="g-desc">这个方向的游戏还在设计。</p><span class="g-badge">敬请期待</span></div>`;
+      }
+      html += `</div></section>`;
+    }
+    document.getElementById("hall").innerHTML = html;
+  }
+
+  // 暴露给校验脚本
+  window.__GAMES__ = GAMES;
+  window.__DIRECTIONS__ = DIRECTIONS;
+
+  render();
+})();
+</script>
+</body>
+</html>

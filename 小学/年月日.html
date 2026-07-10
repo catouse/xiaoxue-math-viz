@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>年、月、日</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --green-wash:#dcecdf; --gold-wash:#f0e2c4;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:760px;margin-bottom:clamp(18px,3vw,32px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(760px,100%);
+    display:flex;flex-direction:column;align-items:center}
+
+  /* ── 顶部模式切换 ── */
+  .mode{display:flex;gap:6px;background:#efe7d6;padding:5px;border-radius:999px;margin-bottom:clamp(18px,3vw,26px);flex-wrap:wrap;justify-content:center}
+  .mode button{border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;
+    font-size:.95rem;color:var(--ink-soft);padding:9px 18px;border-radius:999px;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .mode button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 2px 6px rgba(43,58,85,.12)}
+
+  .panel{width:100%;display:none;flex-direction:column;align-items:center}
+  .panel.on{display:flex}
+
+  /* ── 通用说明条 ── */
+  .story{text-align:center;min-height:3em;max-width:600px;margin:2px 0 clamp(16px,2.5vw,22px);
+    color:var(--ink-soft);font-size:1.05rem;line-height:1.62;transition:opacity .2s}
+  .story b.acc{color:var(--accent)} .story b.blue{color:var(--blue)}
+  .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)} .story b.ink{color:var(--ink)}
+  .story .big{font-size:1.14em}
+
+  /* ── 通用小抄卡 ── */
+  .tips{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap;justify-content:center;width:100%}
+  .tip{flex:1 1 220px;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:14px 16px;font-size:.95rem;line-height:1.55;color:var(--ink-soft)}
+  .tip .h{font-weight:800;color:var(--ink);margin-bottom:6px;display:flex;align-items:center;gap:7px}
+  .tip .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .tip.big .dot{background:var(--blue)} .tip.small .dot{background:var(--accent)} .tip.feb .dot{background:var(--gold)}
+  .tip b.acc{color:var(--accent)} .tip b.ink{color:var(--ink)} .tip b.gold{color:var(--gold)} .tip b.blue{color:var(--blue)} .tip b.grn{color:var(--green)}
+
+  /* ══════════ 面板一：大小月 · 12个月方块 ══════════ */
+  .month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:100%;margin-bottom:clamp(16px,2.5vw,22px)}
+  @media(max-width:460px){ .month-grid{grid-template-columns:repeat(3,1fr)} }
+  .mcell{position:relative;border:2px solid transparent;border-radius:14px;padding:12px 8px 10px;cursor:pointer;
+    background:#fdfaf3;text-align:center;transition:all .2s cubic-bezier(.22,1,.36,1);user-select:none}
+  .mcell:hover{transform:translateY(-2px)}
+  .mcell .mn{font-size:1.12rem;font-weight:800;color:var(--ink);line-height:1}
+  .mcell .md{font-size:.82rem;font-weight:700;margin-top:5px}
+  .mcell .badge{position:absolute;top:6px;right:7px;font-size:.62rem;font-weight:800;padding:1px 6px;border-radius:999px;letter-spacing:.02em}
+  /* 大月=蓝 */
+  .mcell.big{background:var(--blue-wash)} .mcell.big .md{color:var(--blue)}
+  .mcell.big .badge{background:var(--blue);color:#fdfaf3}
+  .mcell.big.sel{border-color:var(--blue);box-shadow:0 5px 14px rgba(63,120,181,.28)}
+  /* 小月=橙 */
+  .mcell.small{background:var(--accent-wash)} .mcell.small .md{color:var(--accent)}
+  .mcell.small .badge{background:var(--accent);color:#fdfaf3}
+  .mcell.small.sel{border-color:var(--accent);box-shadow:0 5px 14px rgba(217,97,59,.28)}
+  /* 二月=金 */
+  .mcell.feb{background:var(--gold-wash)} .mcell.feb .md{color:var(--gold)}
+  .mcell.feb .badge{background:var(--gold);color:#fdfaf3}
+  .mcell.feb.sel{border-color:var(--gold);box-shadow:0 5px 14px rgba(200,150,62,.30)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(14px,2vw,18px)}
+  .legend .item{display:flex;align-items:center;gap:8px;font-size:.92rem;font-weight:700;color:var(--ink-soft)}
+  .legend .sw{width:16px;height:16px;border-radius:5px;flex:none}
+  .legend .sw.big{background:var(--blue)} .legend .sw.small{background:var(--accent)} .legend .sw.feb{background:var(--gold)}
+
+  /* ── 拳头记忆法 SVG ── */
+  .knuckle{width:min(440px,92%);margin:6px 0 clamp(14px,2vw,18px)}
+  .knuckle svg{display:block;width:100%;height:auto;overflow:visible}
+  .knuckle .cap{text-align:center;color:var(--ink-soft);font-size:.9rem;margin-top:8px;line-height:1.5}
+  .knuckle .cap b.blue{color:var(--blue)} .knuckle .cap b.acc{color:var(--accent)}
+
+  /* 儿歌条 */
+  .rhyme{background:var(--accent-wash);border:1px solid var(--accent-soft);border-radius:16px;
+    padding:14px 18px;text-align:center;color:#8a3f24;font-weight:700;font-size:1.02rem;line-height:1.7;
+    width:min(560px,100%);margin-bottom:clamp(14px,2vw,18px)}
+  .rhyme b{color:var(--accent)}
+
+  /* ══════════ 面板二：平年闰年 ══════════ */
+  .year-input{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(14px,2.5vw,20px)}
+  .year-input .disp{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(2.2rem,8vw,3rem);
+    color:var(--ink);font-family:"DIN Alternate","Segoe UI",system-ui,sans-serif;min-width:3.4em;text-align:center}
+  .year-input .yr-unit{font-size:1.1rem;font-weight:700;color:var(--ink-soft);margin-left:2px}
+  .year-input button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1.3rem;color:var(--ink-soft);width:44px;height:44px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;transition:all .18s cubic-bezier(.22,1,.36,1);line-height:1}
+  .year-input button:hover{border-color:var(--accent-soft);color:var(--accent)}
+
+  .verdict{border-radius:18px;padding:16px 24px;text-align:center;width:min(460px,100%);
+    margin-bottom:clamp(14px,2.5vw,20px);transition:all .3s;box-shadow:0 6px 16px rgba(43,58,85,.12)}
+  .verdict.leap{background:var(--green);color:#fdfaf3;box-shadow:0 6px 16px rgba(92,154,106,.30)}
+  .verdict.common{background:var(--blue);color:#fdfaf3;box-shadow:0 6px 16px rgba(63,120,181,.28)}
+  .verdict .vlab{font-size:.92rem;opacity:.92;font-weight:700;letter-spacing:.06em}
+  .verdict .vval{font-size:clamp(1.6rem,6vw,2.3rem);font-weight:800;margin-top:2px}
+  .verdict .vsub{font-size:.95rem;opacity:.95;margin-top:4px;font-weight:600}
+
+  /* 判定流程三步 */
+  .flow{display:flex;flex-direction:column;gap:10px;width:min(560px,100%);margin-bottom:clamp(14px,2vw,18px)}
+  .step{display:flex;align-items:center;gap:12px;background:#fdfaf3;border:1.5px solid var(--paper-line);
+    border-radius:14px;padding:12px 16px;transition:all .28s;position:relative}
+  .step .q{flex:1;font-size:.98rem;line-height:1.45}
+  .step .q b{color:var(--ink)}
+  .step .ans{font-weight:800;font-size:.92rem;padding:4px 12px;border-radius:999px;white-space:nowrap;
+    background:#efe7d6;color:var(--ink-soft);transition:all .28s}
+  .step .num{width:26px;height:26px;border-radius:50%;background:var(--ink-faint);color:#fdfaf3;
+    font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex:none;transition:all .28s}
+  /* 高亮：决定结论的那一步 */
+  .step.hot{border-color:var(--gold);background:var(--gold-wash);box-shadow:0 4px 12px rgba(200,150,62,.22)}
+  .step.hot .num{background:var(--gold)}
+  .step.dim{opacity:.5}
+  .step .ans.yes{background:var(--green-wash);color:#3d7a4d}
+  .step .ans.no{background:var(--accent-wash);color:#a84726}
+
+  .yr-chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+  .yr-chips button{border:1px solid var(--paper-line);background:#f7f1e6;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 14px;border-radius:999px;transition:all .18s cubic-bezier(.22,1,.36,1)}
+  .yr-chips button:hover{border-color:var(--accent-soft);color:var(--accent);background:#fdfaf3}
+  .yr-chips button.on{background:var(--gold-wash);border-color:var(--gold);color:#8a6a1f}
+
+  /* 平闰对比条：全年天数 & 2月 */
+  .compare{display:flex;gap:12px;width:min(560px,100%);margin:clamp(6px,1.5vw,10px) 0 clamp(14px,2vw,18px);flex-wrap:wrap}
+  .cbar{flex:1 1 200px;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:14px;padding:12px 14px;text-align:center}
+  .cbar .t{font-size:.85rem;font-weight:700;color:var(--ink-soft);margin-bottom:4px}
+  .cbar .n{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .cbar.leap .n{color:var(--green)} .cbar.common .n{color:var(--blue)}
+  .cbar .d{font-size:.82rem;color:var(--ink-faint);margin-top:2px}
+
+  /* ══════════ 面板三：某月日历 ══════════ */
+  .cal-head{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:clamp(12px,2vw,18px)}
+  .cal-head .yrbtns,.cal-head .mobtns{display:flex;align-items:center;gap:6px;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:4px 6px}
+  .cal-head button{border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:800;
+    font-size:1.05rem;color:var(--ink-soft);width:32px;height:32px;border-radius:50%;transition:all .16s;line-height:1}
+  .cal-head button:hover{background:#efe7d6;color:var(--accent)}
+  .cal-head .lab{font-weight:800;font-size:1.05rem;color:var(--ink);min-width:2.6em;text-align:center;font-variant-numeric:tabular-nums}
+  .cal-head .lab.yr{min-width:3.6em}
+
+  .cal-title{text-align:center;font-weight:800;font-size:clamp(1.05rem,3vw,1.25rem);margin-bottom:12px}
+  .cal-title .mm{color:var(--accent)} .cal-title .dd{color:var(--green)}
+
+  .cal{width:min(460px,100%);background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;
+    padding:14px clamp(10px,2.5vw,18px) 16px;margin-bottom:clamp(14px,2vw,18px);box-shadow:0 4px 12px rgba(43,58,85,.06)}
+  .cal .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+  .cal .dow span{text-align:center;font-size:.78rem;font-weight:800;color:var(--ink-faint);padding:4px 0}
+  .cal .dow span.wk{color:var(--accent)}
+  .cal .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal .day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:700;
+    border-radius:10px;color:var(--ink);transition:all .16s;font-variant-numeric:tabular-nums}
+  .cal .day.blank{visibility:hidden}
+  .cal .day.on-month{background:#f4eee1}
+  .cal .day.wk{color:var(--accent)}
+  .cal .day.today{background:var(--green);color:#fdfaf3;box-shadow:0 3px 8px rgba(92,154,106,.34);transform:scale(1.06)}
+  .cal .day.last{outline:2px dashed var(--accent-soft);outline-offset:-2px}
+
+  .cal-note{text-align:center;color:var(--ink-soft);font-size:.98rem;line-height:1.6;max-width:520px;margin-bottom:clamp(6px,1.5vw,10px)}
+  .cal-note b.acc{color:var(--accent)} .cal-note b.grn{color:var(--green)} .cal-note b.blue{color:var(--blue)} .cal-note b.gold{color:var(--gold)}
+
+  /* ══════════ 面板四：24时计时法 ══════════ */
+  .clock24-wrap{width:min(400px,88vw);margin:2px 0 clamp(12px,2vw,18px);touch-action:none;user-select:none}
+  .clock24-wrap svg{display:block;width:100%;height:auto;overflow:visible;cursor:pointer}
+  .h24-read{display:flex;align-items:baseline;justify-content:center;gap:.4em;flex-wrap:wrap;margin-bottom:clamp(10px,2vw,16px)}
+  .h24-read .big24{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(2.2rem,8vw,3.2rem);
+    color:var(--ink);font-family:"DIN Alternate","Segoe UI",system-ui,sans-serif}
+  .h24-read .big24 .u{font-size:.4em;color:var(--ink-soft);font-family:"Noto Sans SC",sans-serif;font-weight:700;margin-left:.05em}
+  .h24-read .eq24{font-size:1.4rem;color:var(--ink-faint);font-weight:800;margin:0 .1em}
+  .h24-read .ord24{font-weight:800;font-size:clamp(1.2rem,4.5vw,1.6rem)}
+  .h24-read .ord24.am{color:var(--blue)} .h24-read .ord24.pm{color:var(--accent)} .h24-read .ord24.noon{color:var(--gold)}
+
+  .h24-line{width:min(600px,100%);margin:4px 0 clamp(12px,2vw,18px)}
+  .h24-line svg{display:block;width:100%;height:auto;overflow:visible}
+
+  .h24-story{text-align:center;color:var(--ink-soft);font-size:1.04rem;line-height:1.6;max-width:560px;margin-bottom:clamp(14px,2vw,18px)}
+  .h24-story b.blue{color:var(--blue)} .h24-story b.acc{color:var(--accent)} .h24-story b.gold{color:var(--gold)} .h24-story b.ink{color:var(--ink)}
+
+  .h24-controls{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(14px,2vw,20px)}
+  .h24-step{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .h24-step button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;transition:all .18s cubic-bezier(.22,1,.36,1)}
+  .h24-step button:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .h24-chips{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+  .h24-chips button{border:1px solid var(--paper-line);background:#f7f1e6;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 14px;border-radius:999px;transition:all .18s cubic-bezier(.22,1,.36,1)}
+  .h24-chips button:hover{border-color:var(--accent-soft);color:var(--accent);background:#fdfaf3}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">三年级下册 · 年、月、日</div>
+    <h1>年月日：看清<em>大月小月·平年闰年</em></h1>
+    <p class="sub">一年有 <b style="color:var(--blue)">12 个月</b>：<b style="color:var(--blue)">大月 31 天</b>、<b style="color:var(--accent)">小月 30 天</b>，只有 <b style="color:var(--gold)">2 月</b>特殊。<br>判一判是平年还是闰年，翻一翻日历，再学会 <b style="color:var(--ink)">24 时计时法</b>。</p>
+  </header>
+
+  <div class="stage">
+    <div class="mode">
+      <button id="tabBig" class="on">大月 · 小月</button>
+      <button id="tabLeap">平年 · 闰年</button>
+      <button id="tabCal">看日历</button>
+      <button id="tab24">24 时计时</button>
+    </div>
+
+    <!-- ══════════ 面板一：大小月 ══════════ -->
+    <section class="panel on" id="panelBig">
+      <div class="legend">
+        <div class="item"><span class="sw big"></span>大月 · 31 天</div>
+        <div class="item"><span class="sw small"></span>小月 · 30 天</div>
+        <div class="item"><span class="sw feb"></span>2 月 · 特殊</div>
+      </div>
+
+      <div class="month-grid" id="monthGrid"></div>
+
+      <div class="story" id="bigStory"></div>
+
+      <div class="rhyme">
+        一、三、五、七、八、十、腊，<b>三十一天</b>永不差；<br>
+        四、六、九、冬（十一）月，<b>三十整</b>；平年二月二十八，闰年再把一天加。
+      </div>
+
+      <div class="knuckle">
+        <svg viewBox="0 0 420 200" aria-label="拳头记忆法：凸起的骨节是大月31天，凹下的缝隙是小月30天">
+          <!-- 手背底 -->
+          <rect x="40" y="120" width="340" height="70" rx="24" fill="#f4d9cd" stroke="#e89a7f" stroke-width="2"/>
+          <!-- 4 个骨节（凸起）= 大月；缝隙（凹）= 小月。7个位置：凸凹凸凹凸凹凸 -->
+          <!-- 骨节凸起 -->
+          <g id="knuckleG"></g>
+        </svg>
+        <div class="cap">拳头记忆法：<b class="blue">凸起的骨节 = 大月 31 天</b>，<b class="acc">凹下的缝隙 = 小月 30 天</b>。数到小拇指后，再从食指骨节重头数（8 月又是大月）。</div>
+      </div>
+
+      <div class="tips">
+        <div class="tip big">
+          <div class="h"><span class="dot"></span>大月（31 天）</div>
+          有 <b class="blue">7 个</b>：<b class="blue">1、3、5、7、8、10、12 月</b>。
+        </div>
+        <div class="tip small">
+          <div class="h"><span class="dot"></span>小月（30 天）</div>
+          有 <b class="acc">4 个</b>：<b class="acc">4、6、9、11 月</b>。
+        </div>
+        <div class="tip feb">
+          <div class="h"><span class="dot"></span>特殊的 2 月</div>
+          <b class="grn">平年 28 天</b>，<b class="grn">闰年 29 天</b>。它不是大月也不是小月。
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ 面板二：平年闰年 ══════════ -->
+    <section class="panel" id="panelLeap">
+      <div class="year-input">
+        <button id="yrMinus" aria-label="年份减一">−</button>
+        <div class="disp"><span id="yrDisp">2024</span><span class="yr-unit">年</span></div>
+        <button id="yrPlus" aria-label="年份加一">+</button>
+      </div>
+
+      <div class="verdict" id="verdict">
+        <div class="vlab">这一年是</div>
+        <div class="vval" id="verdictVal">闰年</div>
+        <div class="vsub" id="verdictSub">全年 366 天 · 2 月有 29 天</div>
+      </div>
+
+      <div class="flow">
+        <div class="step" id="stepA">
+          <div class="num">1</div>
+          <div class="q">这一年能被 <b>4</b> 整除吗？（是不是 4 的倍数）</div>
+          <div class="ans" id="ansA">—</div>
+        </div>
+        <div class="step" id="stepB">
+          <div class="num">2</div>
+          <div class="q">它是<b>整百年</b>吗？（末尾两个 0，如 1900、2000）</div>
+          <div class="ans" id="ansB">—</div>
+        </div>
+        <div class="step" id="stepC">
+          <div class="num">3</div>
+          <div class="q">整百年要更严：能被 <b>400</b> 整除吗？</div>
+          <div class="ans" id="ansC">—</div>
+        </div>
+      </div>
+
+      <div class="story" id="leapRule"></div>
+
+      <div class="compare">
+        <div class="cbar" id="cbarYear">
+          <div class="t">全年天数</div>
+          <div class="n" id="cYearN">366</div>
+          <div class="d" id="cYearD">闰年比平年多 1 天</div>
+        </div>
+        <div class="cbar" id="cbarFeb">
+          <div class="t">2 月天数</div>
+          <div class="n" id="cFebN">29</div>
+          <div class="d">多的这 1 天，就加在 2 月</div>
+        </div>
+      </div>
+
+      <div class="yr-chips" id="yrChips"></div>
+    </section>
+
+    <!-- ══════════ 面板三：看日历 ══════════ -->
+    <section class="panel" id="panelCal">
+      <div class="cal-head">
+        <div class="yrbtns">
+          <button id="calYrM" aria-label="年份减一">‹</button>
+          <span class="lab yr" id="calYrLab">2024</span>
+          <button id="calYrP" aria-label="年份加一">›</button>
+        </div>
+        <div class="mobtns">
+          <button id="calMoM" aria-label="上个月">‹</button>
+          <span class="lab" id="calMoLab">7 月</span>
+          <button id="calMoP" aria-label="下个月">›</button>
+        </div>
+      </div>
+
+      <div class="cal-title" id="calTitle"></div>
+
+      <div class="cal">
+        <div class="dow">
+          <span class="wk">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="wk">六</span>
+        </div>
+        <div class="days" id="calDays"></div>
+      </div>
+
+      <div class="cal-note" id="calNote"></div>
+
+      <div class="tips" style="margin-top:2px">
+        <div class="tip big">
+          <div class="h"><span class="dot" style="background:var(--green)"></span>点日历里的某一天</div>
+          绿色高亮它，并算出它是这一年的<b class="grn">第几天</b>。
+        </div>
+        <div class="tip feb">
+          <div class="h"><span class="dot"></span>翻到 2 月看看</div>
+          换成<b class="gold">闰年</b>（如 2024），2 月末尾会多出 <b class="grn">29 日</b>。
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ 面板四：24时计时法 ══════════ -->
+    <section class="panel" id="panel24">
+      <div class="h24-read">
+        <span class="big24"><span id="h24Val">15</span><span class="u">时</span></span>
+        <span class="eq24">=</span>
+        <span class="ord24 pm" id="h24Ord">下午 3 时</span>
+      </div>
+
+      <div class="clock24-wrap" id="clock24Wrap">
+        <svg id="clock24" viewBox="0 0 300 300" aria-label="24时钟面，内圈1-12，外圈13-24">
+          <circle cx="150" cy="150" r="146" fill="#fdfaf3" stroke="#e7ddc9" stroke-width="4"/>
+          <circle cx="150" cy="150" r="138" fill="none" stroke="#efe7d6" stroke-width="2"/>
+          <g id="c24ticks"></g>
+          <g id="c24outer"></g>
+          <g id="c24inner"></g>
+          <!-- 指针 -->
+          <g id="c24hand">
+            <line x1="150" y1="150" x2="150" y2="62" stroke="#000" stroke-opacity="0" stroke-width="30" stroke-linecap="round"/>
+            <line x1="150" y1="162" x2="150" y2="62" stroke="#d9613b" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <circle cx="150" cy="150" r="9" fill="#fdfaf3" stroke="#2b3a55" stroke-width="4"/>
+          <circle cx="150" cy="150" r="3.5" fill="#d9613b"/>
+        </svg>
+      </div>
+
+      <div class="h24-line">
+        <svg id="line24" viewBox="0 0 600 84" aria-label="0到24时数轴"></svg>
+      </div>
+
+      <div class="h24-story" id="h24Story"></div>
+
+      <div class="h24-controls">
+        <div class="h24-step">
+          <button id="h24Back">← 退 1 时</button>
+          <button id="h24Fwd">进 1 时 →</button>
+        </div>
+        <div class="h24-chips" id="h24Chips"></div>
+        <div class="tips" style="margin-top:2px">
+          <div class="tip big">
+            <div class="h"><span class="dot"></span>上午（0–11 时）</div>
+            <b class="blue">上午的钟点和 24 时一样</b>：上午 8 点就是 <b class="blue">8 时</b>。
+          </div>
+          <div class="tip small">
+            <div class="h"><span class="dot"></span>下午 / 晚上（13–23 时）</div>
+            <b class="acc">普通钟点 + 12 = 24 时数</b>：下午 3 点 = 3 + 12 = <b class="acc">15 时</b>。
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ══════════════════════════════════════════════════════════
+  //  数学核心（与 verify_calendar.mjs 使用完全相同的公式）
+  //  纯计算，绝不使用 new Date() 取当前日期。
+  // ══════════════════════════════════════════════════════════
+  var BASE_DAYS = [31,28,31,30,31,30,31,31,30,31,30,31];
+  var BIG_MONTHS   = [1,3,5,7,8,10,12];   // 大月 31
+  var SMALL_MONTHS = [4,6,9,11];          // 小月 30
+
+  function isLeap(y){ return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+  function daysInMonth(y, m){ if (m === 2) return isLeap(y) ? 29 : 28; return BASE_DAYS[m-1]; }
+  function daysInYear(y){ return isLeap(y) ? 366 : 365; }
+  function dayOfYear(y, m, d){ var n = 0; for (var mm = 1; mm < m; mm++) n += daysInMonth(y, mm); return n + d; }
+  function isBig(m){ return BIG_MONTHS.indexOf(m) >= 0; }
+  function isSmall(m){ return SMALL_MONTHS.indexOf(m) >= 0; }
+  // 蔡勒公式：纯计算某年某月某日是星期几（0=周日 … 6=周六），不依赖 new Date()
+  function weekday(y, m, d){
+    if (m < 3){ m += 12; y -= 1; }
+    var K = y % 100, J = Math.floor(y / 100);
+    var h = (d + Math.floor((13*(m+1))/5) + K + Math.floor(K/4) + Math.floor(J/4) + 5*J) % 7;
+    // 蔡勒 h: 0=周六,1=周日,...6=周五 → 转成 0=周日..6=周六
+    return ((h + 6) % 7);
+  }
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var MONTH_CN = ["一","二","三","四","五","六","七","八","九","十","十一","十二"];
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+  function mk(tag, attrs){
+    var e = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  // ════════════════ 模式切换 ════════════════
+  var TABS = {big:"tabBig", leap:"tabLeap", cal:"tabCal", h24:"tab24"};
+  var PANELS = {big:"panelBig", leap:"panelLeap", cal:"panelCal", h24:"panel24"};
+  function showTab(name){
+    for (var k in TABS) document.getElementById(TABS[k]).classList.toggle("on", k===name);
+    for (var p in PANELS) document.getElementById(PANELS[p]).classList.toggle("on", p===name);
+  }
+  document.getElementById("tabBig").addEventListener("click", function(){ showTab("big"); });
+  document.getElementById("tabLeap").addEventListener("click", function(){ showTab("leap"); });
+  document.getElementById("tabCal").addEventListener("click", function(){ showTab("cal"); });
+  document.getElementById("tab24").addEventListener("click", function(){ showTab("h24"); });
+
+  // ══════════════════════════════════════════════════════════
+  //  面板一：大小月
+  // ══════════════════════════════════════════════════════════
+  var monthGrid = document.getElementById("monthGrid");
+  var bigStory  = document.getElementById("bigStory");
+  var selMonth  = 1;
+
+  function monthClass(m){ return m === 2 ? "feb" : (isBig(m) ? "big" : "small"); }
+
+  function buildMonthGrid(){
+    monthGrid.innerHTML = "";
+    for (var m = 1; m <= 12; m++){
+      (function(m){
+        var cls = monthClass(m);
+        var cell = document.createElement("div");
+        cell.className = "mcell " + cls;
+        var dText, badge;
+        if (m === 2){ dText = "28/29 天"; badge = "特殊"; }
+        else if (cls === "big"){ dText = "31 天"; badge = "大月"; }
+        else { dText = "30 天"; badge = "小月"; }
+        cell.innerHTML = '<span class="badge">' + badge + '</span>' +
+          '<div class="mn">' + m + ' 月</div><div class="md">' + dText + '</div>';
+        cell.addEventListener("click", function(){ selMonth = m; renderBig(); });
+        monthGrid.appendChild(cell);
+      })(m);
+    }
+  }
+
+  function renderBig(){
+    var cells = monthGrid.querySelectorAll(".mcell");
+    cells.forEach(function(c, i){ c.classList.toggle("sel", (i+1) === selMonth); });
+    var m = selMonth, cls = monthClass(m);
+    if (m === 2){
+      bigStory.innerHTML = '<b class="gold big">2 月</b> 最特殊：它<b class="ink">既不是大月也不是小月</b>。' +
+        '平年只有 <b class="grn">28 天</b>，闰年多 1 天变 <b class="grn">29 天</b>。到「平年·闰年」看它怎么判。';
+    } else if (cls === "big"){
+      bigStory.innerHTML = '<b class="blue big">' + m + ' 月</b> 是<b class="blue">大月</b>，有 <b class="blue">31 天</b>。' +
+        '大月一共 7 个：<b class="blue">1、3、5、7、8、10、12</b>——它们都在这里。';
+    } else {
+      bigStory.innerHTML = '<b class="acc big">' + m + ' 月</b> 是<b class="acc">小月</b>，有 <b class="acc">30 天</b>。' +
+        '小月一共 4 个：<b class="acc">4、6、9、11</b>——记住「4、6、9、11」就行。';
+    }
+  }
+
+  // 拳头记忆法 SVG：凸(骨节=大月31)凹(缝隙=小月30)交替。
+  // 食指骨=1、中指骨=3、无名骨=5、小指骨=7 都是大月；缝隙=2、4、6 是小月。
+  // 数到 7（小指）后，回到食指从头数第二轮：食8、缝9、中10、缝11、无名12。
+  function buildKnuckle(){
+    var g = document.getElementById("knuckleG");
+    g.innerHTML = "";
+    var K = [
+      {x:90,  big:true,  top:[1],  bot:[8]},    // 食指骨
+      {x:138, big:false, top:[2],  bot:[9]},    // 食-中缝
+      {x:186, big:true,  top:[3],  bot:[10]},   // 中指骨
+      {x:234, big:false, top:[4],  bot:[11]},   // 中-无名缝
+      {x:282, big:true,  top:[5],  bot:[12]},   // 无名骨
+      {x:330, big:false, top:[6],  bot:[]},     // 无名-小缝
+      {x:378, big:true,  top:[7],  bot:[]}      // 小指骨
+    ];
+    K.forEach(function(p){
+      if (p.big){
+        // 凸起：半圆骨节
+        g.appendChild(mk("circle", {cx:p.x, cy:120, r:26, fill:"#d3e2f0", stroke:"#3f78b5", "stroke-width":2.5}));
+      } else {
+        // 凹缝：小谷（浅色小圆点在底部）
+        g.appendChild(mk("circle", {cx:p.x, cy:150, r:9, fill:"#f4d9cd", stroke:"#e89a7f", "stroke-width":2}));
+      }
+      // 上排月份标签（骨节内 / 缝上方）
+      var topY = p.big ? 118 : 150;
+      var t1 = mk("text", {x:p.x, y:topY, "text-anchor":"middle", "dominant-baseline":"central",
+        fill: p.big ? "#3f78b5" : "#c0532f", "font-size": p.big?15:12, "font-weight":800,
+        "font-family":'"Noto Sans SC",sans-serif'});
+      t1.textContent = p.top[0];
+      g.appendChild(t1);
+      // 下排：8-12月（第二轮）
+      if (p.bot.length){
+        var t2 = mk("text", {x:p.x, y:182, "text-anchor":"middle",
+          fill: p.big ? "#3f78b5" : "#c0532f", "font-size":11, "font-weight":700,
+          "font-family":'"Noto Sans SC",sans-serif', opacity:0.8});
+        t2.textContent = p.bot[0];
+        g.appendChild(t2);
+      }
+    });
+    // 顶部“凸=大月/凹=小月”提示线
+    g.appendChild(mk("text", {x:234, y:44, "text-anchor":"middle", fill:"#5a6b86", "font-size":12,
+      "font-weight":700, "font-family":'"Noto Sans SC",sans-serif'})).textContent = "↑ 骨节数 1→7 月；再从食指数 8→12 月 ↓";
+  }
+
+  buildMonthGrid();
+  buildKnuckle();
+  renderBig();
+
+  // ══════════════════════════════════════════════════════════
+  //  面板二：平年闰年
+  // ══════════════════════════════════════════════════════════
+  var year = 2024;
+  var yrDisp = document.getElementById("yrDisp");
+  var verdict = document.getElementById("verdict");
+  var verdictVal = document.getElementById("verdictVal");
+  var verdictSub = document.getElementById("verdictSub");
+  var stepA = document.getElementById("stepA"), stepB = document.getElementById("stepB"), stepC = document.getElementById("stepC");
+  var ansA = document.getElementById("ansA"), ansB = document.getElementById("ansB"), ansC = document.getElementById("ansC");
+  var leapRule = document.getElementById("leapRule");
+
+  function setAns(el, txt, kind){ el.textContent = txt; el.className = "ans" + (kind ? " " + kind : ""); }
+
+  function renderLeap(){
+    yrDisp.textContent = year;
+    var by4 = (year % 4 === 0);
+    var by100 = (year % 100 === 0);
+    var by400 = (year % 400 === 0);
+    var leap = isLeap(year);
+
+    // 结论条
+    verdict.className = "verdict " + (leap ? "leap" : "common");
+    verdictVal.textContent = leap ? "闰年" : "平年";
+    verdictSub.textContent = leap ? "全年 366 天 · 2 月有 29 天" : "全年 365 天 · 2 月有 28 天";
+
+    // 三步流程 + 高亮“决定结论的那一步”
+    stepA.className = "step"; stepB.className = "step"; stepC.className = "step";
+    setAns(ansA, by4 ? "是 ✓ 4 的倍数" : "不是 ✗", by4 ? "yes" : "no");
+
+    if (!by4){
+      // 第 1 步就否决：不是 4 的倍数 → 平年
+      stepA.classList.add("hot");
+      stepB.classList.add("dim"); stepC.classList.add("dim");
+      setAns(ansB, "—"); setAns(ansC, "—");
+      leapRule.innerHTML = '判定到<b class="gold">第 1 步</b>就结束：<b class="ink">' + year + '</b> 不是 <b class="acc">4 的倍数</b>，' +
+        '所以是<b class="blue big">平年</b>。（口诀：<b class="ink">四年一闰</b>——先看能不能被 4 整除。）';
+    } else if (!by100){
+      // 是4倍数、非整百 → 闰年（普通情况）
+      setAns(ansB, "不是整百年 ✓", "yes");
+      setAns(ansC, "—");
+      stepB.classList.add("hot"); stepC.classList.add("dim");
+      leapRule.innerHTML = '<b class="ink">' + year + '</b> 是 <b class="grn">4 的倍数</b>，又<b class="ink">不是整百年</b>，' +
+        '所以是<b class="grn big">闰年</b>。（<b class="ink">四年一闰</b>——普通年份看这一条就够了。）';
+    } else {
+      // 整百年 → 必须能被 400 整除
+      setAns(ansB, "是整百年 ⚠", "no");
+      setAns(ansC, by400 ? "能 ✓ 被 400 整除" : "不能 ✗", by400 ? "yes" : "no");
+      stepC.classList.add("hot");
+      if (by400){
+        leapRule.innerHTML = '<b class="ink">' + year + '</b> 是<b class="gold">整百年</b>，要更严格：它<b class="grn">能被 400 整除</b>，' +
+          '所以是<b class="grn big">闰年</b>。（口诀：<b class="ink">百年不闰，四百年又闰</b>。）';
+      } else {
+        leapRule.innerHTML = '<b class="ink">' + year + '</b> 虽然是 4 的倍数，但它是<b class="gold">整百年</b>却<b class="acc">不能被 400 整除</b>，' +
+          '所以是<b class="blue big">平年</b>。（口诀：<b class="ink">百年不闰</b>——像 1900 年就是平年！）';
+      }
+    }
+
+    // 对比条
+    document.getElementById("cbarYear").className = "cbar " + (leap ? "leap" : "common");
+    document.getElementById("cbarFeb").className  = "cbar " + (leap ? "leap" : "common");
+    document.getElementById("cYearN").textContent = daysInYear(year);
+    document.getElementById("cYearD").textContent = leap ? "闰年比平年多 1 天" : "平年是常见的年份";
+    document.getElementById("cFebN").textContent  = daysInMonth(year, 2);
+
+    // chips 高亮
+    document.querySelectorAll("#yrChips button").forEach(function(b){
+      b.classList.toggle("on", parseInt(b.dataset.y,10) === year);
+    });
+  }
+
+  document.getElementById("yrPlus").addEventListener("click", function(){ year++; renderLeap(); });
+  document.getElementById("yrMinus").addEventListener("click", function(){ if (year > 1) year--; renderLeap(); });
+
+  // 经典例子 chips
+  var YR_CHIPS = [
+    {y:2020, t:"2020"}, {y:2021, t:"2021"}, {y:2024, t:"2024"},
+    {y:2000, t:"2000（整400）"}, {y:1900, t:"1900（整100）"}, {y:2100, t:"2100"}
+  ];
+  var yrChips = document.getElementById("yrChips");
+  YR_CHIPS.forEach(function(c){
+    var b = document.createElement("button");
+    b.dataset.y = c.y; b.textContent = c.t;
+    b.addEventListener("click", function(){ year = c.y; renderLeap(); });
+    yrChips.appendChild(b);
+  });
+  renderLeap();
+
+  // ══════════════════════════════════════════════════════════
+  //  面板三：看日历（纯计算，蔡勒公式排星期，不用 new Date()）
+  // ══════════════════════════════════════════════════════════
+  var calY = 2024, calM = 7, calSel = 9;   // 初始 2024年7月9日
+  var calDays = document.getElementById("calDays");
+  var calNote = document.getElementById("calNote");
+
+  function renderCal(){
+    document.getElementById("calYrLab").textContent = calY;
+    document.getElementById("calMoLab").textContent = calM + " 月";
+
+    var total = daysInMonth(calY, calM);
+    if (calSel > total) calSel = total;   // 换月后夹紧
+    var firstDow = weekday(calY, calM, 1);  // 1号是星期几 0..6
+
+    // 标题
+    var cls = monthClass(calM);
+    var kindTxt = calM === 2
+        ? (isLeap(calY) ? '闰年 2 月 · 特殊' : '平年 2 月 · 特殊')
+        : (isBig(calM) ? '大月' : '小月');
+    document.getElementById("calTitle").innerHTML =
+      '<span class="mm">' + calY + ' 年 ' + calM + ' 月</span> · 共 ' + total + ' 天（' + kindTxt + '）· 选中 <span class="dd">' + calSel + ' 日</span>';
+
+    // 格子
+    calDays.innerHTML = "";
+    for (var i = 0; i < firstDow; i++){
+      var blank = document.createElement("div"); blank.className = "day blank"; calDays.appendChild(blank);
+    }
+    for (var d = 1; d <= total; d++){
+      (function(d){
+        var dow = (firstDow + d - 1) % 7;
+        var cell = document.createElement("div");
+        cell.className = "day on-month" + ((dow === 0 || dow === 6) ? " wk" : "");
+        if (d === calSel) cell.classList.add("today");
+        if (d === total) cell.classList.add("last");
+        cell.textContent = d;
+        cell.addEventListener("click", function(){ calSel = d; renderCal(); });
+        calDays.appendChild(cell);
+      })(d);
+    }
+
+    // 说明：这天是全年第几天
+    var n = dayOfYear(calY, calM, calSel);
+    var yTot = daysInYear(calY);
+    var febNote = "";
+    if (calM === 2){
+      febNote = isLeap(calY)
+        ? '（因为 <b class="grn">' + calY + ' 是闰年</b>，2 月有 <b class="grn">29 天</b>）'
+        : '（因为 <b class="blue">' + calY + ' 是平年</b>，2 月只有 <b class="acc">28 天</b>）';
+    }
+    calNote.innerHTML =
+      '<b class="acc">' + calY + ' 年 ' + calM + ' 月</b> 有 <b class="acc">' + total + ' 天</b>' + febNote + '。<br>' +
+      '你选的 <b class="grn">' + calM + ' 月 ' + calSel + ' 日</b> 是这一年的 <b class="grn big">第 ' + n + ' 天</b>' +
+      '（全年共 ' + yTot + ' 天，还剩 ' + (yTot - n) + ' 天）。';
+  }
+
+  document.getElementById("calYrP").addEventListener("click", function(){ calY++; renderCal(); });
+  document.getElementById("calYrM").addEventListener("click", function(){ if (calY > 1) calY--; renderCal(); });
+  document.getElementById("calMoP").addEventListener("click", function(){ calM++; if (calM > 12){ calM = 1; calY++; } renderCal(); });
+  document.getElementById("calMoM").addEventListener("click", function(){ calM--; if (calM < 1){ calM = 12; if (calY>1) calY--; } renderCal(); });
+  renderCal();
+
+  // ══════════════════════════════════════════════════════════
+  //  面板四：24 时计时法
+  //  h 取值 0..24（0时=24时同位置，这里状态 0..23，另允许显示24）
+  // ══════════════════════════════════════════════════════════
+  var h24 = 15;    // 状态：整时数 0..23
+  var clock24 = document.getElementById("clock24");
+  var c24hand = document.getElementById("c24hand");
+  var h24Val = document.getElementById("h24Val");
+  var h24Ord = document.getElementById("h24Ord");
+  var h24Story = document.getElementById("h24Story");
+  var C24 = 150;
+
+  function buildClock24(){
+    // 12小时外观钟面，但标注 24 个数字：内圈 1-12（普通钟点，蓝），外圈 13-24（下午/晚上的24时数，橙）。
+    var ticks = document.getElementById("c24ticks");
+    var outer = document.getElementById("c24outer");
+    var inner = document.getElementById("c24inner");
+    ticks.innerHTML = outer.innerHTML = inner.innerHTML = "";
+
+    // 12 大格刻度
+    for (var i = 0; i < 12; i++){
+      var ang = i * 30 * Math.PI/180;
+      var x1 = C24 + 132*Math.sin(ang), y1 = C24 - 132*Math.cos(ang);
+      var x2 = C24 + 120*Math.sin(ang), y2 = C24 - 120*Math.cos(ang);
+      ticks.appendChild(mk("line", {x1:x1.toFixed(1),y1:y1.toFixed(1),x2:x2.toFixed(1),y2:y2.toFixed(1),
+        stroke:"#5a6b86","stroke-width":2.5,"stroke-linecap":"round"}));
+    }
+    // 内圈数字 12,1,2,...11 （普通钟点，蓝）
+    for (var h = 1; h <= 12; h++){
+      var a = h * 30 * Math.PI/180, r = 100;
+      var tx = C24 + r*Math.sin(a), ty = C24 - r*Math.cos(a);
+      var t = mk("text", {x:tx.toFixed(1), y:ty.toFixed(1), "text-anchor":"middle", "dominant-baseline":"central",
+        fill:"#3f78b5", "font-size":19, "font-weight":800, "font-family":'"Noto Sans SC","PingFang SC",sans-serif'});
+      t.textContent = (h === 12 ? 12 : h);
+      inner.appendChild(t);
+    }
+    // 外圈数字 24,13,14,...23 （下午/晚上的 24 时数，橙）；12点位置=24/0，其余 h+12
+    for (var h2 = 1; h2 <= 12; h2++){
+      var a2 = h2 * 30 * Math.PI/180, r2 = 128;
+      var tx2 = C24 + r2*Math.sin(a2), ty2 = C24 - r2*Math.cos(a2);
+      var val = (h2 === 12) ? "24" : (h2 + 12);
+      var t2 = mk("text", {x:tx2.toFixed(1), y:ty2.toFixed(1), "text-anchor":"middle", "dominant-baseline":"central",
+        fill:"#d9613b", "font-size":12.5, "font-weight":800, "font-family":'"Noto Sans SC","PingFang SC",sans-serif'});
+      t2.textContent = val;
+      outer.appendChild(t2);
+    }
+  }
+
+  function renderClock24(withT){
+    // 指针指向 h24 对应的“钟面小时角”：24时制里 h 与 h%12 同角
+    var hh = ((h24 % 24) + 24) % 24;
+    var faceH = hh % 12;   // 0..11
+    var ang = faceH * 30;
+    c24hand.style.transformOrigin = C24 + "px " + C24 + "px";
+    c24hand.style.transition = withT ? "transform .4s cubic-bezier(.34,1.4,.5,1)" : "none";
+    c24hand.style.transform = "rotate(" + ang + "deg)";
+
+    // 读数
+    h24Val.textContent = hh;
+    var ord, ordCls, story;
+    if (hh === 0){
+      ord = "凌晨 0 时（午夜）"; ordCls = "am";
+      story = '<b class="ink">0 时</b> 就是<b class="ink">午夜</b>，也叫 <b class="acc">24 时</b>（前一天的结束）。这是新的一天的起点。';
+    } else if (hh < 12){
+      ord = "上午 " + hh + " 时"; ordCls = "am";
+      story = '上午的钟点和 24 时数<b class="blue">完全一样</b>：钟面上的 <b class="blue">' + hh + ' 点</b> 就是 <b class="blue">' + hh + ' 时</b>，不用加 12。';
+    } else if (hh === 12){
+      ord = "中午 12 时"; ordCls = "noon";
+      story = '<b class="gold">中午 12 时</b> 是白天和下午的分界。过了 12 时，就要开始 <b class="acc">＋12</b> 了。';
+    } else {
+      var ordinary = hh - 12;
+      ord = "下午 / 晚上 " + ordinary + " 时"; ordCls = "pm";
+      story = '<b class="acc">' + hh + ' 时</b>：普通说法是钟面上的 <b class="acc">' + ordinary + ' 点</b>。' +
+        '因为过了中午，要 <b class="ink">＋12</b>：<b class="acc">' + ordinary + '</b> ＋ 12 = <b class="acc">' + hh + ' 时</b>。';
+    }
+    h24Ord.textContent = ord;
+    h24Ord.className = "ord24 " + ordCls;
+    h24Story.innerHTML = story;
+
+    // chips 高亮
+    document.querySelectorAll("#h24Chips button").forEach(function(b){
+      b.classList.toggle("on", parseInt(b.dataset.h,10) === hh);
+    });
+
+    drawLine24(hh);
+  }
+
+  // 0-24 数轴
+  var line24 = document.getElementById("line24");
+  function drawLine24(hh){
+    line24.innerHTML = "";
+    var W = 600, padL = 22, padR = 22, y = 46;
+    var x0 = padL, x1 = W - padR;
+    var X = function(h){ return x0 + (h/24)*(x1 - x0); };
+
+    // 上午段(0-12)淡蓝、下午段(12-24)淡橙
+    line24.appendChild(mk("rect", {x:X(0), y:y-7, width:X(12)-X(0), height:14, rx:7, fill:"#d3e2f0", "fill-opacity":0.7}));
+    line24.appendChild(mk("rect", {x:X(12), y:y-7, width:X(24)-X(12), height:14, rx:7, fill:"#f4d9cd", "fill-opacity":0.75}));
+    line24.appendChild(mk("line", {x1:x0, y1:y, x2:x1, y2:y, stroke:"#c9bda3", "stroke-width":1.5}));
+
+    for (var h = 0; h <= 24; h++){
+      var x = X(h);
+      var major = (h % 6 === 0);
+      line24.appendChild(mk("line", {x1:x, y1:y-(major?9:5), x2:x, y2:y+(major?9:5),
+        stroke: major ? "#9aa6bb" : "#cdbfa4", "stroke-width": major?2:1.2}));
+      if (major){
+        var lab = mk("text", {x:x, y:y+24, "text-anchor":"middle", fill:"#9aa6bb", "font-size":11,
+          "font-weight":700, "font-family":'"Noto Sans SC",sans-serif'});
+        lab.textContent = h + "时";
+        line24.appendChild(lab);
+      }
+    }
+    // 分界虚线（12时）
+    line24.appendChild(mk("line", {x1:X(12), y1:y-16, x2:X(12), y2:y+16, stroke:"#c8963e", "stroke-width":1.5, "stroke-dasharray":"3 3"}));
+    var noonT = mk("text", {x:X(12), y:y-20, "text-anchor":"middle", fill:"#c8963e", "font-size":10.5,
+      "font-weight":800, "font-family":'"Noto Sans SC",sans-serif'});
+    noonT.textContent = "中午12时";
+    line24.appendChild(noonT);
+
+    // 上午/下午底注
+    var am = mk("text", {x:(X(0)+X(12))/2, y:y+38, "text-anchor":"middle", fill:"#3f78b5", "font-size":11,
+      "font-weight":800, "font-family":'"Noto Sans SC",sans-serif'});
+    am.textContent = "上午 0–12 时（钟点不变）";
+    line24.appendChild(am);
+    var pm = mk("text", {x:(X(12)+X(24))/2, y:y+38, "text-anchor":"middle", fill:"#d9613b", "font-size":11,
+      "font-weight":800, "font-family":'"Noto Sans SC",sans-serif'});
+    pm.textContent = "下午 13–24 时（钟点＋12）";
+    line24.appendChild(pm);
+
+    // 当前指示点
+    var cx = X(hh);
+    line24.appendChild(mk("circle", {cx:cx, cy:y, r:7, fill:"#d9613b", stroke:"#fdfaf3", "stroke-width":2.5}));
+    var cur = mk("text", {x:cx, y:y-15, "text-anchor":"middle", fill:"#d9613b", "font-size":13,
+      "font-weight":800, "font-family":'"Noto Sans SC",sans-serif'});
+    if (hh !== 12) cur.textContent = hh + "时";
+    line24.appendChild(cur);
+  }
+
+  document.getElementById("h24Fwd").addEventListener("click", function(){ h24 = (h24 + 1) % 24; renderClock24(true); });
+  document.getElementById("h24Back").addEventListener("click", function(){ h24 = (h24 + 23) % 24; renderClock24(true); });
+
+  // 点钟面：把点击位置转成最近的整时（同一角度有内外两值，用当前 h 的上/下午延续）
+  document.getElementById("clock24Wrap").addEventListener("click", function(evt){
+    var rect = clock24.getBoundingClientRect();
+    var cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+    var dx = evt.clientX - cx, dy = evt.clientY - cy;
+    var dist = Math.sqrt(dx*dx + dy*dy);
+    var ang = Math.atan2(dx, -dy) * 180/Math.PI; if (ang < 0) ang += 360;
+    var faceH = Math.round(ang/30) % 12;   // 0..11
+    // 半径大 → 取外圈(下午 12..23)，小 → 内圈(上午 0..11)
+    var rNorm = dist / (rect.width/2);
+    if (rNorm > 0.62){ h24 = (faceH === 0) ? 12 : faceH + 12; }   // 外圈：12,13..23
+    else             { h24 = faceH; }                              // 内圈：0..11
+    renderClock24(true);
+  });
+
+  var H24_CHIPS = [
+    {h:8,  t:"上午8点"}, {h:12, t:"中午12点"}, {h:15, t:"下午3点"},
+    {h:18, t:"下午6点"}, {h:21, t:"晚上9点"}, {h:0,  t:"午夜0时"}
+  ];
+  var h24Chips = document.getElementById("h24Chips");
+  H24_CHIPS.forEach(function(c){
+    var b = document.createElement("button");
+    b.dataset.h = c.h; b.textContent = c.t;
+    b.addEventListener("click", function(){ h24 = c.h; renderClock24(true); });
+    h24Chips.appendChild(b);
+  });
+
+  buildClock24();
+  renderClock24(false);
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表内乘法(二) · 7、8、9的乘法口诀</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(18px,3vw,32px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.4vw,40px);width:min(820px,100%)}
+
+  /* 顶部模式切换 */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(18px,2.8vw,26px)}
+  .tabs button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.92rem;color:var(--ink-soft);padding:9px 18px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .tabs button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tabs button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .tabs button.on:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+
+  .panel{display:none}
+  .panel.on{display:block}
+
+  /* ---------- 算式 ---------- */
+  .algo{text-align:center;font-size:clamp(1.7rem,5.4vw,2.5rem);font-weight:800;letter-spacing:.02em;margin-bottom:4px}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .16em}
+  .algo .res{color:var(--green)}
+  /* 口诀牌 */
+  .koujue{text-align:center;margin:10px 0 4px}
+  .koujue .kj{display:inline-block;background:#fbf3df;border:2px solid #ecd8a6;color:var(--gold);
+    font-weight:800;font-size:clamp(1.15rem,3.8vw,1.5rem);letter-spacing:.14em;padding:7px 22px;border-radius:14px;
+    box-shadow:0 3px 10px rgba(200,150,62,.16)}
+
+  /* ---------- 点阵 ---------- */
+  .array-wrap{display:flex;flex-direction:column;align-items:center;margin:clamp(16px,3vw,26px) 0 clamp(10px,2vw,16px)}
+  .array-grid{display:grid;gap:clamp(6px,1.4vw,10px);padding:clamp(10px,2vw,16px);
+    background:#efe7d6;border-radius:18px;border:2px solid var(--paper-line)}
+  .pt{width:clamp(20px,4.4vw,34px);height:clamp(20px,4.4vw,34px);border-radius:50%;
+    background:var(--blue);position:relative;transform:scale(0);
+    animation:popIn .34s cubic-bezier(.34,1.56,.64,1) forwards;
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.10)}
+  /* 高亮某一行为橙色（“一个 m”） */
+  .pt.hl{background:var(--accent)}
+  .pt::after{content:"";position:absolute;top:16%;left:18%;width:34%;height:26%;border-radius:50%;
+    background:#ffffff;opacity:.42;transform:rotate(-22deg)}
+  @keyframes popIn{to{transform:scale(1)}}
+
+  /* 行列尺子标注 */
+  .array-note{text-align:center;color:var(--ink-soft);font-size:1.02rem;line-height:1.6;
+    min-height:2.8em;margin:8px 0 clamp(14px,2.4vw,20px)}
+  .array-note b.blue{color:var(--blue)} .array-note b.acc{color:var(--accent)}
+  .array-note b.grn{color:var(--green)} .array-note b.gold{color:var(--gold)}
+
+  /* 相加展开条 */
+  .addline{text-align:center;font-weight:700;color:var(--ink-soft);font-size:clamp(.95rem,3vw,1.1rem);
+    line-height:1.7;margin-bottom:clamp(14px,2.4vw,20px);word-break:keep-all}
+  .addline .term{color:var(--blue)} .addline .plus{color:var(--ink-faint);margin:0 .12em}
+  .addline .sum{color:var(--green);font-weight:800}
+
+  /* ---------- 选择器 ---------- */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:4.2em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:1.6em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,62vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px;align-items:center}
+  .chips .lead{font-weight:700;color:var(--ink-soft);font-size:.95rem}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem;-webkit-tap-highlight-color:transparent}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+
+  /* ---------- 口诀行（单个乘数表） ---------- */
+  .tblrow-head{text-align:center;color:var(--ink-soft);font-size:1rem;margin-bottom:clamp(14px,2.2vw,18px);line-height:1.5}
+  .tblrow-head b{color:var(--accent);font-weight:800}
+  .row-switch{display:flex;gap:8px;justify-content:center;margin-bottom:clamp(16px,2.4vw,20px)}
+  .row-switch button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1.02rem;color:var(--ink-soft);width:46px;height:46px;border-radius:14px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .row-switch button:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .row-switch button.on{background:var(--gold);color:#fff;border-color:var(--gold);box-shadow:0 3px 10px rgba(200,150,62,.28)}
+  .kj-list{display:flex;flex-direction:column;gap:9px;max-width:520px;margin:0 auto}
+  .kj-item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:clamp(8px,2vw,16px);
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:14px;padding:10px clamp(12px,2.4vw,18px);
+    transition:all .2s cubic-bezier(.22,1,.36,1);opacity:0;transform:translateY(6px);
+    animation:slideIn .34s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes slideIn{to{opacity:1;transform:translateY(0)}}
+  .kj-item .eq{font-weight:800;font-size:clamp(1rem,3.4vw,1.22rem);white-space:nowrap}
+  .kj-item .eq .a{color:var(--blue)} .kj-item .eq .b{color:var(--accent)}
+  .kj-item .eq .op{color:var(--ink-faint);margin:0 .12em} .kj-item .eq .res{color:var(--green)}
+  .kj-item .say{color:var(--gold);font-weight:800;letter-spacing:.1em;font-size:clamp(.95rem,3vw,1.14rem);text-align:right;white-space:nowrap}
+  .kj-item .mini{color:var(--ink-faint);font-size:.86rem;font-weight:700;text-align:center;line-height:1.3}
+  .kj-item:hover{border-color:var(--gold);box-shadow:0 4px 12px rgba(200,150,62,.14)}
+
+  /* ---------- 九九表 ---------- */
+  .grid-head{text-align:center;color:var(--ink-soft);font-size:1rem;line-height:1.55;margin-bottom:clamp(14px,2.2vw,20px)}
+  .grid-head b.acc{color:var(--accent)} .grid-head b.grn{color:var(--green)} .grid-head b.gold{color:var(--gold)}
+  .nn-scroll{overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+  .nn{border-collapse:separate;border-spacing:clamp(3px,.8vw,5px);margin:0 auto}
+  .nn td,.nn th{width:clamp(30px,6.6vw,46px);height:clamp(30px,6.6vw,46px);text-align:center;vertical-align:middle;
+    border-radius:10px;font-weight:800;font-size:clamp(.82rem,2.5vw,1.02rem);cursor:default;
+    transition:transform .16s cubic-bezier(.22,1,.36,1),background .16s,color .16s,box-shadow .16s}
+  .nn th{background:#efe7d6;color:var(--ink-soft)}
+  .nn th.corner{background:var(--ink);color:#fdfaf3;font-size:.9rem}
+  .nn th.rh{color:var(--blue)} .nn th.ch{color:var(--accent)}
+  .nn td{background:#fdfaf3;color:var(--ink);border:1px solid var(--paper-line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .nn td:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(43,58,85,.14);border-color:var(--accent-soft)}
+  .nn td.diag{background:#f1e8cf;border-color:#e2cf9c}          /* 对角线 a==b */
+  .nn td.sel{background:var(--gold);color:#fff;border-color:var(--gold);box-shadow:0 5px 14px rgba(200,150,62,.32);transform:translateY(-2px)}
+  .nn td.mirror{background:#e2efe4;border-color:#bcdcc3;color:var(--green)}   /* 对称格 */
+  .nn th.axis-on{background:var(--gold);color:#fff}
+  /* 七八九三列/行强调 */
+  .nn td.zone789{box-shadow:inset 0 0 0 2px var(--blue-wash)}
+
+  .nn-read{text-align:center;min-height:3em;margin-top:clamp(14px,2.4vw,20px);color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.6}
+  .nn-read.empty{color:var(--ink-faint)}
+  .nn-read b.blue{color:var(--blue)} .nn-read b.acc{color:var(--accent)}
+  .nn-read b.grn{color:var(--green)} .nn-read b.gold{color:var(--gold)}
+  .nn-read .kjbig{display:inline-block;background:#fbf3df;border:2px solid #ecd8a6;color:var(--gold);
+    font-weight:800;letter-spacing:.12em;padding:3px 14px;border-radius:12px;margin:0 2px}
+
+  .legend{display:flex;gap:clamp(12px,3vw,22px);justify-content:center;flex-wrap:wrap;margin-top:14px;
+    color:var(--ink-soft);font-size:.86rem;font-weight:700}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:16px;height:16px;border-radius:5px;display:inline-block;border:1px solid var(--paper-line)}
+  .legend i.sel{background:var(--gold);border-color:var(--gold)}
+  .legend i.mir{background:#e2efe4;border-color:#bcdcc3}
+  .legend i.dg{background:#f1e8cf;border-color:#e2cf9c}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">二年级上册 · 表内乘法(二)</div>
+    <h1>7、8、9 的口诀，<em>也是“几个几”</em></h1>
+    <p class="sub">摆成一片点阵，几行几列就是几乘几。<br>数一数点子，把 <b>7、8、9 的乘法口诀</b>看明白，再翻开完整的九九表。</p>
+  </header>
+
+  <div class="stage">
+    <div class="tabs" id="tabs">
+      <button data-mode="array" class="on">点阵 · 几个几</button>
+      <button data-mode="row">口诀行 · 7 / 8 / 9</button>
+      <button data-mode="table">九九乘法表</button>
+    </div>
+
+    <!-- ============ 模式一：点阵 ============ -->
+    <div class="panel on" id="panel-array">
+      <div class="algo" id="a-algo"></div>
+      <div class="koujue"><span class="kj" id="a-kj"></span></div>
+
+      <div class="array-wrap">
+        <div class="array-grid" id="a-grid"></div>
+      </div>
+
+      <div class="array-note" id="a-note"></div>
+      <div class="addline" id="a-add"></div>
+
+      <div class="pick">
+        <div class="row">
+          <span class="lab">几行（7~9）</span>
+          <input type="range" class="r-a" id="s-m" min="7" max="9" value="7" step="1">
+          <span class="val a" id="v-m">7</span>
+        </div>
+        <div class="row">
+          <span class="lab">几列（1~9）</span>
+          <input type="range" class="r-b" id="s-n" min="1" max="9" value="8" step="1">
+          <span class="val b" id="v-n">8</span>
+        </div>
+        <div class="chips">
+          <span class="lead">试试：</span>
+          <span class="chip" data-m="7" data-n="8">7×8</span>
+          <span class="chip" data-m="8" data-n="8">8×8</span>
+          <span class="chip" data-m="9" data-n="9">9×9</span>
+          <span class="chip" data-m="8" data-n="6">8×6</span>
+          <span class="chip" data-m="9" data-n="7">9×7</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 模式二：口诀行 ============ -->
+    <div class="panel" id="panel-row">
+      <div class="tblrow-head">选一个乘数，看它从 <b>×1</b> 到 <b>×9</b> 的一整行口诀。<br>每往下一行，就多“一个 <b id="r-cur">7</b>”。</div>
+      <div class="row-switch" id="row-switch">
+        <button data-r="7" class="on">7</button>
+        <button data-r="8">8</button>
+        <button data-r="9">9</button>
+      </div>
+      <div class="kj-list" id="r-list"></div>
+    </div>
+
+    <!-- ============ 模式三：九九表 ============ -->
+    <div class="panel" id="panel-table">
+      <div class="grid-head">点一个格子，看它是几乘几。<br>
+        <b class="gold">金格</b>是你点的，<b class="grn">绿格</b>是它的“对称兄弟”（<b class="acc">a×b</b> 和 <b class="acc">b×a</b> 一样大）。</div>
+      <div class="nn-scroll">
+        <table class="nn" id="nn"></table>
+      </div>
+      <div class="nn-read empty" id="nn-read">还没点。试试点右下角那个最大的格子——九九八十一。</div>
+      <div class="legend">
+        <span><i class="sel"></i>你点的格</span>
+        <span><i class="mir"></i>对称兄弟</span>
+        <span><i class="dg"></i>对角线 a×a</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数学逻辑 —— 与 verify_mult2.mjs 完全一致（node 448 条断言全过）
+     唯一真理来源：口诀汉字、乘积中文、几个几。
+     ============================================================ */
+  const CN = ["零","一","二","三","四","五","六","七","八","九"];
+
+  // 乘积念成口诀尾：积<10 用“得X”，>=10 直接念数
+  function cnProduct(p){
+    if(p < 10) return "得" + CN[p];
+    const t = Math.floor(p/10), o = p%10;
+    let s = (t === 1 ? "十" : CN[t] + "十");
+    if(o !== 0) s += CN[o];
+    return s;
+  }
+  // 完整口诀（小因子在前，符合“小九九”习惯）
+  function koujue(a, b){
+    const lo = Math.min(a,b), hi = Math.max(a,b);
+    return CN[lo] + CN[hi] + cnProduct(lo*hi);
+  }
+  // “n 个 m 相加”累加（不靠 * ，与点阵互证）
+  function repeatedAdd(m, n){ let s=0; for(let i=0;i<n;i++) s+=m; return s; }
+
+  /* ============================================================
+     模式一：点阵
+     ============================================================ */
+  const arr = { m: 7, n: 8 };
+
+  function buildArray(){
+    const m = arr.m, n = arr.n;
+    const prod = m * n;
+    // 算式
+    $("a-algo").innerHTML =
+      `<span class="a">${m}</span><span class="op">×</span><span class="b">${n}</span><span class="op">=</span><span class="res">${prod}</span>`;
+    // 口诀牌
+    $("a-kj").textContent = koujue(m, n);
+
+    // 点阵：m 行 n 列。第一行高亮橙色（代表“一个 m”里的这一份… 这里高亮第一列的一竖？）
+    // 采用：每一行是“一个 n”，高亮首行 → 看清“一行有 n 个”；
+    // 但主叙事是“n 个 m 相加(每列 m 个)”。为直觉统一，高亮第一列（一竖= 一个 m）。
+    const grid = $("a-grid");
+    grid.style.gridTemplateColumns = `repeat(${n}, auto)`;
+    grid.innerHTML = "";
+    for(let r=0; r<m; r++){
+      for(let c=0; c<n; c++){
+        const d = document.createElement("div");
+        d.className = "pt";
+        // 高亮第一列：这一竖有 m 个点，正是“一个 m”
+        if(c === 0) d.classList.add("hl");
+        // 波浪式入场：按“列优先”给一点延迟，看出一列一列在长
+        d.style.animationDelay = (c*0.045 + r*0.012) + "s";
+        grid.appendChild(d);
+      }
+    }
+
+    // 说明
+    $("a-note").innerHTML =
+      `这里是 <b class="blue">${m}</b> 行 <b class="acc">${n}</b> 列。<br>` +
+      `橙色那一竖是 <b class="acc">一个 ${m}</b>，一共有 <b class="acc">${n}</b> 竖，` +
+      `就是 <b class="grn">${n} 个 ${m}</b>。`;
+
+    // 相加展开（n 个 m 相加）
+    const terms = Array(n).fill(m);
+    let addHtml = terms.map(t=>`<span class="term">${t}</span>`).join(`<span class="plus">+</span>`);
+    addHtml += ` <span class="plus">=</span> <span class="sum">${repeatedAdd(m,n)}</span>`;
+    $("a-add").innerHTML = `${n} 个 ${m} 相加：&nbsp;` + addHtml;
+  }
+
+  function renderArrayControls(){
+    $("s-m").style.setProperty("--fa", ((arr.m-7)/(9-7)*100)+"%");
+    $("s-n").style.setProperty("--fb", ((arr.n-1)/(9-1)*100)+"%");
+    $("v-m").textContent = arr.m;
+    $("v-n").textContent = arr.n;
+  }
+  function setMN(m, n){
+    arr.m = Math.min(9, Math.max(7, m));
+    arr.n = Math.min(9, Math.max(1, n));
+    renderArrayControls();
+    buildArray();
+  }
+  $("s-m").addEventListener("input", e => setMN(+e.target.value, arr.n));
+  $("s-n").addEventListener("input", e => setMN(arr.m, +e.target.value));
+  document.querySelectorAll("#panel-array .chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setMN(+ch.dataset.m, +ch.dataset.n));
+  });
+
+  /* ============================================================
+     模式二：口诀行
+     ============================================================ */
+  let rowM = 7;
+  function buildRow(){
+    $("r-cur").textContent = rowM;
+    const list = $("r-list");
+    list.innerHTML = "";
+    for(let b=1; b<=9; b++){
+      const prod = rowM * b;
+      const item = document.createElement("div");
+      item.className = "kj-item";
+      item.style.animationDelay = ((b-1)*0.04) + "s";
+      item.innerHTML =
+        `<span class="eq"><span class="a">${rowM}</span><span class="op">×</span><span class="b">${b}</span>` +
+        `<span class="op">=</span><span class="res">${prod}</span></span>` +
+        `<span class="mini">${b} 个 ${rowM}</span>` +
+        `<span class="say">${koujue(rowM, b)}</span>`;
+      list.appendChild(item);
+    }
+  }
+  $("row-switch").querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      rowM = +btn.dataset.r;
+      $("row-switch").querySelectorAll("button").forEach(b=>b.classList.toggle("on", b===btn));
+      buildRow();
+    });
+  });
+
+  /* ============================================================
+     模式三：九九乘法表
+     ============================================================ */
+  let selA = 0, selB = 0;   // 0 = 未选
+  function buildTable(){
+    const t = $("nn");
+    t.innerHTML = "";
+    // 表头行
+    const thead = document.createElement("tr");
+    const corner = document.createElement("th");
+    corner.className = "corner"; corner.textContent = "×";
+    thead.appendChild(corner);
+    for(let c=1;c<=9;c++){
+      const th = document.createElement("th");
+      th.className = "ch"; th.textContent = c; th.dataset.col = c;
+      thead.appendChild(th);
+    }
+    t.appendChild(thead);
+
+    for(let r=1;r<=9;r++){
+      const tr = document.createElement("tr");
+      const rh = document.createElement("th");
+      rh.className = "rh"; rh.textContent = r; rh.dataset.rowh = r;
+      tr.appendChild(rh);
+      for(let c=1;c<=9;c++){
+        const td = document.createElement("td");
+        td.textContent = r*c;
+        td.dataset.r = r; td.dataset.c = c;
+        if(r === c) td.classList.add("diag");
+        if(r>=7 || c>=7) td.classList.add("zone789");
+        td.addEventListener("click", ()=> selectCell(r,c));
+        tr.appendChild(td);
+      }
+      t.appendChild(tr);
+    }
+  }
+
+  function selectCell(r,c){
+    selA = r; selB = c;
+    paintTable();
+    const prod = r*c;
+    if(r === c){
+      $("nn-read").className = "nn-read";
+      $("nn-read").innerHTML =
+        `<b class="acc">${r}</b> × <b class="acc">${c}</b> = <b class="grn">${prod}</b>，` +
+        `口诀 <span class="kjbig">${koujue(r,c)}</span><br>` +
+        `它在<b class="gold">对角线</b>上，两个乘数一样，只有它自己，没有对称兄弟。`;
+    } else {
+      $("nn-read").className = "nn-read";
+      $("nn-read").innerHTML =
+        `<b class="acc">${r}</b> × <b class="acc">${c}</b> = <b class="grn">${prod}</b>，` +
+        `口诀 <span class="kjbig">${koujue(r,c)}</span><br>` +
+        `翻过对角线，<b class="grn">${c}</b> × <b class="grn">${r}</b> 也等于 <b class="grn">${prod}</b>——一句口诀，管两道题。`;
+    }
+  }
+
+  function paintTable(){
+    $("nn").querySelectorAll("td").forEach(td=>{
+      const r = +td.dataset.r, c = +td.dataset.c;
+      td.classList.remove("sel","mirror");
+      if(r===selA && c===selB) td.classList.add("sel");
+      else if(selA && r===selB && c===selA) td.classList.add("mirror"); // 对称兄弟
+    });
+    // 表头轴高亮
+    $("nn").querySelectorAll("th.rh").forEach(th=> th.classList.toggle("axis-on", +th.dataset.rowh===selA));
+    $("nn").querySelectorAll("th.ch").forEach(th=> th.classList.toggle("axis-on", +th.dataset.col===selB));
+  }
+
+  /* ============================================================
+     模式切换
+     ============================================================ */
+  const panels = { array:"panel-array", row:"panel-row", table:"panel-table" };
+  function switchMode(mode){
+    $("tabs").querySelectorAll("button").forEach(b=> b.classList.toggle("on", b.dataset.mode===mode));
+    for(const k in panels) $(panels[k]).classList.toggle("on", k===mode);
+    // 进入时重建（触发入场动画 / 保证最新）
+    if(mode==="array") buildArray();
+    if(mode==="row")   buildRow();
+    if(mode==="table") { buildTable(); paintTable(); }
+  }
+  $("tabs").querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=> switchMode(btn.dataset.mode));
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  renderArrayControls();
+  buildArray();
+  buildRow();
+  buildTable();
+})();
+</script>
+</body>
+</html>

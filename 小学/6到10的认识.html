@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>6~10的认识和加减法 · 十格阵</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:700px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* 顶部两画面切换 */
+  .tabs{display:flex;gap:10px;justify-content:center;margin-bottom:clamp(16px,2.5vw,24px);flex-wrap:wrap}
+  .tabs button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:1rem;color:var(--ink-soft);padding:11px 22px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .tabs button:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .tabs button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(720px,100%)}
+
+  .panel{display:none}
+  .panel.on{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 算式行 */
+  .algo{text-align:center;font-size:clamp(1.7rem,5.5vw,2.6rem);font-weight:800;margin-bottom:6px;letter-spacing:.02em}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .16em}
+  .algo .res{color:var(--green)}
+  .algo .big{color:var(--ink);font-size:1.1em}
+
+  /* 十格阵 */
+  .frame-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:clamp(18px,3.5vw,30px) 0}
+  .tenframe{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);
+    gap:8px;padding:10px;background:#efe7d6;border-radius:16px;border:2px solid var(--paper-line)}
+  .cell{width:clamp(38px,9vw,58px);height:clamp(38px,9vw,58px);border-radius:50%;
+    background:#e4dac6;border:2px dashed #cdbfa4;display:flex;align-items:center;justify-content:center;
+    transition:background .3s,border-color .3s}
+  .dot{width:76%;height:76%;border-radius:50%;transform:scale(0);
+    transition:transform .34s cubic-bezier(.34,1.56,.64,1),background .3s,opacity .3s}
+  .cell.filled .dot{transform:scale(1)}
+  .cell.blue .dot{background:var(--blue)}
+  .cell.accent .dot{background:var(--accent)}
+  .cell.green .dot{background:var(--green)}
+  /* 被拿走：留一个淡淡的虚影，让"拿走"看得见 */
+  .cell.gone .dot{background:var(--ink-faint);transform:scale(1);opacity:.16}
+  .cell.gone{border-style:dashed;border-color:var(--accent-soft)}
+  .cell.full-row{border-color:var(--green);border-style:solid;background:var(--blue-wash)}
+
+  /* 数字大字（认识画面） */
+  .bignum{text-align:center;font-size:clamp(3.4rem,14vw,5.5rem);font-weight:800;color:var(--blue);line-height:1;margin-bottom:4px}
+  .bignum .word{display:block;font-size:.24em;font-weight:700;color:var(--ink-soft);letter-spacing:.1em;margin-top:.35em}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:3em;margin:4px 0 20px;color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.6}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 提示条（十格阵意义） */
+  .hint{display:flex;align-items:center;gap:10px;justify-content:center;text-align:center;
+    background:var(--blue-wash);border:1px dashed #a9c4de;border-radius:14px;
+    padding:12px 18px;margin:2px auto 0;max-width:560px;color:var(--ink-soft);font-size:.95rem;line-height:1.5}
+  .hint .ic{font-size:1.3rem;flex-shrink:0}
+  .hint b{color:var(--blue)} .hint b.grn{color:var(--green)} .hint b.gold{color:var(--gold)}
+
+  /* 选择区 */
+  .pick{display:flex;flex-direction:column;gap:16px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:24px;margin-top:6px}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .lab{font-weight:700;color:var(--ink-soft);min-width:3.4em;text-align:right}
+  .pick .val{font-size:1.5rem;font-weight:800;min-width:1.4em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)} .pick .val.g{color:var(--green)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(240px,58vw);height:9px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--f,50%),var(--paper-line) var(--f,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--f,50%),var(--paper-line) var(--f,50%))}
+  .r-g{background:linear-gradient(90deg,var(--green) var(--f,50%),var(--paper-line) var(--f,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)}
+  .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  .r-g::-webkit-slider-thumb{border-color:var(--green)}
+  input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink);cursor:grab}
+
+  /* 加减法 模式小切换 */
+  .mode{display:flex;gap:8px;justify-content:center;margin-bottom:6px}
+  .mode button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:8px 18px;border-radius:999px;transition:all .22s}
+  .mode button:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .mode button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+  /* 数字快捷 chip（认识画面） */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:7px 16px;border-radius:999px;
+    font-weight:800;font-size:1.05rem;color:var(--ink-soft);cursor:pointer;transition:all .2s}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .chip.on{background:var(--blue);color:#fff}
+
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.92rem;min-height:1.2em}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">一年级上册 · 6~10的认识和加减法</div>
+    <h1>数一数，用<em>十格阵</em>看清 6 到 10</h1>
+    <p class="sub">一格阵 = 上下两排、一共 10 个圈。<br>点子铺进去，<b>6 是满5再多1，10 正好铺满</b>——这也是以后凑十法的秘密。</p>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-know" class="on">认识 6~10</button>
+    <button id="tab-calc">10以内加减</button>
+  </div>
+
+  <div class="stage">
+
+    <!-- ============ 画面 A：认识 6~10 ============ -->
+    <section class="panel on" id="panel-know">
+      <div class="bignum" id="know-num">6<span class="word" id="know-word">六</span></div>
+
+      <div class="frame-wrap">
+        <div class="tenframe" id="frame-know"></div>
+      </div>
+
+      <div class="story" id="know-story"></div>
+
+      <div class="hint">
+        <span class="ic">💡</span>
+        <span id="know-hint"></span>
+      </div>
+
+      <div class="pick">
+        <div class="row">
+          <span class="lab">选数字</span>
+          <input type="range" class="r-a" id="s-know" min="6" max="10" value="6" step="1">
+          <span class="val a" id="v-know">6</span>
+        </div>
+        <div class="chips" id="know-chips">
+          <span class="chip on" data-n="6">6</span>
+          <span class="chip" data-n="7">7</span>
+          <span class="chip" data-n="8">8</span>
+          <span class="chip" data-n="9">9</span>
+          <span class="chip" data-n="10">10</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 画面 B：10以内加减 ============ -->
+    <section class="panel" id="panel-calc">
+      <div class="mode">
+        <button id="m-add" class="on">加法 +</button>
+        <button id="m-sub">减法 −</button>
+      </div>
+
+      <div class="algo" id="calc-algo"></div>
+
+      <div class="frame-wrap">
+        <div class="tenframe" id="frame-calc"></div>
+      </div>
+
+      <div class="story" id="calc-story"></div>
+
+      <div class="hint">
+        <span class="ic">💡</span>
+        <span id="calc-hint"></span>
+      </div>
+
+      <!-- 加法选择 -->
+      <div class="pick" id="pick-add">
+        <div class="row">
+          <span class="lab" style="color:var(--blue)">蓝色</span>
+          <input type="range" class="r-a" id="s-add-a" min="0" max="10" value="6" step="1">
+          <span class="val a" id="v-add-a">6</span>
+        </div>
+        <div class="row">
+          <span class="lab" style="color:var(--accent)">橙色</span>
+          <input type="range" class="r-b" id="s-add-b" min="0" max="10" value="3" step="1">
+          <span class="val b" id="v-add-b">3</span>
+        </div>
+        <div class="note" id="add-note"></div>
+      </div>
+
+      <!-- 减法选择 -->
+      <div class="pick" id="pick-sub" style="display:none">
+        <div class="row">
+          <span class="lab" style="color:var(--green)">一共</span>
+          <input type="range" class="r-g" id="s-sub-t" min="0" max="10" value="9" step="1">
+          <span class="val g" id="v-sub-t">9</span>
+        </div>
+        <div class="row">
+          <span class="lab" style="color:var(--accent)">拿走</span>
+          <input type="range" class="r-b" id="s-sub-k" min="0" max="9" value="4" step="1">
+          <span class="val b" id="v-sub-k">4</span>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const CAP = 10;
+  const CN = {6:"六",7:"七",8:"八",9:"九",10:"十"};
+
+  // 建 10 格
+  function buildFrame(frame){
+    frame.innerHTML = "";
+    for(let i=0;i<CAP;i++){
+      const c = document.createElement("div");
+      c.className = "cell";
+      const d = document.createElement("div");
+      d.className = "dot";
+      c.appendChild(d);
+      frame.appendChild(c);
+    }
+  }
+  const cellsOf = f => [...f.children];
+
+  /* ---------------- 画面 A：认识 6~10 ---------------- */
+  const frameKnow = $("frame-know");
+  buildFrame(frameKnow);
+  const know = { n: 6 };
+
+  function paintKnow(){
+    const n = know.n;
+    cellsOf(frameKnow).forEach((c,i)=>{
+      c.className = "cell";
+      if(i<n){ c.classList.add("filled","blue"); }
+      // 满一排（前5）时给上排整体加"满行"高亮，铺满两排时全高亮
+      if(n>=5 && i<5) c.classList.add("full-row");
+      if(n===10) c.classList.add("full-row");
+    });
+    $("know-num").firstChild.textContent = n; // 更新数字（保留 span.word）
+    $("know-word").textContent = CN[n];
+    $("v-know").textContent = n;
+    $("s-know").style.setProperty("--f", ((n-6)/(10-6)*100)+"%");
+    // chip 高亮
+    document.querySelectorAll("#know-chips .chip").forEach(ch=>{
+      ch.classList.toggle("on", +ch.dataset.n===n);
+    });
+
+    const top = Math.min(n,5), bot = Math.max(0,n-5);
+    if(n<10){
+      $("know-story").innerHTML =
+        `<b class="blue">${n}</b> 个圈：上排放满 <b class="blue">${top}</b> 个，下排再放 <b class="blue">${bot}</b> 个。`;
+      $("know-hint").innerHTML =
+        `上排满 <b>5</b> 个，所以 <b>${n} 就是 5 再多 ${bot}</b>。记住"满5"，以后凑十就快了。`;
+    } else {
+      $("know-story").innerHTML =
+        `<b class="grn">10</b> 把两排 <b>正好铺满</b>！上排 <b class="blue">5</b> + 下排 <b class="blue">5</b> = <b class="grn">10</b>。`;
+      $("know-hint").innerHTML =
+        `十格阵铺满就是 <b class="grn">10</b>。以后加法"<b class="gold">先凑满十</b>"，靠的就是这一整格。`;
+    }
+  }
+  $("s-know").addEventListener("input", e=>{ know.n=+e.target.value; paintKnow(); });
+  document.querySelectorAll("#know-chips .chip").forEach(ch=>{
+    ch.addEventListener("click", ()=>{ know.n=+ch.dataset.n; paintKnow(); });
+  });
+
+  /* ---------------- 画面 B：加减法 ---------------- */
+  const frameCalc = $("frame-calc");
+  buildFrame(frameCalc);
+  // 状态
+  const calc = { mode:"add", a:6, b:3, total:9, take:4 };
+
+  function clampAdd(){
+    // 保证 a+b<=10：若超了，缩小刚动的那个由调用处保证；这里兜底夹取 b。
+    if(calc.a>10) calc.a=10; if(calc.a<0) calc.a=0;
+    if(calc.b<0) calc.b=0;
+    if(calc.a+calc.b>10) calc.b = 10-calc.a;
+  }
+  function clampSub(){
+    if(calc.total>10) calc.total=10; if(calc.total<0) calc.total=0;
+    if(calc.take<0) calc.take=0;
+    if(calc.take>calc.total) calc.take=calc.total;
+  }
+
+  function paintAdd(){
+    clampAdd();
+    const a=calc.a, b=calc.b, s=a+b;
+    cellsOf(frameCalc).forEach((c,i)=>{
+      c.className="cell";
+      if(i<a){ c.classList.add("filled","blue"); }
+      else if(i<a+b){ c.classList.add("filled","accent"); }
+    });
+    // 算式
+    $("calc-algo").innerHTML =
+      `<span class="a">${a}</span><span class="op">+</span><span class="b">${b}</span><span class="op">=</span><span class="res big">${s}</span>`;
+    // 说明
+    if(b===0 && a===0){
+      $("calc-story").innerHTML = `一个都还没放呢，拖动滑块放点子吧。`;
+    } else {
+      $("calc-story").innerHTML =
+        `先放 <b class="blue">${a}</b> 个蓝点，再放 <b class="acc">${b}</b> 个橙点，<br>合起来占了 <b class="grn">${s}</b> 格，就是 <b class="blue">${a}</b> + <b class="acc">${b}</b> = <b class="grn">${s}</b>。`;
+    }
+    // 提示
+    if(s===10){
+      $("calc-hint").innerHTML = `正好把十格阵 <b class="grn">铺满</b>！<b>${a}+${b}=10</b> 是要背熟的"凑十好朋友"。`;
+    } else {
+      $("calc-hint").innerHTML = `还差 <b class="gold">${10-s}</b> 格就满十。<b>${a}</b> 和 <b>${b}</b> 合起来是 <b class="grn">${s}</b>。`;
+    }
+    // 滑块与读数
+    $("v-add-a").textContent=a; $("v-add-b").textContent=b;
+    $("s-add-a").value=a; $("s-add-b").value=b;
+    $("s-add-a").style.setProperty("--f",(a/10*100)+"%");
+    $("s-add-b").style.setProperty("--f",(b/10*100)+"%");
+    // 若因夹取改动了 b，给个温和提示
+    $("add-note").textContent = "";
+  }
+
+  function paintSub(){
+    clampSub();
+    const t=calc.total, k=calc.take, r=t-k;
+    // 先放 total 个绿点；拿走最后 k 个 -> 标 gone
+    cellsOf(frameCalc).forEach((c,i)=>{
+      c.className="cell";
+      if(i<t){
+        if(i < t-k){ c.classList.add("filled","green"); } // 剩下的
+        else { c.classList.add("gone"); }                 // 被拿走的（淡虚影）
+      }
+    });
+    $("calc-algo").innerHTML =
+      `<span class="res" style="color:var(--green)">${t}</span><span class="op">−</span><span class="b">${k}</span><span class="op">=</span><span class="res big" style="color:var(--green)">${r}</span>`;
+    if(t===0){
+      $("calc-story").innerHTML = `一共 <b class="grn">0</b> 个，没得拿啦。拖"一共"放点子。`;
+    } else if(k===0){
+      $("calc-story").innerHTML = `一共 <b class="grn">${t}</b> 个，一个都没拿走，<br>还剩 <b class="grn">${r}</b> 个。`;
+    } else {
+      $("calc-story").innerHTML =
+        `先放 <b class="grn">${t}</b> 个，拿走 <b class="acc">${k}</b> 个（变淡的），<br>数数还亮着几个：剩 <b class="grn">${r}</b> 个。就是 <b class="grn">${t}</b> − <b class="acc">${k}</b> = <b class="grn">${r}</b>。`;
+    }
+    if(r===0 && t>0){
+      $("calc-hint").innerHTML = `全部拿走，<b class="grn">一个不剩</b>。<b>${t}−${t}=0</b>。`;
+    } else {
+      $("calc-hint").innerHTML = `亮着的圈就是答案。<b>${t}</b> 里去掉 <b>${k}</b>，剩 <b class="grn">${r}</b>。`;
+    }
+    $("v-sub-t").textContent=t; $("v-sub-k").textContent=k;
+    $("s-sub-t").value=t;
+    $("s-sub-k").max=t;               // 拿走不能超过总数
+    $("s-sub-k").value=k;
+    $("s-sub-t").style.setProperty("--f",(t/10*100)+"%");
+    $("s-sub-k").style.setProperty("--f",(t===0?0:k/t*100)+"%");
+  }
+
+  function paintCalc(){
+    if(calc.mode==="add"){
+      $("pick-add").style.display=""; $("pick-sub").style.display="none";
+      $("m-add").classList.add("on"); $("m-sub").classList.remove("on");
+      paintAdd();
+    } else {
+      $("pick-add").style.display="none"; $("pick-sub").style.display="";
+      $("m-sub").classList.add("on"); $("m-add").classList.remove("on");
+      paintSub();
+    }
+  }
+
+  // 加法滑块：动谁就固定谁，另一个必要时让位（保证 a+b<=10）
+  $("s-add-a").addEventListener("input", e=>{
+    calc.a=+e.target.value;
+    if(calc.a+calc.b>10) calc.b=10-calc.a;   // 蓝多了，橙让位
+    paintCalc();
+  });
+  $("s-add-b").addEventListener("input", e=>{
+    calc.b=+e.target.value;
+    if(calc.a+calc.b>10) calc.a=10-calc.b;   // 橙多了，蓝让位
+    paintCalc();
+  });
+  // 减法滑块
+  $("s-sub-t").addEventListener("input", e=>{
+    calc.total=+e.target.value;
+    if(calc.take>calc.total) calc.take=calc.total; // 拿走不能超过一共
+    paintCalc();
+  });
+  $("s-sub-k").addEventListener("input", e=>{
+    calc.take=+e.target.value;
+    if(calc.take>calc.total) calc.take=calc.total;
+    paintCalc();
+  });
+  // 模式切换
+  $("m-add").addEventListener("click", ()=>{ calc.mode="add"; paintCalc(); });
+  $("m-sub").addEventListener("click", ()=>{ calc.mode="sub"; paintCalc(); });
+
+  /* ---------------- 顶部两画面切换 ---------------- */
+  function showTab(which){
+    const isKnow = which==="know";
+    $("tab-know").classList.toggle("on", isKnow);
+    $("tab-calc").classList.toggle("on", !isKnow);
+    $("panel-know").classList.toggle("on", isKnow);
+    $("panel-calc").classList.toggle("on", !isKnow);
+  }
+  $("tab-know").addEventListener("click", ()=>showTab("know"));
+  $("tab-calc").addEventListener("click", ()=>showTab("calc"));
+
+  // 初始渲染
+  paintKnow();
+  paintCalc();
+})();
+</script>
+</body>
+</html>

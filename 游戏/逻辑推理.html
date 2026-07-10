@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>逻辑推理 · 排除法闯关 · 思维训练营</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:820px;margin-bottom:clamp(16px,2.6vw,26px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* ---------- 关卡切换 ---------- */
+  .levels{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:clamp(6px,1.6vw,12px) 0 clamp(14px,2.4vw,20px)}
+  .levels button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:.92rem;color:var(--ink-soft);padding:9px 15px;border-radius:14px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent;
+    display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;min-width:88px}
+  .levels button .lv-n{font-size:.72rem;letter-spacing:.08em;color:var(--ink-faint);font-weight:700}
+  .levels button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .levels button:hover .lv-n{color:var(--accent-soft)}
+  .levels button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .levels button.on .lv-n{color:var(--accent-soft)}
+  .levels button.on:hover{background:var(--accent);border-color:var(--accent)}
+  .levels button.done-badge{position:relative}
+  .levels button.done-badge::after{content:"✓";position:absolute;top:-6px;right:-6px;width:18px;height:18px;
+    background:var(--green);color:#fff;border-radius:50%;font-size:.68rem;font-weight:800;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(43,58,85,.2)}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(900px,100%)}
+
+  /* ---------- 关卡说明条 ---------- */
+  .level-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    margin-bottom:clamp(14px,2.4vw,20px);padding-bottom:clamp(12px,2vw,16px);border-bottom:1px dashed var(--paper-line)}
+  .level-bar .lv-title{font-size:1.12rem;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:10px}
+  .level-bar .lv-title .num{flex:0 0 auto;width:30px;height:30px;border-radius:10px;background:var(--accent-wash);
+    color:var(--accent);font-size:.95rem;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .level-bar .lv-desc{font-size:.92rem;color:var(--ink-soft);line-height:1.5;flex:1 1 240px;min-width:180px}
+  .score{display:flex;gap:8px;flex-wrap:wrap}
+  .score .chip{display:inline-flex;align-items:center;gap:6px;background:#efe7d6;border:1px solid var(--paper-line);
+    color:var(--ink-soft);border-radius:999px;padding:6px 13px;font-size:.84rem;font-weight:800;white-space:nowrap}
+  .score .chip b{color:var(--accent);font-weight:800}
+  .score .chip.streak b{color:var(--green)}
+
+  /* ---------- 场景故事 ---------- */
+  .scene{background:#f7ecd2;border:1px solid #e3caa0;border-radius:16px;padding:12px 16px;
+    margin-bottom:clamp(14px,2.4vw,18px);font-size:.98rem;line-height:1.55;color:var(--ink)}
+  .scene b{color:var(--gold)}
+
+  /* ---------- 条件卡（蓝） ---------- */
+  .clues-label{font-size:.86rem;font-weight:800;color:var(--blue);letter-spacing:.04em;margin:0 0 10px 2px}
+  .clues{display:grid;gap:9px;margin-bottom:clamp(16px,2.6vw,22px)}
+  @media(min-width:640px){.clues{grid-template-columns:repeat(2,1fr)}}
+  .clue{display:flex;align-items:flex-start;gap:10px;background:var(--blue-wash);
+    border:1px solid #b9d2e8;border-radius:14px;padding:10px 14px;transition:box-shadow .2s,transform .2s}
+  .clue .no{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;
+    font-size:.82rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .clue .tx{font-size:.98rem;line-height:1.5;color:var(--ink);font-weight:600}
+  .clue .tx b.pos{color:var(--green)} .clue .tx b.neg{color:var(--accent)} .clue .tx b.rel{color:var(--blue)}
+  .clue.flash{box-shadow:0 0 0 3px var(--gold);transform:translateX(2px)}
+
+  /* ---------- 推理表格 ---------- */
+  .table-wrap{overflow-x:auto;display:flex;justify-content:center;margin:clamp(6px,1.4vw,10px) 0 clamp(12px,2vw,16px)}
+  table.grid{border-collapse:separate;border-spacing:0;margin:0 auto}
+  table.grid th,table.grid td{padding:0}
+  table.grid th.corner{background:transparent}
+  table.grid th.colh, table.grid th.rowh{font-weight:800;font-size:clamp(.8rem,1.9vw,.98rem);color:var(--ink);white-space:nowrap;padding:6px 8px}
+  table.grid th.colh{color:var(--accent)}
+  table.grid th.rowh{color:var(--blue);text-align:right;padding-right:12px}
+  .cell{width:clamp(46px,9.5vw,64px);height:clamp(46px,9.5vw,64px);
+    border:1.5px solid var(--paper-line);background:#fdfaf3;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(1.2rem,3.6vw,1.6rem);font-weight:800;line-height:1;
+    cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+    transition:background .18s,border-color .18s,transform .12s;position:relative}
+  table.grid tbody tr:first-child td:first-of-type .cell{border-top-left-radius:14px}
+  table.grid tbody tr:first-child td:last-child .cell{border-top-right-radius:14px}
+  table.grid tbody tr:last-child td:first-of-type .cell{border-bottom-left-radius:14px}
+  table.grid tbody tr:last-child td:last-child .cell{border-bottom-right-radius:14px}
+  .cell:hover{border-color:var(--accent-soft);z-index:2}
+  .cell .mark{display:inline-block;transform:scale(.2);opacity:0;transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .22s}
+  .cell.on .mark{transform:scale(1);opacity:1}
+  .cell.yes{background:#eef6ee;border-color:#bcd9c2}
+  .cell.yes .mark{color:var(--green)}
+  .cell.no{background:#fbe8e1;border-color:#f0c3b2}
+  .cell.no .mark{color:var(--accent)}
+  .cell.answer{background:#f7ecd2;border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+  .cell.answer .mark{color:var(--gold)}
+  .cell.hi{animation:cellpulse .5s ease}
+  @keyframes cellpulse{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+
+  .legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:0 0 clamp(10px,1.8vw,14px);font-size:.88rem;color:var(--ink-soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .legend .sw{width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.95rem}
+  .legend .sw.y{background:#eef6ee;border:1.5px solid #bcd9c2;color:var(--green)}
+  .legend .sw.n{background:#fbe8e1;border:1.5px solid #f0c3b2;color:var(--accent)}
+  .legend .sw.g{background:#f7ecd2;border:1.5px solid var(--gold);color:var(--gold)}
+
+  /* ---------- 提示 ---------- */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;
+    min-height:2.9em;margin:0 0 clamp(12px,2.2vw,18px);color:var(--ink-soft);font-size:1.02rem;
+    line-height:1.55;transition:color .2s;padding:0 6px}
+  .hint b.blue{color:var(--blue)} .hint b.acc{color:var(--accent)} .hint b.grn{color:var(--green)} .hint b.gold{color:var(--gold)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  /* ---------- 控制条 ---------- */
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(6px,1.4vw,10px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .controls button:disabled{opacity:.45;cursor:not-allowed;transform:none;border-color:var(--paper-line);color:var(--ink-faint)}
+  .controls button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .controls button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+  .controls button.primary:disabled{background:var(--ink-faint);border-color:var(--ink-faint);color:#fdfaf3;opacity:.5}
+
+  /* ---------- 完成横幅 ---------- */
+  .banner{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1)}
+  .banner.show{grid-template-rows:1fr;margin-top:clamp(14px,2.4vw,20px)}
+  .banner-inner{min-height:0}
+  .banner .card{background:linear-gradient(180deg,#eef6ee,#e2efe4);border:1px solid #bcd9c2;
+    border-radius:18px;padding:16px 20px;text-align:center;color:var(--ink)}
+  .banner .card .big{font-size:1.14rem;font-weight:800;color:var(--green)}
+  .banner .card .small{margin-top:6px;color:var(--ink-soft);font-size:.96rem;line-height:1.6}
+  .banner .card b.gold{color:var(--gold)} .banner .card b.grn{color:var(--green)}
+
+  .note{text-align:center;color:var(--ink-faint);font-size:.85rem;margin-top:clamp(14px,2.4vw,20px);line-height:1.6}
+</style>
+</head>
+<body>
+  <a href="大厅.html" class="back-link">← 游戏大厅</a>
+
+  <header>
+    <div class="kicker">思维训练营 · 逻辑</div>
+    <h1>把不可能的<em>排除掉</em></h1>
+    <p class="sub">读懂线索，把每个人还<b>可能</b>对应的格子都圈上 <b>✓</b>，再一步步排掉不可能的。<br>缩到每人每样都只剩一个 ✓，就是答案——这就是<b>排除法</b>。5 关越来越难，每关都能<b>换新题</b>。</p>
+  </header>
+
+  <!-- 关卡切换 -->
+  <div class="levels" id="levels"></div>
+
+  <div class="stage">
+    <!-- 关卡说明 + 计分 -->
+    <div class="level-bar">
+      <div class="lv-title"><span class="num" id="lv-num">1</span><span id="lv-name">第一关</span></div>
+      <div class="lv-desc" id="lv-desc"></div>
+      <div class="score">
+        <span class="chip">本关做对 <b id="sc-solved">0</b></span>
+        <span class="chip streak">连对 <b id="sc-streak">0</b></span>
+      </div>
+    </div>
+
+    <!-- 场景 -->
+    <div class="scene" id="scene"></div>
+
+    <!-- 条件 -->
+    <div class="clues-label">🔎 线索（全部都要满足）</div>
+    <div class="clues" id="clues"></div>
+
+    <!-- 推理表格 -->
+    <div class="table-wrap"><table class="grid" id="grid"></table></div>
+
+    <div class="legend">
+      <span><span class="sw y">✓</span>可能（你圈的）</span>
+      <span><span class="sw g">✓</span>正确答案</span>
+      <span><span class="sw n">✗</span>排除（只在演示里）</span>
+    </div>
+
+    <!-- 提示 -->
+    <div class="hint" id="hint"></div>
+
+    <div class="controls">
+      <button id="btn-check" class="primary">✅ 检查我的答案</button>
+      <button id="btn-step">▶ 分步演示排除法</button>
+      <button id="btn-clear">↺ 清空重填</button>
+      <button id="btn-next">🔄 换一题</button>
+    </div>
+
+    <!-- 完成横幅 -->
+    <div class="banner" id="banner">
+      <div class="banner-inner"><div class="card">
+        <div class="big" id="banner-big">推理正确！🎉</div>
+        <div class="small" id="banner-text"></div>
+      </div></div>
+    </div>
+
+    <p class="note">怎么玩：一个人可能对应哪几样，就把那几个格子都点上 <b>✓</b>（点一下打 ✓，再点一下取消）。顺着线索把不可能的 ✓ 一个个点掉，直到<b>每个人、每样东西都只剩一个 ✓</b>，那就是答案——点“检查”。想看排除法怎么走，点“分步演示”。</p>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     ★★★ 数学核心 —— 与 游戏/verify_logic.mjs 完全一致 ★★★
+     （countSolutions / eliminationSolve / makePuzzle 一字不差搬来，
+      并已被 Node 断言 5 万题验证：每题唯一解、可纯排除法推出、难度递进）
+     ============================================================ */
+
+  // ---- 随机（页面用真随机；出题即时生成，无需可复现）----
+  function mulberry32(seed){
+    let a = seed>>>0;
+    return function(){
+      a|=0; a=(a+0x6D2B79F5)|0;
+      let t=Math.imul(a^(a>>>15),1|a);
+      t=(t+Math.imul(t^(t>>>7),61|t))^t;
+      return ((t^(t>>>14))>>>0)/4294967296;
+    };
+  }
+  function shuffle(arr,rnd){
+    for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+    return arr;
+  }
+  function randomSolution(n,rnd){
+    const s=Array.from({length:n},(_,i)=>i); return shuffle(s,rnd);
+  }
+
+  // ---- clue: {type:"pos",p,i} {type:"neg",p,i} {type:"rel",p,q,cmp} ----
+  function checkClue(perm,c){
+    switch(c.type){
+      case "pos": return perm[c.p]===c.i;
+      case "neg": return perm[c.p]!==c.i;
+      case "rel": return c.cmp==="less" ? perm[c.p]<perm[c.q] : perm[c.p]>perm[c.q];
+      default: throw new Error("未知线索 "+c.type);
+    }
+  }
+  function countSolutions(n,clues,stopAt){
+    const perm=new Array(n), used=new Array(n).fill(false);
+    let count=0, first=null; const cap=stopAt||Infinity;
+    (function rec(pos){
+      if(count>=cap) return;
+      if(pos===n){
+        for(let k=0;k<clues.length;k++) if(!checkClue(perm,clues[k])) return;
+        count++; if(!first) first=perm.slice(); return;
+      }
+      for(let i=0;i<n;i++){
+        if(used[i]) continue;
+        used[i]=true; perm[pos]=i; rec(pos+1); used[i]=false;
+      }
+    })(0);
+    return {count,first};
+  }
+
+  function buildCluePool(n,solution,allowRel){
+    const pool=[];
+    for(let p=0;p<n;p++){
+      pool.push({type:"pos",p,i:solution[p]});
+      for(let i=0;i<n;i++) if(i!==solution[p]) pool.push({type:"neg",p,i});
+    }
+    if(allowRel){
+      for(let p=0;p<n;p++) for(let q=0;q<n;q++){
+        if(p===q) continue;
+        if(solution[p]<solution[q]) pool.push({type:"rel",p,q,cmp:"less"});
+        else pool.push({type:"rel",p,q,cmp:"greater"});
+      }
+    }
+    return pool;
+  }
+
+  const LEVELS = {
+    1:{n:3,allowRel:false,maxPos:1,minNeg:1,label:"3人3物 · 1条肯定+排除"},
+    2:{n:3,allowRel:false,maxPos:0,minNeg:2,label:"3人3物 · 全靠否定排除"},
+    3:{n:4,allowRel:false,maxPos:1,minNeg:2,label:"4人4物 · 肯定否定混合"},
+    4:{n:4,allowRel:true, maxPos:1,minNeg:2,label:"4人4物 · 出现“比…大/小”相对线索"},
+    5:{n:5,allowRel:true, maxPos:1,minNeg:3,label:"5人5物 · 多步排除+相对线索"},
+  };
+
+  const isPos=c=>c.type==="pos";
+  const isNegRel=c=>c.type==="neg"||c.type==="rel";
+
+  // ---- 人类排除法求解器（页面分步演示 & 出题可解性门槛都用它）----
+  function eliminationSolve(n,clues){
+    const grid=Array.from({length:n},()=>Array(n).fill(null));
+    let rounds=0;
+    function setNo(p,i){ if(grid[p][i]===null) grid[p][i]=false; }
+    function setYes(p,i){
+      if(grid[p][i]===true) return;
+      grid[p][i]=true;
+      for(let k=0;k<n;k++){ if(k!==i) setNo(p,k); if(k!==p) setNo(k,i); }
+    }
+    for(const c of clues){
+      if(c.type==="pos") setYes(c.p,c.i);
+      else if(c.type==="neg") setNo(c.p,c.i);
+    }
+    let changed=true, guard=0;
+    while(changed && guard++<300){
+      changed=false; rounds++;
+      for(const c of clues){
+        if(c.type!=="rel") continue;
+        const lo=c.cmp==="less"?c.p:c.q;
+        const hi=c.cmp==="less"?c.q:c.p;
+        let hiMax=-1, loMin=n;
+        for(let v=0;v<n;v++){
+          if(grid[hi][v]!==false){ if(v>hiMax) hiMax=v; }
+          if(grid[lo][v]!==false){ if(v<loMin) loMin=v; }
+        }
+        for(let v=0;v<n;v++){
+          if(grid[lo][v]===null && v>=hiMax){ grid[lo][v]=false; changed=true; }
+          if(grid[hi][v]===null && v<=loMin){ grid[hi][v]=false; changed=true; }
+        }
+      }
+      for(let p=0;p<n;p++){
+        if(grid[p].includes(true)) continue;
+        const cand=[]; for(let i=0;i<n;i++) if(grid[p][i]!==false) cand.push(i);
+        if(cand.length===1){ setYes(p,cand[0]); changed=true; }
+      }
+      for(let i=0;i<n;i++){
+        let done=false; for(let p=0;p<n;p++) if(grid[p][i]===true){done=true;break;}
+        if(done) continue;
+        const cand=[]; for(let p=0;p<n;p++) if(grid[p][i]!==false) cand.push(p);
+        if(cand.length===1){ setYes(cand[0],i); changed=true; }
+      }
+    }
+    const sol=Array(n).fill(-1); let complete=true;
+    for(let p=0;p<n;p++){
+      let c=0; for(let i=0;i<n;i++) if(grid[p][i]===true){sol[p]=i;c++;}
+      if(c!==1) complete=false;
+    }
+    return {solved:complete,rounds,sol};
+  }
+
+  function makePuzzle(level,rnd){
+    const cfg=LEVELS[level]; const n=cfg.n;
+    for(let attempt=0;attempt<60;attempt++){
+      const solution=randomSolution(n,rnd);
+      const pool=buildCluePool(n,solution,cfg.allowRel);
+      const posPool=shuffle(pool.filter(isPos),rnd);
+      const otherPool=shuffle(pool.filter(isNegRel),rnd);
+      const chosen=[];
+      const nPos=Math.min(cfg.maxPos,posPool.length);
+      for(let k=0;k<nPos;k++) chosen.push(posPool[k]);
+      let idx=0;
+      while(countSolutions(n,chosen,2).count>1 && idx<otherPool.length) chosen.push(otherPool[idx++]);
+      if(countSolutions(n,chosen,2).count!==1) continue;
+
+      function tryDrop(pred){
+        for(let k=chosen.length-1;k>=0;k--){
+          if(!pred(chosen[k])) continue;
+          const negRelLeft=chosen.filter((c,j)=>j!==k&&isNegRel(c)).length;
+          if(isNegRel(chosen[k]) && negRelLeft<cfg.minNeg) continue;
+          const trial=chosen.slice(0,k).concat(chosen.slice(k+1));
+          if(countSolutions(n,trial,2).count===1) chosen.splice(k,1);
+        }
+      }
+      tryDrop(isPos); tryDrop(isNegRel);
+
+      const negRelCount=chosen.filter(isNegRel).length;
+      const posCount=chosen.filter(isPos).length;
+      if(negRelCount>=cfg.minNeg && posCount<=cfg.maxPos &&
+         countSolutions(n,chosen,2).count===1 && eliminationSolve(n,chosen).solved){
+        shuffle(chosen,rnd);
+        return {n,solution,clues:chosen,level};
+      }
+    }
+    // 兜底：死守 唯一解 + 可排除法解出
+    for(let attempt=0;attempt<200;attempt++){
+      const solution=randomSolution(n,rnd);
+      const pool=buildCluePool(n,solution,cfg.allowRel);
+      const otherPool=shuffle(pool.filter(isNegRel),rnd);
+      const posPool=shuffle(pool.filter(isPos),rnd);
+      const chosen=[]; let idx=0;
+      while(countSolutions(n,chosen,2).count>1 && idx<otherPool.length) chosen.push(otherPool[idx++]);
+      let pk=0;
+      while((countSolutions(n,chosen,2).count>1 || !eliminationSolve(n,chosen).solved) && pk<posPool.length) chosen.push(posPool[pk++]);
+      if(countSolutions(n,chosen,2).count===1 && eliminationSolve(n,chosen).solved){
+        shuffle(chosen,rnd);
+        return {n,solution,clues:chosen,level,_fallback:true};
+      }
+    }
+    const solution=randomSolution(n,rnd);
+    const clues=[]; for(let p=0;p<n;p++) clues.push({type:"pos",p,i:solution[p]});
+    shuffle(clues,rnd);
+    return {n,solution,clues,level,_fallback:true};
+  }
+
+  /* ============================================================
+     ★★★ 内容层 —— 把抽象的 人×物 穿上主题外衣 ★★★
+     每关一组主题池；rel 需要“有序物域”，故这些主题的 items
+     天然有序（座位/名次/楼层/个数…），"比…靠前/大/小" 才讲得通。
+     物的下标 0..n-1 = 有序域上的位置（0 最小/最靠前）。
+     ============================================================ */
+
+  // 名字池（按需取前 n 个，随机洗牌避免固定搭配）
+  const NAME_POOL = ["小红","小明","小刚","丁丁","乐乐","可可","阿力","果果","天天","米米","豆豆","朵朵"];
+
+  // 有序主题：items 从“小/前”到“大/后”排列，relText(a,b) 描述 a 的位置 < b 的位置
+  const THEMES = [
+    {
+      key:"seat",
+      name:"排座位",
+      unit(n){ return { items: Array.from({length:n},(_,i)=>`第${i+1}排`),
+        verb:"坐", scene:(names,items)=>`${names.join("、")} ${n}个小朋友坐在前${n}排，一人一排。他们各坐哪一排？`,
+        pos:(a,b)=>`<b class="pos">${a}</b>坐<b class="pos">${b}</b>。`,
+        neg:(a,b)=>`<b class="neg">${a}</b>不坐<b class="neg">${b}</b>。`,
+        rel:(a,b)=>`<b class="rel">${a}</b>坐得比<b class="rel">${b}</b>更靠前。` }; }
+    },
+    {
+      key:"rank",
+      name:"比名次",
+      unit(n){ return { items: Array.from({length:n},(_,i)=>`第${i+1}名`),
+        verb:"得", scene:(names)=>`跑步比赛，${names.join("、")} 分获前${n}名，没有并列。谁是第几名？`,
+        pos:(a,b)=>`<b class="pos">${a}</b>是<b class="pos">${b}</b>。`,
+        neg:(a,b)=>`<b class="neg">${a}</b>不是<b class="neg">${b}</b>。`,
+        rel:(a,b)=>`<b class="rel">${a}</b>的名次比<b class="rel">${b}</b>更靠前（更快）。` }; }
+    },
+    {
+      key:"floor",
+      name:"住几楼",
+      unit(n){ return { items: Array.from({length:n},(_,i)=>`${i+1}楼`),
+        verb:"住", scene:(names)=>`一栋${n}层小楼，${names.join("、")} 各住一层。谁住几楼？`,
+        pos:(a,b)=>`<b class="pos">${a}</b>住<b class="pos">${b}</b>。`,
+        neg:(a,b)=>`<b class="neg">${a}</b>不住<b class="neg">${b}</b>。`,
+        rel:(a,b)=>`<b class="rel">${a}</b>住得比<b class="rel">${b}</b>更低。` }; }
+    },
+    {
+      key:"candy",
+      name:"数糖果",
+      unit(n){
+        // n 个互不相同的糖果数（升序），下标即“第几少”
+        const counts = Array.from({length:n},(_,i)=>(i+2)); // 2,3,4,...（都不同）
+        return { items: counts.map(c=>`${c}颗`),
+        verb:"有", scene:(names)=>`${names.join("、")} 每人分到的糖果颗数都不一样。谁有几颗？`,
+        pos:(a,b)=>`<b class="pos">${a}</b>有<b class="pos">${b}</b>糖。`,
+        neg:(a,b)=>`<b class="neg">${a}</b>不是<b class="neg">${b}</b>糖。`,
+        rel:(a,b)=>`<b class="rel">${a}</b>的糖比<b class="rel">${b}</b>更少。` }; }
+    },
+  ];
+
+  // 非有序主题（只在“无 rel”的关卡用，题材更活泼）
+  const THEMES_NOMINAL = [
+    {
+      key:"book", name:"分书",
+      unit(n){ const pool=["语文","数学","品德","科学","美术"]; const items=pool.slice(0,n).map(x=>x+"书");
+        return { items, verb:"拿", scene:(names)=>`${names.join("、")} 每人拿一本不同的书。谁拿哪本？`,
+          pos:(a,b)=>`<b class="pos">${a}</b>拿<b class="pos">${b}</b>。`,
+          neg:(a,b)=>`<b class="neg">${a}</b>不拿<b class="neg">${b}</b>。` }; }
+    },
+    {
+      key:"fruit", name:"选水果",
+      unit(n){ const pool=["苹果","香蕉","橘子","葡萄","西瓜"]; const items=pool.slice(0,n);
+        return { items, verb:"选", scene:(names)=>`${names.join("、")} 每人挑一种不同的水果。谁选了什么？`,
+          pos:(a,b)=>`<b class="pos">${a}</b>选<b class="pos">${b}</b>。`,
+          neg:(a,b)=>`<b class="neg">${a}</b>不选<b class="neg">${b}</b>。` }; }
+    },
+    {
+      key:"pet", name:"养宠物",
+      unit(n){ const pool=["小猫","小狗","小兔","金鱼","小鸟"]; const items=pool.slice(0,n);
+        return { items, verb:"养", scene:(names)=>`${names.join("、")} 每人养一只不同的小宠物。谁养谁？`,
+          pos:(a,b)=>`<b class="pos">${a}</b>养<b class="pos">${b}</b>。`,
+          neg:(a,b)=>`<b class="neg">${a}</b>不养<b class="neg">${b}</b>。` }; }
+    },
+    {
+      key:"color", name:"涂颜色",
+      unit(n){ const pool=["红色","黄色","蓝色","绿色","紫色"]; const items=pool.slice(0,n);
+        return { items, verb:"涂", scene:(names)=>`${names.join("、")} 每人用一种不同的颜色。谁用什么颜色？`,
+          pos:(a,b)=>`<b class="pos">${a}</b>用<b class="pos">${b}</b>。`,
+          neg:(a,b)=>`<b class="neg">${a}</b>不用<b class="neg">${b}</b>。` }; }
+    },
+  ];
+
+  const LV_NAMES = ["","第一关","第二关","第三关","第四关","第五关"];
+  const LV_DESCS = {
+    1:"3 个人、3 样东西。给你 1 条“是”和几条“不是”，靠排除锁定答案。",
+    2:"还是 3×3，但全是“不是”——没有一条直接告诉你答案，全靠排除。",
+    3:"升到 4×4。人和东西都多了一个，排除的步数也多了。",
+    4:"4×4，出现<b>“比…大/小、比…靠前”</b>这类相对线索，要顺着比较推。",
+    5:"5×5 大表格，多条相对线索交织，需要一步一步排除到底。",
+  };
+
+  /* ============================================================
+     状态
+     ============================================================ */
+  let level = 1;
+  let puzzle = null;       // 当前题（含抽象 solution/clues + 主题文案）
+  let cells = [];          // cells[p][i] = null/true/false（玩家表）
+  let playing = false;     // 分步演示中
+  let playTimer = null;
+  let revealed = false;    // 是否已展示答案（金色）
+  const scoreByLevel = {1:{solved:0,streak:0},2:{solved:0,streak:0},3:{solved:0,streak:0},4:{solved:0,streak:0},5:{solved:0,streak:0}};
+  const clearedLevels = new Set();  // 本关至少做对过一题
+
+  /* ============================================================
+     出题：生成抽象题 → 套主题 → 生成展示用文案
+     ============================================================ */
+  function pickTheme(level){
+    const cfg = LEVELS[level];
+    const rnd = mulberry32((Math.random()*1e9)>>>0);
+    // 有 rel 的关卡必须用“有序主题”；无 rel 的关卡两类都能用（偏活泼的 nominal）
+    const src = cfg.allowRel ? THEMES : THEMES_NOMINAL.concat(THEMES);
+    return src[Math.floor(rnd()*src.length)];
+  }
+
+  function newPuzzle(){
+    const cfg = LEVELS[level];
+    const rnd = mulberry32((Math.random()*4294967296)>>>0);
+    const core = makePuzzle(level, rnd);      // {n, solution, clues}
+    const n = core.n;
+
+    const theme = pickTheme(level);
+    const unit = theme.unit(n);
+    const names = shuffle(NAME_POOL.slice(), rnd).slice(0, n);
+    const items = unit.items.slice();
+
+    // 生成每条线索的中文文案
+    const clueTexts = core.clues.map(c=>{
+      if(c.type==="pos") return unit.pos(names[c.p], items[c.i]);
+      if(c.type==="neg") return unit.neg(names[c.p], items[c.i]);
+      // rel: p 的物序号 < q 的物序号 → “p 比 q 更(小/前)”
+      const lo = c.cmp==="less" ? c.p : c.q;
+      const hi = c.cmp==="less" ? c.q : c.p;
+      return unit.rel(names[lo], names[hi]);
+    });
+
+    puzzle = {
+      n, solution: core.solution, clues: core.clues,
+      names, items, verb: unit.verb,
+      scene: unit.scene(names, items),
+      clueTexts, theme: theme.key,
+    };
+
+    revealed = false;
+    resetCells();
+    buildScene();
+    buildClues();
+    buildGrid();
+    $("banner").classList.remove("show");
+    setControlsEnabled(true);
+    setHint(`先读线索，给每个人把还<b>可能</b>对应的格子都打上 <b class="grn">✓</b>，再一步步把不可能的点掉。不会就点“<b>分步演示</b>”。`);
+  }
+
+  function resetCells(){ cells = Array.from({length:puzzle.n},()=>Array(puzzle.n).fill(null)); }
+
+  /* ============================================================
+     渲染
+     ============================================================ */
+  function buildScene(){ $("scene").innerHTML = "🧩 " + puzzle.scene; }
+
+  function buildClues(){
+    const wrap = $("clues"); wrap.innerHTML = "";
+    puzzle.clueTexts.forEach((tx,idx)=>{
+      const div = document.createElement("div");
+      div.className = "clue";
+      div.innerHTML = `<span class="no">${idx+1}</span><span class="tx">${tx}</span>`;
+      wrap.appendChild(div);
+    });
+  }
+
+  function buildGrid(){
+    const p = puzzle, n = p.n;
+    let html = "<thead><tr><th class='corner'></th>";
+    p.items.forEach(it => html += `<th class="colh">${it}</th>`);
+    html += "</tr></thead><tbody>";
+    for(let r=0;r<n;r++){
+      html += `<tr><th class="rowh">${p.names[r]}</th>`;
+      for(let c=0;c<n;c++) html += `<td><div class="cell" data-p="${r}" data-i="${c}"><span class="mark"></span></div></td>`;
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    $("grid").innerHTML = html;
+    $("grid").querySelectorAll(".cell").forEach(el=>{
+      el.addEventListener("click", ()=>{
+        if(playing) return;
+        onCellClick(Number(el.dataset.p), Number(el.dataset.i));
+      });
+    });
+  }
+
+  function cellEl(p,i){ return $("grid").querySelector(`.cell[data-p="${p}"][data-i="${i}"]`); }
+
+  function paintCell(p,i,{pulse=false}={}){
+    const el = cellEl(p,i); if(!el) return;
+    const v = cells[p][i]; const mark = el.querySelector(".mark");
+    el.classList.remove("yes","no","on","answer");
+    if(v===true){
+      mark.textContent="✓";
+      if(revealed && puzzle.solution[p]===i) el.classList.add("answer");
+      else el.classList.add("yes");
+      el.classList.add("on");
+    } else if(v===false){
+      mark.textContent="✗"; el.classList.add("no","on");
+    } else { mark.textContent=""; }
+    if(pulse){ el.classList.remove("hi"); void el.offsetWidth; el.classList.add("hi"); }
+  }
+  function paintAll(){ for(let p=0;p<puzzle.n;p++) for(let i=0;i<puzzle.n;i++) paintCell(p,i); }
+
+  /* ============================================================
+     玩家手动填：空 → ✓ → 空（只用✓圈"可能"，不引入✗、不自动排除）
+     思考方式：把某人还可能对应的每个格子都点✓；随着推理，
+     把排掉的✓再点掉，直到每行每列只剩一个✓——那就是答案。
+     （✗ 只在“分步演示”里出现，用来教排除法本身）
+     ============================================================ */
+  function onCellClick(p,i){
+    if(revealed){ revealed=false; }         // 手动编辑取消金色态
+    $("banner").classList.remove("show");
+    cells[p][i] = (cells[p][i]===true) ? null : true;   // 空 ↔ ✓
+    paintCell(p,i,{pulse: cells[p][i]===true});
+    liveHint();
+  }
+
+  function gridComplete(){
+    const n=puzzle.n;
+    for(let p=0;p<n;p++){ let c=0; for(let i=0;i<n;i++) if(cells[p][i]===true) c++; if(c!==1) return false; }
+    for(let i=0;i<n;i++){ let c=0; for(let p=0;p<n;p++) if(cells[p][i]===true) c++; if(c!==1) return false; }
+    return true;
+  }
+  function currentSol(){
+    const n=puzzle.n, s=Array(n).fill(-1);
+    for(let p=0;p<n;p++) for(let i=0;i<n;i++) if(cells[p][i]===true) s[p]=i;
+    return s;
+  }
+  function sameSol(a,b){ return a.length===b.length && a.every((v,k)=>v===b[k]); }
+
+  function liveHint(){
+    if(!gridComplete()){
+      const filled = currentSol().filter(v=>v>=0).length;
+      if(filled>0) setHint(`慢慢缩小：把排掉的 <b class="grn">✓</b> 再点掉，让每个人、每样东西都只剩一个 ✓。`);
+      else setHint(`点格子打 <b class="grn">✓</b>，把某人还<b>可能</b>对应的都先圈上；再点一下取消。`);
+    } else {
+      setHint(`每人每样都只剩一个 <b class="grn">✓</b> 了！点 <b class="grn">检查我的答案</b> 看看对不对。`);
+    }
+  }
+
+  /* ============================================================
+     检查答案
+     ============================================================ */
+  function checkAnswer(){
+    if(playing) return;
+    if(!gridComplete()){
+      // 还没缩到"每行每列恰好一个✓"——指出是哪种情况
+      const multi = hasMultiMark();
+      if(multi) setHint(`还有人（或东西）圈了 <b class="acc">不止一个</b> ✓。再排一排，把不可能的 ✓ 点掉，直到每行每列只剩一个。`, "warn");
+      else setHint(`还有人（或东西）<b class="acc">一个 ✓ 都没圈</b>。给每个人都圈上还可能对应的格子，再慢慢缩小。`, "warn");
+      pulseUnsettled();
+      return;
+    }
+    const s = currentSol();
+    if(sameSol(s, puzzle.solution)){
+      revealed = true; paintAll();
+      onSolvedCorrectly();
+    } else {
+      // 每行每列都只剩一个✓了，但和线索对不上：指出被违反的那条
+      const bad = puzzle.clues.find(c=>!checkClue(s,c));
+      let why = "有条线索没满足，再对照检查一下。";
+      if(bad){
+        const idx = puzzle.clues.indexOf(bad);
+        flashClueByIndex(idx);
+        why = `第 <b class="acc">${idx+1}</b> 条线索没满足——按它再想想哪里圈错了。`;
+      }
+      const sc = scoreByLevel[level]; sc.streak = 0; renderScore();
+      setHint(why, "warn");
+    }
+  }
+
+  // 是否存在"某行或某列圈了多于一个✓"
+  function hasMultiMark(){
+    const n=puzzle.n;
+    for(let p=0;p<n;p++){ let c=0; for(let i=0;i<n;i++) if(cells[p][i]===true) c++; if(c>1) return true; }
+    for(let i=0;i<n;i++){ let c=0; for(let p=0;p<n;p++) if(cells[p][i]===true) c++; if(c>1) return true; }
+    return false;
+  }
+
+  function onSolvedCorrectly(){
+    const sc = scoreByLevel[level];
+    sc.solved += 1; sc.streak += 1;
+    clearedLevels.add(level);
+    renderScore(); renderLevels();
+    showBanner(true);
+    const streakMsg = sc.streak>=2 ? `连对 <b class="grn">${sc.streak}</b> 题！` : ``;
+    setHint(`完全正确！一步步排除，你缩到了唯一答案。${streakMsg}点 <b class="gold">换一题</b> 再来一道。`, "good");
+  }
+
+  // 脉冲提示"还没缩到一个✓"的行（0个或多个✓的人），引导继续排
+  function pulseUnsettled(){
+    const n=puzzle.n;
+    for(let p=0;p<n;p++){
+      let c=0; for(let i=0;i<n;i++) if(cells[p][i]===true) c++;
+      if(c!==1){ const el=cellEl(p,0); if(el){ el.classList.remove("hi"); void el.offsetWidth; el.classList.add("hi"); } }
+    }
+  }
+
+  /* ============================================================
+     分步演示排除法（慢放 eliminationSolve 的推理过程）
+     用一套“重演”记录：把每一步 set 记录下来慢放
+     ============================================================ */
+  function recordElimination(){
+    const n=puzzle.n, clues=puzzle.clues;
+    const grid=Array.from({length:n},()=>Array(n).fill(null));
+    const steps=[];
+    function setNo(p,i,reason){ if(grid[p][i]===null){ grid[p][i]=false; steps.push({p,i,val:false,reason}); } }
+    function setYes(p,i,reason){
+      if(grid[p][i]===true) return;
+      grid[p][i]=true; steps.push({p,i,val:true,reason});
+      for(let k=0;k<n;k++){
+        if(k!==i) setNo(p,k,`${puzzle.names[p]}定了，${puzzle.items[k]}排除`);
+        if(k!==p) setNo(k,i,`${puzzle.items[i]}被${puzzle.names[p]}拿走，别人排除`);
+      }
+    }
+    for(const c of clues){
+      if(c.type==="pos") setYes(c.p,c.i,`线索：${puzzle.names[c.p]}${puzzle.verb}${puzzle.items[c.i]}`);
+      else if(c.type==="neg") setNo(c.p,c.i,`线索：${puzzle.names[c.p]}不是${puzzle.items[c.i]}`);
+    }
+    let changed=true, guard=0;
+    while(changed && guard++<300){
+      changed=false;
+      for(const c of clues){
+        if(c.type!=="rel") continue;
+        const lo=c.cmp==="less"?c.p:c.q, hi=c.cmp==="less"?c.q:c.p;
+        let hiMax=-1, loMin=n;
+        for(let v=0;v<n;v++){ if(grid[hi][v]!==false){if(v>hiMax)hiMax=v;} if(grid[lo][v]!==false){if(v<loMin)loMin=v;} }
+        for(let v=0;v<n;v++){
+          if(grid[lo][v]===null && v>=hiMax){ grid[lo][v]=false; steps.push({p:lo,i:v,val:false,reason:`${puzzle.names[lo]}要比${puzzle.names[hi]}更靠前/小，排除${puzzle.items[v]}`}); changed=true; }
+          if(grid[hi][v]===null && v<=loMin){ grid[hi][v]=false; steps.push({p:hi,i:v,val:false,reason:`${puzzle.names[hi]}要比${puzzle.names[lo]}更靠后/大，排除${puzzle.items[v]}`}); changed=true; }
+        }
+      }
+      for(let p=0;p<n;p++){
+        if(grid[p].includes(true)) continue;
+        const cand=[]; for(let i=0;i<n;i++) if(grid[p][i]!==false) cand.push(i);
+        if(cand.length===1){ setYes(p,cand[0],`${puzzle.names[p]}只剩${puzzle.items[cand[0]]}没排除`); changed=true; }
+      }
+      for(let i=0;i<n;i++){
+        let done=false; for(let p=0;p<n;p++) if(grid[p][i]===true){done=true;break;}
+        if(done) continue;
+        const cand=[]; for(let p=0;p<n;p++) if(grid[p][i]!==false) cand.push(p);
+        if(cand.length===1){ setYes(cand[0],i,`${puzzle.items[i]}只剩${puzzle.names[cand[0]]}能对上`); changed=true; }
+      }
+    }
+    const sol=Array(n).fill(-1);
+    for(let p=0;p<n;p++) for(let i=0;i<n;i++) if(grid[p][i]===true) sol[p]=i;
+    return {steps, sol};
+  }
+
+  function playSteps(){
+    if(playing) return;
+    clearBoard(true);
+    playing=true; revealed=false;
+    setControlsEnabled(false);
+    const {steps, sol} = recordElimination();
+    let k=0; const delay=850;
+    playTimer = setInterval(()=>{
+      if(k>=steps.length){
+        clearInterval(playTimer); playTimer=null; playing=false;
+        setControlsEnabled(true);
+        revealed=true; paintAll();
+        showBanner(false);
+        setHint(`推理完成！剩下唯一能填 <b class="gold">✓</b> 的地方，就是每个人的答案。看懂了就点“换一题”自己做。`, "good");
+        return;
+      }
+      const st=steps[k];
+      cells[st.p][st.i]=st.val;
+      paintCell(st.p,st.i,{pulse:true});
+      const who=puzzle.names[st.p], what=puzzle.items[st.i];
+      if(st.val===true) setHint(`确定：<b class="grn">${who}</b> ${puzzle.verb} <b class="grn">${what}</b>（${st.reason}）。`, "good");
+      else setHint(`排除：<b class="acc">${who}</b> 不是 <b class="acc">${what}</b> ✗（${st.reason}）。`);
+      k++;
+    }, delay);
+  }
+
+  function flashClueByIndex(idx){
+    const el = $("clues").children[idx];
+    if(el){ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"), 900); }
+  }
+
+  /* ============================================================
+     完成横幅
+     ============================================================ */
+  function showBanner(byPlayer){
+    const p = puzzle;
+    const parts = p.names.map((who,idx)=>`<b class="gold">${who}</b>—${p.items[p.solution[idx]]}`);
+    $("banner-big").textContent = byPlayer ? "推理正确！🎉" : "这就是答案 ✨";
+    $("banner-text").innerHTML = `答案：${parts.join("，")}。`;
+    $("banner").classList.add("show");
+  }
+
+  /* ============================================================
+     清空 / 控制
+     ============================================================ */
+  function clearBoard(silent){
+    if(playTimer){ clearInterval(playTimer); playTimer=null; }
+    playing=false; revealed=false;
+    setControlsEnabled(true);
+    resetCells(); paintAll();
+    $("banner").classList.remove("show");
+    if(!silent) setHint(`已清空。重新读线索、慢慢排除。`);
+  }
+  function setControlsEnabled(on){
+    $("btn-check").disabled=!on; $("btn-step").disabled=!on; $("btn-clear").disabled=!on; $("btn-next").disabled=!on;
+  }
+
+  /* ============================================================
+     关卡与计分 UI
+     ============================================================ */
+  function renderLevels(){
+    const wrap=$("levels"); wrap.innerHTML="";
+    for(let lv=1;lv<=5;lv++){
+      const btn=document.createElement("button");
+      btn.type="button";
+      btn.innerHTML = `<span class="lv-n">第 ${lv} 关</span><span>${["","入门","进阶","加大","相对","挑战"][lv]}</span>`;
+      if(lv===level) btn.classList.add("on");
+      if(clearedLevels.has(lv)) btn.classList.add("done-badge");
+      btn.addEventListener("click", ()=>switchLevel(lv));
+      wrap.appendChild(btn);
+    }
+  }
+  function renderScore(){
+    const sc = scoreByLevel[level];
+    $("sc-solved").textContent = sc.solved;
+    $("sc-streak").textContent = sc.streak;
+  }
+  function renderLevelBar(){
+    $("lv-num").textContent = level;
+    $("lv-name").textContent = LV_NAMES[level];
+    $("lv-desc").innerHTML = LV_DESCS[level];
+  }
+
+  function switchLevel(lv){
+    if(lv===level && puzzle){ return; }
+    level = lv;
+    if(playTimer){ clearInterval(playTimer); playTimer=null; playing=false; }
+    renderLevels(); renderLevelBar(); renderScore();
+    newPuzzle();
+  }
+
+  /* ============================================================
+     工具
+     ============================================================ */
+  function setHint(html, tone){
+    const h=$("hint"); h.className="hint"+(tone?" "+tone:""); h.innerHTML=html;
+  }
+
+  /* ============================================================
+     绑定 & 初始化
+     ============================================================ */
+  $("btn-check").addEventListener("click", checkAnswer);
+  $("btn-step").addEventListener("click", playSteps);
+  $("btn-clear").addEventListener("click", ()=>clearBoard(false));
+  $("btn-next").addEventListener("click", ()=>{ if(!playing) newPuzzle(); });
+
+  // 暴露给（可选的）浏览器内自检
+  window.__logic__ = { makePuzzle, countSolutions, eliminationSolve, LEVELS };
+
+  renderLevels(); renderLevelBar(); renderScore();
+  newPuzzle();
+})();
+</script>
+</body>
+</html>

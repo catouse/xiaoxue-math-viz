@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>比 · 化简比与按比分配</title>
+<style>
+  :root{
+    --paper:#f5efe3;
+    --paper-line:#e7ddc9;
+    --ink:#2b3a55;         /* 主结构色·靛蓝墨水 */
+    --ink-soft:#5a6b86;
+    --ink-faint:#9aa6bb;
+    --accent:#d9613b;      /* 后项·柿子橙 */
+    --accent-soft:#e89a7f;
+    --accent-wash:#f4d9cd;
+    --blue:#3f78b5;        /* 前项·蓝 */
+    --blue-wash:#d3e2f0;
+    --green:#5c9a6a;       /* 结果·绿 */
+    --green-wash:#dcebdf;
+    --gold:#c8963e;        /* 同乘同除·金 */
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%),
+      var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---- 顶部标题 ---- */
+  header{ text-align:center; max-width:760px; margin-bottom:clamp(22px,3.5vw,40px); }
+  .kicker{
+    font-size:.82rem;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:12px;
+  }
+  h1{ font-size:clamp(1.9rem,5vw,2.9rem); font-weight:800;letter-spacing:-.01em;line-height:1.1; }
+  h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap;}
+  h1 em::after{
+    content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.14em;
+    background:var(--accent-wash);z-index:-1;border-radius:2px;
+  }
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* ---- 主卡片 ---- */
+  .stage{
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);
+    border:1px solid var(--paper-line);
+    border-radius:28px;
+    box-shadow:var(--shadow);
+    padding:clamp(20px,3.2vw,38px) clamp(18px,3.2vw,40px);
+    width:min(860px,100%);
+    position:relative;
+  }
+
+  /* ---- 顶部切换（化简比 / 按比分配）---- */
+  .switch{
+    display:inline-flex;gap:4px;background:#efe7d6;border:1px solid var(--paper-line);
+    border-radius:999px;padding:5px;margin:0 auto 4px;
+    position:relative;left:50%;transform:translateX(-50%);
+  }
+  .switch button{
+    border:0;background:transparent;cursor:pointer;font-family:inherit;
+    font-size:.98rem;font-weight:700;color:var(--ink-soft);
+    padding:9px clamp(16px,3.4vw,30px);border-radius:999px;transition:all .28s cubic-bezier(.22,1,.36,1);
+  }
+  .switch button.on{background:var(--ink);color:#fdfaf3;box-shadow:0 4px 12px rgba(43,58,85,.24)}
+
+  .panel{margin-top:16px}
+  .panel[hidden]{display:none}
+
+  /* ============ 面板一：化简比 ============ */
+
+  /* 大比式读数 a : b */
+  .ratio-line{
+    display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.4vw,22px);
+    flex-wrap:wrap;margin:8px 0 4px;font-weight:800;
+  }
+  .term{
+    display:inline-flex;align-items:center;justify-content:center;min-width:1.6em;
+    font-size:clamp(2.2rem,6.4vw,3.6rem);line-height:1;
+    padding:.06em .18em;border-radius:14px;transition:all .3s cubic-bezier(.22,1,.36,1);
+  }
+  .term.front{color:var(--blue)}
+  .term.back{color:var(--accent)}
+  .colon{font-size:clamp(2rem,5.6vw,3.2rem);color:var(--ink-faint);font-weight:800;line-height:1;transform:translateY(-.08em)}
+  .label-row{
+    display:flex;align-items:center;justify-content:center;gap:clamp(10px,2.4vw,22px);
+    flex-wrap:wrap;margin-top:2px;color:var(--ink-faint);font-size:.86rem;font-weight:600;
+  }
+  .label-row .lb{min-width:1.6em;text-align:center;padding:0 .18em}
+  .label-row .lb.front{color:var(--blue)}
+  .label-row .lb.back{color:var(--accent)}
+  .label-row .lb.gap{color:transparent}
+
+  /* 比值 = 分数 */
+  .value-box{
+    display:flex;align-items:center;justify-content:center;gap:14px;
+    margin:16px auto 4px;font-weight:800;flex-wrap:wrap;
+  }
+  .value-box .eq{font-size:clamp(1.6rem,4vw,2.2rem);color:var(--ink-faint)}
+  .value-box .txt{color:var(--ink-soft);font-size:1rem;font-weight:700}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1;
+    font-size:clamp(1.7rem,4.4vw,2.4rem);color:var(--green)}
+  .frac .fbar{width:1.15em;height:4px;background:currentColor;border-radius:2px;margin:5px 0}
+  .value-box .approx{color:var(--ink-soft);font-size:1.05rem;font-weight:700;margin-left:4px}
+
+  /* 同乘同除操作台 */
+  .op-station{
+    background:#efe7d6;border:1px solid var(--paper-line);border-radius:18px;
+    padding:clamp(14px,2.4vw,20px) clamp(14px,2.6vw,24px);margin:20px auto 0;max-width:640px;
+  }
+  .op-title{text-align:center;font-weight:700;color:var(--ink);font-size:.98rem;margin-bottom:14px}
+  .op-title .why{color:var(--gold)}
+  .op-controls{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  .op-controls .seg{
+    display:inline-flex;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;padding:4px;
+  }
+  .op-controls .seg button{
+    border:0;background:transparent;cursor:pointer;font-family:inherit;font-weight:800;
+    font-size:1.25rem;width:44px;height:40px;border-radius:999px;color:var(--ink-soft);
+    transition:all .2s;
+  }
+  .op-controls .seg button.on{background:var(--gold);color:#fdfaf3;box-shadow:0 4px 10px rgba(200,150,62,.3)}
+  .op-controls .kbox{
+    display:inline-flex;align-items:center;gap:8px;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:999px;padding:4px 6px 4px 14px;font-weight:700;color:var(--ink-soft);
+  }
+  .op-controls .kbox .num{
+    font-size:1.35rem;font-weight:800;color:var(--gold);min-width:1.2em;text-align:center;
+  }
+  .op-controls .kbtn{
+    border:0;background:#efe7d6;cursor:pointer;font-family:inherit;font-weight:800;font-size:1.15rem;
+    width:34px;height:34px;border-radius:50%;color:var(--ink);transition:all .18s;line-height:1;
+  }
+  .op-controls .kbtn:hover:not(:disabled){background:var(--gold);color:#fdfaf3}
+  .op-controls .kbtn:disabled{opacity:.35;cursor:not-allowed}
+  .op-go{
+    border:0;cursor:pointer;font-family:inherit;font-weight:800;font-size:1rem;color:#fdfaf3;
+    background:var(--gold);border-radius:999px;padding:11px 24px;box-shadow:0 5px 14px rgba(200,150,62,.3);
+    transition:all .2s cubic-bezier(.22,1,.36,1);
+  }
+  .op-go:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 18px rgba(200,150,62,.4)}
+  .op-go:disabled{opacity:.4;cursor:not-allowed}
+  .op-hint{text-align:center;color:var(--ink-soft);font-size:.9rem;margin-top:12px;min-height:1.3em;line-height:1.5}
+  .op-hint b{color:var(--gold)}
+
+  /* 一键化简 + 复位 */
+  .simplify-row{text-align:center;margin:20px 0 2px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn-primary{
+    font-family:inherit;font-weight:800;font-size:1.02rem;cursor:pointer;color:#fdfaf3;
+    background:var(--green);border:0;border-radius:999px;padding:12px 28px;
+    box-shadow:0 6px 16px rgba(92,154,106,.3);transition:all .22s cubic-bezier(.22,1,.36,1);
+  }
+  .btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 9px 20px rgba(92,154,106,.4)}
+  .btn-primary:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  .btn-ghost{
+    font-family:inherit;font-weight:700;font-size:.96rem;cursor:pointer;color:var(--ink-soft);
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;padding:11px 22px;
+    transition:all .2s;
+  }
+  .btn-ghost:hover{color:var(--accent);border-color:var(--accent-soft)}
+
+  /* 化简结论条 */
+  .verdict{
+    text-align:center;margin:18px auto 0;max-width:640px;
+    background:var(--green-wash);border:1px solid #bcd9c4;border-radius:16px;
+    padding:14px 18px;color:var(--ink);font-size:1rem;line-height:1.55;font-weight:600;
+    transition:all .3s;opacity:0;transform:translateY(6px);
+  }
+  .verdict.show{opacity:1;transform:none}
+  .verdict b{color:var(--green);font-weight:800}
+  .verdict.notyet{background:#f7edd6;border-color:#e6d3a0}
+  .verdict.notyet b{color:var(--gold)}
+
+  /* ============ 面板二：按比分配 ============ */
+
+  .dist-formula{
+    text-align:center;margin:2px 0 18px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6;font-weight:600;
+  }
+  .dist-formula .big{font-size:1.35rem;font-weight:800;color:var(--ink)}
+  .dist-formula .b{color:var(--blue);font-weight:800}
+  .dist-formula .o{color:var(--accent);font-weight:800}
+  .dist-formula .g{color:var(--green);font-weight:800}
+
+  /* 份数示意（小方块）*/
+  .parts-strip{
+    display:flex;align-items:flex-end;justify-content:center;gap:5px;flex-wrap:wrap;
+    margin:6px 0 4px;min-height:34px;
+  }
+  .pblock{
+    width:clamp(22px,4.4vw,30px);height:clamp(22px,4.4vw,30px);border-radius:8px;
+    animation:pop .32s cubic-bezier(.34,1.56,.64,1) backwards;
+  }
+  @keyframes pop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+  .parts-caption{text-align:center;color:var(--ink-soft);font-size:.94rem;margin-top:6px;font-weight:600}
+  .parts-caption b{color:var(--ink);font-weight:800}
+  .parts-caption .per{color:var(--green);font-weight:800}
+
+  /* 大比例条 */
+  .dist-bar-wrap{margin:22px auto 4px;max-width:720px}
+  .dist-bar{
+    position:relative;width:100%;height:clamp(58px,11vw,78px);border-radius:14px;overflow:hidden;
+    border:1px solid var(--paper-line);box-shadow:inset 0 2px 6px rgba(43,58,85,.06);
+    background:#efe7d6;display:flex;
+  }
+  .seg{
+    position:relative;height:100%;display:flex;align-items:center;justify-content:center;
+    color:#fdfaf3;font-weight:800;transition:width .55s cubic-bezier(.22,1,.36,1),background .3s;
+    overflow:hidden;
+  }
+  .seg + .seg{box-shadow:inset 2px 0 0 rgba(253,250,243,.55)}
+  .seg .seg-val{
+    font-size:clamp(1.2rem,3.2vw,1.8rem);line-height:1;text-shadow:0 1px 3px rgba(43,58,85,.25);
+    white-space:nowrap;
+  }
+  .seg .seg-sub{
+    position:absolute;bottom:6px;font-size:.72rem;font-weight:700;opacity:.92;white-space:nowrap;
+  }
+  .total-tag{
+    text-align:center;margin-top:12px;color:var(--ink-soft);font-weight:700;font-size:1rem;
+  }
+  .total-tag b{color:var(--ink);font-weight:800}
+  .total-tag .chk{color:var(--green);font-weight:800}
+
+  /* 结果读条 */
+  .dist-results{
+    display:flex;justify-content:center;gap:clamp(12px,3vw,26px);flex-wrap:wrap;margin:18px 0 2px;
+  }
+  .res-card{
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:12px 20px;text-align:center;min-width:120px;
+  }
+  .res-card .rc-lb{font-size:.86rem;font-weight:700;color:var(--ink-soft);margin-bottom:4px}
+  .res-card .rc-val{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800;line-height:1}
+  .res-card.c0{border-color:var(--blue-wash)} .res-card.c0 .rc-val{color:var(--blue)}
+  .res-card.c1{border-color:var(--accent-wash)} .res-card.c1 .rc-val{color:var(--accent)}
+  .res-card.c2{border-color:#cdd9b8} .res-card.c2 .rc-val{color:var(--green)}
+  .res-card .rc-calc{font-size:.8rem;color:var(--ink-faint);margin-top:5px;font-weight:600}
+
+  /* 三项开关 */
+  .three-toggle{
+    display:flex;align-items:center;justify-content:center;gap:10px;margin:18px 0 4px;
+    color:var(--ink-soft);font-size:.94rem;font-weight:700;
+  }
+  .three-toggle button{
+    border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;color:var(--ink-soft);border-radius:999px;padding:7px 18px;transition:all .2s;
+  }
+  .three-toggle button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+
+  /* ============ 通用：滑块 ============ */
+  .controls{display:grid;gap:16px 26px;max-width:660px;margin:24px auto 0}
+  .controls.cols2{grid-template-columns:1fr 1fr}
+  .controls.cols3{grid-template-columns:1fr 1fr 1fr}
+  @media(max-width:600px){.controls.cols2,.controls.cols3{grid-template-columns:1fr}}
+  .ctl label{display:flex;justify-content:space-between;align-items:baseline;
+    font-weight:700;font-size:.94rem;margin-bottom:9px}
+  .ctl label .name small{color:var(--ink-faint);font-weight:500;margin-left:5px;font-size:.78rem}
+  .ctl label .val{font-size:1.3rem;font-weight:800}
+  .ctl.cFront label .name,.ctl.cFront label .val{color:var(--blue)}
+  .ctl.cBack  label .name,.ctl.cBack  label .val{color:var(--accent)}
+  .ctl.cMid   label .name,.ctl.cMid   label .val{color:var(--gold)}
+  .ctl.cTotal label .name,.ctl.cTotal label .val{color:var(--ink)}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer;
+  }
+  .ctl.cFront input[type=range]{background:linear-gradient(90deg,var(--blue) var(--fill,50%),var(--paper-line) var(--fill,50%))}
+  .ctl.cBack  input[type=range]{background:linear-gradient(90deg,var(--accent) var(--fill,50%),var(--paper-line) var(--fill,50%))}
+  .ctl.cMid   input[type=range]{background:linear-gradient(90deg,var(--gold) var(--fill,50%),var(--paper-line) var(--fill,50%))}
+  .ctl.cTotal input[type=range]{background:linear-gradient(90deg,var(--ink) var(--fill,50%),var(--paper-line) var(--fill,50%))}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;
+    box-shadow:0 3px 8px rgba(43,58,85,.28);transition:transform .12s}
+  .ctl.cFront input[type=range]::-webkit-slider-thumb{border-color:var(--blue)}
+  .ctl.cBack  input[type=range]::-webkit-slider-thumb{border-color:var(--accent)}
+  .ctl.cMid   input[type=range]::-webkit-slider-thumb{border-color:var(--gold)}
+  input[type=range]::-webkit-slider-thumb:active{transform:scale(1.14);cursor:grabbing}
+  input[type=range]::-moz-range-thumb{
+    width:24px;height:24px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink);
+    cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .ctl.cFront input[type=range]::-moz-range-thumb{border-color:var(--blue)}
+  .ctl.cBack  input[type=range]::-moz-range-thumb{border-color:var(--accent)}
+  .ctl.cMid   input[type=range]::-moz-range-thumb{border-color:var(--gold)}
+
+  /* 快捷例子 */
+  .hint{
+    text-align:center;margin-top:26px;color:var(--ink-faint);font-size:.92rem;
+    display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+  }
+  .hint .chip{background:#efe7d6;padding:5px 14px;border-radius:999px;
+    color:var(--ink-soft);font-weight:600;cursor:pointer;transition:all .2s;
+    border:1px solid transparent}
+  .hint .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+
+  /* 底部知识小结 */
+  .note-card{
+    margin:clamp(20px,3vw,30px) auto 0;width:min(860px,100%);
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:22px;
+    padding:clamp(18px,2.8vw,26px) clamp(18px,3vw,30px);
+    color:var(--ink-soft);font-size:.98rem;line-height:1.75;
+  }
+  .note-card h3{color:var(--ink);font-size:1.05rem;margin-bottom:10px;font-weight:800}
+  .note-card b{color:var(--ink);font-weight:700}
+  .note-card .k-blue{color:var(--blue);font-weight:700}
+  .note-card .k-acc{color:var(--accent);font-weight:700}
+  .note-card .k-gold{color:var(--gold);font-weight:700}
+  .note-card .k-green{color:var(--green);font-weight:700}
+  .note-card ul{list-style:none;padding:0;margin:4px 0 0}
+  .note-card li{padding-left:1.4em;position:relative;margin:5px 0}
+  .note-card li::before{content:"·";position:absolute;left:.4em;color:var(--accent);font-weight:800}
+
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1);
+  }
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">六年级上册 · 比</div>
+    <h1>两个数相除，也可以叫「比」——学会<em>化简比</em>和<em>按比分配</em></h1>
+    <p class="sub">a ∶ b 就是 a ÷ b，商叫<b>比值</b>。<br>前项、后项同乘或同除相同的数（0 除外），<b>比值不变</b>；把一个总量按比分成几份，就是按比分配。</p>
+  </header>
+
+  <div class="stage">
+    <div class="switch">
+      <button id="tabSimplify" class="on">化简比 · 求比值</button>
+      <button id="tabDistribute">按比分配</button>
+    </div>
+
+    <!-- ============ 面板一：化简比 ============ -->
+    <section class="panel" id="panelSimplify">
+      <div class="ratio-line">
+        <span class="term front" id="tFront">4</span>
+        <span class="colon">∶</span>
+        <span class="term back" id="tBack">6</span>
+      </div>
+      <div class="label-row">
+        <span class="lb front">前项</span>
+        <span class="lb gap">·</span>
+        <span class="lb back">后项</span>
+      </div>
+
+      <div class="value-box">
+        <span class="txt">比值 =</span>
+        <span class="eq">前项 ÷ 后项 =</span>
+        <span class="frac"><span id="valNum">2</span><span class="fbar"></span><span id="valDen">3</span></span>
+        <span class="approx" id="valApprox"></span>
+      </div>
+
+      <div class="op-station">
+        <div class="op-title">前项、后项<span class="why">同时 ×</span> 或 <span class="why">同时 ÷</span> 一个相同的数 —— 试试比值变不变</div>
+        <div class="op-controls">
+          <span class="seg">
+            <button id="opMul" class="on">×</button>
+            <button id="opDiv">÷</button>
+          </span>
+          <span class="kbox">
+            <button class="kbtn" id="kDown">−</button>
+            <span class="num" id="kVal">2</span>
+            <button class="kbtn" id="kUp">＋</button>
+          </span>
+          <button class="op-go" id="opGo">变！</button>
+        </div>
+        <div class="op-hint" id="opHint"></div>
+      </div>
+
+      <div class="simplify-row">
+        <button class="btn-primary" id="btnSimplify">一键化成最简整数比</button>
+        <button class="btn-ghost" id="btnResetSim">↺ 复原</button>
+      </div>
+
+      <div class="verdict" id="verdict"></div>
+
+      <div class="controls cols2">
+        <div class="ctl cFront">
+          <label><span class="name">前项</span><span class="val" id="vFront">4</span></label>
+          <input type="range" id="sFront" min="1" max="24" value="4" step="1">
+        </div>
+        <div class="ctl cBack">
+          <label><span class="name">后项</span><span class="val" id="vBack">6</span></label>
+          <input type="range" id="sBack" min="1" max="24" value="6" step="1">
+        </div>
+      </div>
+
+      <div class="hint">
+        试试看：
+        <span class="chip" data-a="4" data-b="6">4 ∶ 6</span>
+        <span class="chip" data-a="8" data-b="12">8 ∶ 12</span>
+        <span class="chip" data-a="9" data-b="6">9 ∶ 6</span>
+        <span class="chip" data-a="15" data-b="10">15 ∶ 10</span>
+        <span class="chip" data-a="7" data-b="3">7 ∶ 3（已最简）</span>
+      </div>
+    </section>
+
+    <!-- ============ 面板二：按比分配 ============ -->
+    <section class="panel" id="panelDistribute" hidden>
+      <div class="dist-formula" id="distFormula"></div>
+
+      <div class="parts-strip" id="partsStrip"></div>
+      <div class="parts-caption" id="partsCaption"></div>
+
+      <div class="dist-bar-wrap">
+        <div class="dist-bar" id="distBar"></div>
+        <div class="total-tag" id="totalTag"></div>
+      </div>
+
+      <div class="dist-results" id="distResults"></div>
+
+      <div class="three-toggle">
+        <span>分成几部分：</span>
+        <button id="two" class="on">两部分 a∶b</button>
+        <button id="three">三部分 a∶b∶c</button>
+      </div>
+
+      <div class="controls cols3" id="distControls">
+        <div class="ctl cTotal" style="grid-column:1 / -1">
+          <label><span class="name">总量 <small>要分的东西一共多少</small></span><span class="val" id="vTotal">30</span></label>
+          <input type="range" id="sTotal" min="2" max="120" value="30" step="1">
+        </div>
+        <div class="ctl cFront">
+          <label><span class="name">第一份 <small>占几</small></span><span class="val" id="vP0">2</span></label>
+          <input type="range" id="sP0" min="1" max="9" value="2" step="1">
+        </div>
+        <div class="ctl cBack">
+          <label><span class="name">第二份 <small>占几</small></span><span class="val" id="vP1">3</span></label>
+          <input type="range" id="sP1" min="1" max="9" value="3" step="1">
+        </div>
+        <div class="ctl cMid" id="ctlP2" hidden>
+          <label><span class="name">第三份 <small>占几</small></span><span class="val" id="vP2">1</span></label>
+          <input type="range" id="sP2" min="1" max="9" value="1" step="1">
+        </div>
+      </div>
+
+      <div class="hint">
+        试试看：
+        <span class="chip" data-t="30" data-p="2,3">30 按 2∶3</span>
+        <span class="chip" data-t="45" data-p="4,5">45 按 4∶5</span>
+        <span class="chip" data-t="60" data-p="1,2,3">60 按 1∶2∶3</span>
+        <span class="chip" data-t="24" data-p="1,2,3">24 按 1∶2∶3</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- 底部小结 -->
+  <div class="note-card">
+    <h3>三句话记住「比」</h3>
+    <ul>
+      <li><span class="k-blue">前项</span> ∶ <span class="k-acc">后项</span> = 前项 ÷ 后项 = <span class="k-green">比值</span>。比的后项<b>不能是 0</b>（不能除以 0）。</li>
+      <li><b>比的基本性质</b>：前项、后项<span class="k-gold">同乘或同除相同的数</span>（0 除外），<b>比值不变</b>——和分数的基本性质一个道理。</li>
+      <li><b>化简比</b>：把前后项同时除以它们的<span class="k-gold">最大公因数</span>，化成<b>最简整数比</b>（前后项互质）。<b>按比分配</b>：先算一共多少份（a+b），一份 = 总量 ÷ 份数，再各乘各的份数。</li>
+    </ul>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ===== 整数工具（与 verify_ratio.mjs 完全一致，禁浮点）=====
+  function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+  function gcdArr(arr){ return arr.reduce((g, x) => gcd(g, x)); }
+  // 比值最简分数 [n,d]（正整数入）
+  function ratioValue(a, b){ const g = gcd(a, b); return [a / g, b / g]; }
+  function simplify(a, b){ const g = gcd(a, b); return [a / g, b / g]; }
+
+  const $ = id => document.getElementById(id);
+  function slideFill(sl){ const mn=+sl.min, mx=+sl.max, v=+sl.value; sl.style.setProperty("--fill", ((v-mn)/(mx-mn)*100)+"%"); }
+
+  /* =======================================================
+     面板一：化简比 / 求比值
+  ======================================================= */
+  const S = { a:4, b:6, op:1, k:2 };  // op:+1乘 / -1除
+
+  const simEls = {
+    tFront:$("tFront"), tBack:$("tBack"),
+    valNum:$("valNum"), valDen:$("valDen"), valApprox:$("valApprox"),
+    vFront:$("vFront"), vBack:$("vBack"),
+    sFront:$("sFront"), sBack:$("sBack"),
+    opMul:$("opMul"), opDiv:$("opDiv"), kVal:$("kVal"), kUp:$("kUp"), kDown:$("kDown"),
+    opGo:$("opGo"), opHint:$("opHint"),
+    btnSimplify:$("btnSimplify"), btnResetSim:$("btnResetSim"), verdict:$("verdict"),
+  };
+
+  // 除法时 k 的可选集合 = 前后项的公因数（>1，且能整除两者），保证整数
+  function commonDivisors(a, b){
+    const g = gcd(a, b);
+    const list = [];
+    for (let d = 2; d <= g; d++) if (g % d === 0) list.push(d);
+    return list; // 可能为空（互质）
+  }
+
+  function renderSim(){
+    const { a, b } = S;
+    simEls.tFront.textContent = a;
+    simEls.tBack.textContent  = b;
+    simEls.vFront.textContent = a; simEls.vBack.textContent = b;
+    simEls.sFront.value = a; simEls.sBack.value = b;
+    slideFill(simEls.sFront); slideFill(simEls.sBack);
+
+    // 比值最简分数
+    const [n, d] = ratioValue(a, b);
+    simEls.valNum.textContent = n;
+    simEls.valDen.textContent = d;
+    // 小数近似（仅展示，不参与运算）
+    if (d === 1) simEls.valApprox.textContent = "";
+    else {
+      const dec = (n / d);
+      simEls.valApprox.textContent = "≈ " + (Number.isInteger(dec) ? dec : dec.toFixed(2));
+    }
+
+    // 是否已最简
+    const already = (gcd(a, b) === 1);
+    simEls.btnSimplify.disabled = already;
+
+    // ---- 同乘同除操作台可用性 ----
+    prepareOp();
+
+    // ---- 结论条：跟随「已最简 or 未最简」给出静态提示（操作后由各自 handler 覆盖）----
+    if (!S._verdictLocked){
+      if (already){
+        simEls.verdict.className = "verdict show";
+        simEls.verdict.innerHTML = `<b>${a} ∶ ${b}</b> 的前后项已经互质，这就是<b>最简整数比</b>，比值 = <b>${n}${d===1?'':'/'+d}</b>。`;
+      } else {
+        const g = gcd(a, b);
+        const [sa, sb] = simplify(a, b);
+        simEls.verdict.className = "verdict notyet show";
+        simEls.verdict.innerHTML = `<b>${a} ∶ ${b}</b> 还能化简：前后项都能除以最大公因数 <b>${g}</b> → 最简 <b>${sa} ∶ ${sb}</b>。点下面的按钮试试。`;
+      }
+    }
+  }
+
+  function prepareOp(){
+    const { a, b } = S;
+    if (S.op === 1){
+      // 乘法：k 范围 2..9
+      if (S.k < 2) S.k = 2; if (S.k > 9) S.k = 9;
+      simEls.kUp.disabled = (S.k >= 9);
+      simEls.kDown.disabled = (S.k <= 2);
+      simEls.opGo.disabled = false;
+      simEls.kVal.textContent = S.k;
+    } else {
+      // 除法：k 只能取公因数
+      const divs = commonDivisors(a, b);
+      if (divs.length === 0){
+        // 互质，无法再同除
+        simEls.opGo.disabled = true;
+        simEls.kUp.disabled = true; simEls.kDown.disabled = true;
+        simEls.kVal.textContent = "—";
+        return;
+      }
+      if (!divs.includes(S.k)) S.k = divs[0];
+      const idx = divs.indexOf(S.k);
+      simEls.kDown.disabled = (idx <= 0);
+      simEls.kUp.disabled = (idx >= divs.length - 1);
+      simEls.opGo.disabled = false;
+      simEls.kVal.textContent = S.k;
+      S._divs = divs;
+    }
+  }
+
+  // 操作台：执行同乘 / 同除，并证明比值不变
+  function doOp(){
+    const { a, b, op, k } = S;
+    const [bn, bd] = ratioValue(a, b); // 操作前比值
+    let na, nb;
+    if (op === 1){ na = a * k; nb = b * k; }
+    else { na = a / k; nb = b / k; }
+    const [an, ad] = ratioValue(na, nb); // 操作后比值
+    const same = (bn === an && bd === ad);
+
+    S.a = na; S.b = nb;
+    // 越界保护：滑块最大 24
+    if (S.a > 24 || S.b > 24){
+      // 允许显示但把滑块 max 提示——这里直接夹到范围内不改数值展示逻辑：改用文字提示
+    }
+    S._verdictLocked = true;
+    renderSim();
+
+    const opCh = op === 1 ? "×" : "÷";
+    simEls.opHint.innerHTML =
+      `${a} ∶ ${b} 前后项都 <b>${opCh} ${k}</b> → <b>${na} ∶ ${nb}</b>。` +
+      (same
+        ? `比值仍是 <b>${bn}${bd===1?'':'/'+bd}</b>，<b>没变！</b>`
+        : `（比值 ${bn}/${bd} → ${an}/${ad}）`);
+    // 结论条同步说明
+    simEls.verdict.className = "verdict show";
+    simEls.verdict.innerHTML = same
+      ? `看！${a} ∶ ${b} 和 ${na} ∶ ${nb} 长得不一样，但比值都是 <b>${bn}${bd===1?'':'/'+bd}</b>——这就是<b>比的基本性质</b>：前后项同${op===1?'乘':'除以'}相同的数，比值不变。`
+      : `比值发生了变化。`;
+    // 操作后有可能越出滑块范围，放宽 max
+    expandRangeIfNeeded();
+  }
+
+  function expandRangeIfNeeded(){
+    [["sFront", S.a], ["sBack", S.b]].forEach(([id, v]) => {
+      const sl = $(id);
+      if (v > +sl.max) sl.max = Math.max(v, +sl.max);
+    });
+    simEls.sFront.value = S.a; simEls.sBack.value = S.b;
+    slideFill(simEls.sFront); slideFill(simEls.sBack);
+  }
+
+  // ---- 面板一事件 ----
+  function fromSimSliders(){
+    S.a = +simEls.sFront.value; S.b = +simEls.sBack.value;
+    S._verdictLocked = false; S.op = S.op; // keep
+    simEls.opHint.textContent = "";
+    renderSim();
+  }
+  simEls.sFront.addEventListener("input", fromSimSliders);
+  simEls.sBack.addEventListener("input", fromSimSliders);
+
+  simEls.opMul.addEventListener("click", () => {
+    S.op = 1; S.k = 2; simEls.opMul.classList.add("on"); simEls.opDiv.classList.remove("on");
+    simEls.opHint.textContent = ""; renderSim();
+  });
+  simEls.opDiv.addEventListener("click", () => {
+    S.op = -1; simEls.opDiv.classList.add("on"); simEls.opMul.classList.remove("on");
+    simEls.opHint.textContent = ""; renderSim();
+  });
+  simEls.kUp.addEventListener("click", () => {
+    if (S.op === 1){ if (S.k < 9) S.k++; }
+    else { const d = S._divs || commonDivisors(S.a, S.b); const i = d.indexOf(S.k); if (i < d.length-1) S.k = d[i+1]; }
+    prepareOp();
+  });
+  simEls.kDown.addEventListener("click", () => {
+    if (S.op === 1){ if (S.k > 2) S.k--; }
+    else { const d = S._divs || commonDivisors(S.a, S.b); const i = d.indexOf(S.k); if (i > 0) S.k = d[i-1]; }
+    prepareOp();
+  });
+  simEls.opGo.addEventListener("click", doOp);
+
+  simEls.btnSimplify.addEventListener("click", () => {
+    const { a, b } = S;
+    const g = gcd(a, b);
+    const [sa, sb] = simplify(a, b);
+    S.a = sa; S.b = sb;
+    S._verdictLocked = true;
+    renderSim();
+    simEls.verdict.className = "verdict show";
+    simEls.verdict.innerHTML = `${a} ∶ ${b} 的前后项都除以最大公因数 <b>${g}</b> → 最简整数比 <b>${sa} ∶ ${sb}</b>（前后项互质，比值不变，仍是 <b>${(ratioValue(sa,sb)[1]===1)?ratioValue(sa,sb)[0]:ratioValue(sa,sb)[0]+'/'+ratioValue(sa,sb)[1]}</b>）。`;
+    simEls.opHint.textContent = "";
+  });
+  simEls.btnResetSim.addEventListener("click", () => {
+    S.a = 4; S.b = 6; S.op = 1; S.k = 2; S._verdictLocked = false;
+    simEls.sFront.max = 24; simEls.sBack.max = 24;
+    simEls.opMul.classList.add("on"); simEls.opDiv.classList.remove("on");
+    simEls.opHint.textContent = "";
+    renderSim();
+  });
+
+  document.querySelectorAll("#panelSimplify .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      S.a = +chip.dataset.a; S.b = +chip.dataset.b; S._verdictLocked = false;
+      simEls.sFront.max = 24; simEls.sBack.max = 24;
+      simEls.opHint.textContent = "";
+      renderSim();
+    });
+  });
+
+  /* =======================================================
+     面板二：按比分配
+  ======================================================= */
+  const D = { total:30, parts:[2,3], three:false };
+  const SEG_COLORS = ["var(--blue)", "var(--accent)", "var(--green)"];
+  const PART_COLORS = ["var(--blue)", "var(--accent)", "var(--green)"];
+  const ORD = ["第一份", "第二份", "第三份"];
+
+  const dEls = {
+    formula:$("distFormula"), partsStrip:$("partsStrip"), partsCaption:$("partsCaption"),
+    bar:$("distBar"), totalTag:$("totalTag"), results:$("distResults"),
+    vTotal:$("vTotal"), sTotal:$("sTotal"),
+    vP0:$("vP0"), sP0:$("sP0"), vP1:$("vP1"), sP1:$("sP1"),
+    vP2:$("vP2"), sP2:$("sP2"), ctlP2:$("ctlP2"),
+    two:$("two"), three:$("three"),
+  };
+
+  function renderDist(){
+    const parts = D.three ? D.parts.slice(0, 3) : D.parts.slice(0, 2);
+    const sum = parts.reduce((s, p) => s + p, 0);
+    const T = D.total;
+
+    // 同步滑块显示
+    dEls.vTotal.textContent = T; dEls.sTotal.value = T;
+    dEls.vP0.textContent = parts[0]; dEls.sP0.value = parts[0];
+    dEls.vP1.textContent = parts[1]; dEls.sP1.value = parts[1];
+    if (D.three){ dEls.vP2.textContent = parts[2]; dEls.sP2.value = parts[2]; }
+    [dEls.sTotal, dEls.sP0, dEls.sP1, dEls.sP2].forEach(slideFill);
+
+    // 是否整除
+    const divisible = (T % sum === 0);
+    const per = divisible ? (T / sum) : null;         // 一份多少（整数）
+    const shares = parts.map(p => divisible ? (per * p) : (T * p / sum)); // 整除时整数
+
+    // ---- 公式行 ----
+    const colonRatio = parts.join(" ∶ ");
+    const colorSpans = parts.map((p, i) => `<span class="${i===0?'b':i===1?'o':'g'}">${p}</span>`).join(" ∶ ");
+    dEls.formula.innerHTML =
+      `把 <span class="big">${T}</span> 按 ${colorSpans} 分：先看一共 <b>${parts.map((p,i)=>`<span class="${i===0?'b':i===1?'o':'g'}">${p}</span>`).join(" + ")} = ${sum}</b> 份`;
+
+    // ---- 份数小方块（sum 个）----
+    dEls.partsStrip.innerHTML = "";
+    let bi = 0;
+    parts.forEach((p, i) => {
+      for (let j = 0; j < p; j++){
+        const b = document.createElement("div");
+        b.className = "pblock";
+        b.style.background = PART_COLORS[i];
+        b.style.animationDelay = (bi * 0.045) + "s";
+        dEls.partsStrip.appendChild(b);
+        bi++;
+      }
+    });
+
+    // ---- 份数说明 ----
+    if (divisible){
+      dEls.partsCaption.innerHTML =
+        `一共 <b>${sum}</b> 份，总量 ${T} ÷ ${sum} 份，<span class="per">每份 = ${per}</span>。`;
+    } else {
+      dEls.partsCaption.innerHTML =
+        `一共 <b>${sum}</b> 份，但 ${T} ÷ ${sum} 除不尽（每份 = ${T}/${sum}）。<b>换一个能整除的总量，看得更清楚</b>。`;
+    }
+
+    // ---- 大比例条（按份数比例分段）----
+    dEls.bar.innerHTML = "";
+    parts.forEach((p, i) => {
+      const seg = document.createElement("div");
+      seg.className = "seg";
+      seg.style.width = (p / sum * 100) + "%";
+      seg.style.background = SEG_COLORS[i];
+      const val = document.createElement("span");
+      val.className = "seg-val";
+      val.textContent = divisible ? shares[i] : (Math.round(shares[i]*10)/10);
+      const sub = document.createElement("span");
+      sub.className = "seg-sub";
+      sub.textContent = `${p}份`;
+      seg.appendChild(val); seg.appendChild(sub);
+      dEls.bar.appendChild(seg);
+    });
+
+    // ---- 合计校验 ----
+    if (divisible){
+      const total = shares.reduce((s, v) => s + v, 0);
+      const eqStr = shares.join(" + ") + " = " + total;
+      dEls.totalTag.innerHTML =
+        `各份加起来：<b>${eqStr}</b> <span class="chk">✓ 正好等于总量 ${T}</span>`;
+    } else {
+      dEls.totalTag.innerHTML = `<span style="color:var(--gold);font-weight:800">这个总量除不尽，各份不是整数</span>`;
+    }
+
+    // ---- 结果卡片 ----
+    dEls.results.innerHTML = "";
+    parts.forEach((p, i) => {
+      const card = document.createElement("div");
+      card.className = "res-card c" + i;
+      card.innerHTML =
+        `<div class="rc-lb">${ORD[i]}（${p}份）</div>` +
+        `<div class="rc-val">${divisible ? shares[i] : (Math.round(shares[i]*10)/10)}</div>` +
+        `<div class="rc-calc">${T} × ${p}/${sum}${divisible ? " = " + shares[i] : ""}</div>`;
+      dEls.results.appendChild(card);
+    });
+  }
+
+  function fromDistSliders(){
+    D.total = +dEls.sTotal.value;
+    D.parts[0] = +dEls.sP0.value;
+    D.parts[1] = +dEls.sP1.value;
+    D.parts[2] = +dEls.sP2.value;
+    renderDist();
+  }
+  [dEls.sTotal, dEls.sP0, dEls.sP1, dEls.sP2].forEach(sl => sl.addEventListener("input", fromDistSliders));
+
+  dEls.two.addEventListener("click", () => {
+    D.three = false; dEls.two.classList.add("on"); dEls.three.classList.remove("on");
+    dEls.ctlP2.hidden = true;
+    renderDist();
+  });
+  dEls.three.addEventListener("click", () => {
+    D.three = true; dEls.three.classList.add("on"); dEls.two.classList.remove("on");
+    dEls.ctlP2.hidden = false;
+    if (!D.parts[2]) D.parts[2] = 1;
+    dEls.sP2.value = D.parts[2];
+    renderDist();
+  });
+
+  document.querySelectorAll("#panelDistribute .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const p = chip.dataset.p.split(",").map(Number);
+      D.total = +chip.dataset.t;
+      D.three = (p.length === 3);
+      D.parts[0] = p[0]; D.parts[1] = p[1]; D.parts[2] = p[2] || D.parts[2] || 1;
+      dEls.two.classList.toggle("on", !D.three);
+      dEls.three.classList.toggle("on", D.three);
+      dEls.ctlP2.hidden = !D.three;
+      renderDist();
+    });
+  });
+
+  /* =======================================================
+     顶部面板切换
+  ======================================================= */
+  $("tabSimplify").addEventListener("click", () => {
+    $("tabSimplify").classList.add("on"); $("tabDistribute").classList.remove("on");
+    $("panelSimplify").hidden = false; $("panelDistribute").hidden = true;
+  });
+  $("tabDistribute").addEventListener("click", () => {
+    $("tabDistribute").classList.add("on"); $("tabSimplify").classList.remove("on");
+    $("panelDistribute").hidden = false; $("panelSimplify").hidden = true;
+    renderDist();
+  });
+
+  // 初始渲染
+  renderSim();
+  renderDist();
+})();
+</script>
+</body>
+</html>

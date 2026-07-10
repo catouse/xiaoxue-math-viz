@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圆 · 看得见的数学</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh; padding:clamp(24px,5vw,60px) 20px 90px;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{margin-bottom:clamp(20px,3.5vw,32px);padding-top:clamp(8px,2vw,20px)}
+  .kicker{font-size:.82rem;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(2rem,5.4vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.16em;
+    background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.06rem;line-height:1.6;max-width:660px}
+
+  /* ---- 三段切换 ---- */
+  .switch{display:flex;flex-wrap:wrap;gap:10px;margin:clamp(18px,3vw,26px) 0 0}
+  .switch button{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:1rem;
+    padding:11px 20px;border-radius:999px;border:1px solid var(--paper-line);
+    background:#fdfaf3;color:var(--ink-soft);box-shadow:0 3px 10px rgba(43,58,85,.06);
+    transition:all .2s cubic-bezier(.22,1,.36,1);
+  }
+  .switch button:hover{transform:translateY(-2px);color:var(--accent);border-color:var(--accent-soft)}
+  .switch button.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px rgba(217,97,59,.28)}
+
+  /* ---- 主舞台 ---- */
+  .stage{
+    margin-top:18px;padding:clamp(18px,3vw,30px);
+    background:linear-gradient(180deg,rgba(253,250,243,.92),rgba(247,241,230,.9));
+    border:1px solid var(--paper-line);border-radius:26px;box-shadow:var(--shadow);
+    display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:clamp(18px,3vw,30px);
+  }
+  .stage-main{min-width:0;display:flex;flex-direction:column}
+  .stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .stage-head h2{font-size:clamp(1.25rem,2.6vw,1.65rem);font-weight:900;line-height:1.2}
+  .step-tag{flex:0 0 auto;font-size:.82rem;font-weight:800;color:var(--blue);
+    background:var(--blue-wash);border-radius:999px;padding:5px 12px;white-space:nowrap}
+
+  .canvas-wrap{
+    position:relative;width:100%;margin-top:10px;
+    border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9;
+    overflow:hidden;
+  }
+  svg{display:block;width:100%;height:auto}
+
+  /* SVG 语义色 */
+  .circ-fill{fill:var(--blue-wash);stroke:var(--blue);stroke-width:2.5}
+  .circ-fill-soft{fill:rgba(63,120,181,.14);stroke:var(--blue);stroke-width:2}
+  .radius-line{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+  .diam-line{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+  .center-dot{fill:var(--ink)}
+  .end-dot{fill:var(--accent)}
+  .track-line{stroke:var(--gold);stroke-width:4;stroke-linecap:round}
+  .track-tick{stroke:var(--gold);stroke-width:2}
+  .diam-mark{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+  .roll-mark{stroke:var(--accent);stroke-width:2.5}
+  .sec-a{fill:rgba(63,120,181,.30);stroke:var(--blue);stroke-width:1.4;stroke-linejoin:round}
+  .sec-b{fill:rgba(217,97,59,.30);stroke:var(--accent);stroke-width:1.4;stroke-linejoin:round}
+  .rect-ghost{fill:none;stroke:var(--green);stroke-width:2.5;stroke-dasharray:9 6}
+  .dim-line-g{stroke:var(--green);stroke-width:2;stroke-dasharray:6 5}
+  .dim-cap{stroke:var(--green);stroke-width:2}
+  .svg-label{font-size:15px;font-weight:800;paint-order:stroke;stroke:#fffdf9;stroke-width:4px;stroke-linejoin:round}
+  .lb-ink{fill:var(--ink)} .lb-acc{fill:var(--accent)} .lb-blue{fill:var(--blue)}
+  .lb-gold{fill:#a9761f} .lb-green{fill:var(--green)}
+  .small-lb{font-size:13px;font-weight:800;paint-order:stroke;stroke:#fffdf9;stroke-width:3.5px}
+
+  /* ---- 控制面板 ---- */
+  .panel{display:flex;flex-direction:column;gap:14px}
+  .formula-card{padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9}
+  .formula-card .lead{font-size:.86rem;font-weight:800;color:var(--ink-soft);margin-bottom:8px;letter-spacing:.02em}
+  .formula{font-size:1.1rem;font-weight:800;line-height:1.7;color:var(--ink)}
+  .formula .b{color:var(--blue)} .formula .a{color:var(--accent)} .formula .g{color:#a9761f}
+  .formula .r{color:var(--green)} .formula .pi{color:var(--accent);font-style:italic}
+  .result-big{margin-top:12px;font-size:clamp(1.7rem,4.6vw,2.3rem);font-weight:1000;line-height:1.1}
+  .result-big span{color:var(--green)}
+  .result-unit{font-size:.95rem;font-weight:800;color:var(--ink-soft);margin-left:4px}
+
+  .ranges{display:grid;gap:14px;padding:16px 18px;border:1px solid var(--paper-line);
+    border-radius:18px;background:rgba(247,241,229,.55)}
+  .range-row{display:grid;grid-template-columns:4rem minmax(0,1fr) 2.9rem;gap:10px;align-items:center}
+  .range-row label{font-weight:900;color:var(--ink-soft);font-size:.95rem}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .range-row .val{text-align:right;font-weight:1000;color:var(--accent);font-size:1.15rem}
+
+  .actions{display:grid;gap:10px}
+  .play-btn{
+    font-family:inherit;cursor:pointer;font-weight:900;font-size:1.06rem;
+    padding:14px;border-radius:16px;border:none;color:#fff;
+    background:linear-gradient(180deg,var(--accent),#c8532f);
+    box-shadow:0 8px 20px rgba(217,97,59,.30);transition:transform .16s,box-shadow .2s;
+  }
+  .play-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(217,97,59,.36)}
+  .play-btn:active{transform:translateY(0)}
+  .play-btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:0 4px 10px rgba(217,97,59,.18)}
+  .ghost-btn{
+    font-family:inherit;cursor:pointer;font-weight:800;font-size:.98rem;
+    padding:11px;border-radius:14px;border:1px solid var(--paper-line);
+    background:#fffdf9;color:var(--ink-soft);transition:all .18s;
+  }
+  .ghost-btn:hover{color:var(--accent);border-color:var(--accent-soft)}
+
+  .live-note{
+    padding:13px 16px;border-radius:16px;background:var(--blue-wash);
+    color:#2c5f92;font-weight:700;line-height:1.55;font-size:.94rem;min-height:3.4em;
+    display:flex;align-items:center;
+  }
+  .live-note.gold{background:#f6ead1;color:#8a6516}
+  .live-note.green{background:rgba(92,154,106,.16);color:#3f7150}
+
+  /* π 比值小徽章（周长页专用） */
+  .pi-badge{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--paper-line);
+    border-radius:18px;background:#fffdf9}
+  .pi-badge .lead{font-size:.84rem;font-weight:800;color:var(--ink-soft)}
+  .pi-badge .big{font-size:clamp(1.5rem,4vw,2rem);font-weight:1000;color:var(--accent);line-height:1.1}
+  .pi-badge .big small{font-size:.6em;color:var(--ink-soft);font-weight:800}
+
+  /* ---- 结论条 ---- */
+  .takeaways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+  .take{
+    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;
+    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);color:var(--ink-soft);
+    line-height:1.55;font-weight:600;font-size:.92rem;box-shadow:0 6px 16px rgba(43,58,85,.05);
+  }
+  .take b{display:block;color:var(--ink);font-size:1.02rem;font-weight:900;margin-bottom:6px}
+  .take .eq{color:var(--accent);font-weight:900}
+
+  footer{margin-top:44px;text-align:center;color:var(--ink-faint);font-size:.85rem;line-height:1.6}
+
+  @media(max-width:840px){
+    .stage{grid-template-columns:1fr}
+    .takeaways{grid-template-columns:1fr}
+    .back-link{position:static;display:inline-block;margin-bottom:18px}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <div class="wrap">
+    <header>
+      <div class="kicker">六年级上册 · 圆</div>
+      <h1>圆里藏着一个数：<em>π</em>，和一招<em>化圆为方</em></h1>
+      <p class="sub">圆没有直边，却能算出周长和面积。秘密只有两句话：把圆滚一圈，量出的长永远是直径的 π 倍；把圆切碎再拼，它就变成了长方形。跟着动手看，公式自己就冒出来了。</p>
+
+      <div class="switch" id="switch">
+        <button data-tab="know" class="active">圆的认识</button>
+        <button data-tab="circ">周长 · π 的由来</button>
+        <button data-tab="area">面积 · 化圆为方</button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="stage-main">
+        <div class="stage-head">
+          <h2 id="stageTitle">圆的认识</h2>
+          <div class="step-tag" id="stepTag">圆心 O · 半径 r · 直径 d</div>
+        </div>
+        <div class="canvas-wrap">
+          <svg id="board" viewBox="0 0 600 400" role="img" aria-label="圆的演示画面">
+            <g id="layerBg"></g>
+            <g id="layerMain"></g>
+            <g id="layerMove"></g>
+            <g id="layerDim"></g>
+          </svg>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="formula-card">
+          <div class="lead" id="formulaLead">直径和半径</div>
+          <div class="formula" id="formula">直径 <span class="a">d</span> = 2 × 半径 <span class="a">r</span></div>
+          <div class="result-big" id="resultBig">d = <span id="resultVal">10</span><span class="result-unit" id="resultUnit">（r=5）</span></div>
+        </div>
+
+        <div class="pi-badge" id="piBadge" style="display:none">
+          <div class="lead">周长 ÷ 直径</div>
+          <div class="big"><span id="piVal">3.14…</span> <small>≈ π</small></div>
+        </div>
+
+        <div class="ranges" id="ranges"></div>
+
+        <div class="actions" id="actions">
+          <button class="play-btn" id="playBtn">▶ 演示</button>
+          <button class="ghost-btn" id="resetBtn">↺ 复位</button>
+        </div>
+
+        <div class="live-note" id="liveNote">拖“半径”滑块，看直径怎么跟着变——直径永远是半径的 2 倍。</div>
+      </aside>
+    </section>
+
+    <section class="takeaways" id="takeaways"></section>
+
+    <footer>
+      π（读“派”）≈ 3.14159…，是一个永远除不尽的固定数，任何圆的周长都是它直径的 π 倍。<br>
+      圆的两个公式都是“变回学过的图形”得来的：周长靠滚成直线，面积靠切拼成长方形——面积一格都没多没少。
+    </footer>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const PI = Math.PI;
+  const VB = { w: 600, h: 400 };
+
+  const els = {
+    switch: document.getElementById("switch"),
+    layerBg: document.getElementById("layerBg"),
+    layerMain: document.getElementById("layerMain"),
+    layerMove: document.getElementById("layerMove"),
+    layerDim: document.getElementById("layerDim"),
+    stageTitle: document.getElementById("stageTitle"),
+    stepTag: document.getElementById("stepTag"),
+    formulaLead: document.getElementById("formulaLead"),
+    formula: document.getElementById("formula"),
+    resultBig: document.getElementById("resultBig"),
+    resultVal: document.getElementById("resultVal"),
+    resultUnit: document.getElementById("resultUnit"),
+    piBadge: document.getElementById("piBadge"),
+    piVal: document.getElementById("piVal"),
+    ranges: document.getElementById("ranges"),
+    actions: document.getElementById("actions"),
+    playBtn: document.getElementById("playBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    liveNote: document.getElementById("liveNote"),
+    takeaways: document.getElementById("takeaways"),
+  };
+
+  const state = {
+    tab: "know",
+    r: 5,          // 半径（逻辑单位，1~9）
+    n: 8,          // 面积页：切成的份数（扇形数，偶数）
+    knowMode: "d", // know 页：d=看直径, same=同圆半径都相等
+    phase: 0,      // 动画进度 0..1
+    playing: false,
+    animId: null,
+  };
+
+  // ---- 数学（与 verify_circle.mjs 完全一致）----
+  const diameter = (r) => 2 * r;
+  const circumference = (r) => 2 * PI * r;
+  const areaCircle = (r) => PI * r * r;
+  const fmt = (x, k = 2) => {
+    const s = x.toFixed(k);
+    return s.replace(/\.?0+$/, m => m.includes(".") ? "" : m);
+  };
+
+  const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  function stopAnim() {
+    if (state.animId) { cancelAnimationFrame(state.animId); state.animId = null; }
+    state.playing = false;
+    els.playBtn.disabled = false;
+  }
+
+  /* ==================================================================
+     TAB 1 · 圆的认识
+  ================================================================== */
+  const KNOW = {
+    cx: 300, cy: 205, unit: 17,     // 圆心与“每单位像素”
+    render() {
+      const { cx, cy, unit } = this;
+      const r = state.r;
+      const R = r * unit;
+      els.layerBg.innerHTML = "";
+      // 圆
+      let main = `<circle class="circ-fill" cx="${cx}" cy="${cy}" r="${R}"/>`;
+      els.layerMain.innerHTML = main;
+
+      let mv = "", dim = "";
+      if (state.knowMode === "d") {
+        // 直径（水平贯穿）+ 半径（右半，橙加粗）
+        const lx = cx - R, rx = cx + R;
+        dim += `<line class="diam-line" x1="${lx}" y1="${cy}" x2="${rx}" y2="${cy}" opacity="0.55"/>`;
+        // 半径高亮：圆心到右端
+        dim += `<line class="radius-line" x1="${cx}" y1="${cy}" x2="${rx}" y2="${cy}"/>`;
+        dim += `<circle class="center-dot" cx="${cx}" cy="${cy}" r="5"/>`;
+        dim += `<circle class="end-dot" cx="${rx}" cy="${cy}" r="5"/>`;
+        dim += `<circle class="end-dot" cx="${lx}" cy="${cy}" r="5"/>`;
+        // 标签
+        dim += `<text class="svg-label lb-ink" x="${cx - 6}" y="${cy - 12}" text-anchor="end">O</text>`;
+        dim += `<text class="svg-label lb-acc" x="${(cx + rx) / 2}" y="${cy - 12}" text-anchor="middle">半径 r = ${r}</text>`;
+        dim += `<text class="svg-label lb-acc" x="${cx}" y="${cy + R + 26}" text-anchor="middle">直径 d = ${diameter(r)}</text>`;
+        // 直径底部的量线
+        dim += `<line class="dim-line-g" x1="${lx}" y1="${cy + R + 10}" x2="${rx}" y2="${cy + R + 10}"/>`;
+        dim += `<line class="dim-cap" x1="${lx}" y1="${cy + R + 4}" x2="${lx}" y2="${cy + R + 16}"/>`;
+        dim += `<line class="dim-cap" x1="${rx}" y1="${cy + R + 4}" x2="${rx}" y2="${cy + R + 16}"/>`;
+      } else {
+        // 同圆半径都相等：画多条不同方向的半径
+        const dirs = [0, 55, 120, 175, 235, 300];
+        dim += `<circle class="center-dot" cx="${cx}" cy="${cy}" r="5"/>`;
+        dirs.forEach((deg, i) => {
+          const a = deg * PI / 180;
+          const ex = cx + Math.cos(a) * R, ey = cy + Math.sin(a) * R;
+          dim += `<line class="radius-line" x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}"/>`;
+          dim += `<circle class="end-dot" cx="${ex}" cy="${ey}" r="4.5"/>`;
+        });
+        dim += `<text class="svg-label lb-ink" x="${cx - 6}" y="${cy - 10}" text-anchor="end">O</text>`;
+        dim += `<text class="svg-label lb-acc" x="${cx}" y="${cy + R + 26}" text-anchor="middle">每条半径都 = ${r}</text>`;
+      }
+      els.layerMove.innerHTML = mv;
+      els.layerDim.innerHTML = dim;
+    }
+  };
+
+  /* ==================================================================
+     TAB 2 · 周长 · π 的由来（把圆沿直径滚一圈）
+  ================================================================== */
+  const CIRC = {
+    cy: 150, unit: 15, baseY: 300, startX: 70,
+    render() {
+      const r = state.r;
+      const R = r * unit_c(r);
+      const t = state.phase;                    // 0..1 = 滚过的圈比例
+      const C = circumference(r);               // 逻辑周长
+      const Cpx = C * unit_c(r);                // 像素周长 = 2πR
+      const startX = this.startX;
+      const cy = this.cy;
+      const baseY = this.baseY;
+
+      // 圆沿地面向右滚：滚过弧长 = 圆心水平位移。滚完一整圈位移 = 周长 Cpx。
+      const roll = t * Cpx;                       // 已滚过的水平距离（像素）
+      const cx = startX + R + roll;               // 圆心 x（初始时最左点贴 startX）
+      const cyRoll = baseY - R;                   // 圆心 y（贴地）
+      const angle = t * 2 * PI;                   // 圆自转角度（顺时针滚 → 标记点绕行）
+
+      els.layerBg.innerHTML =
+        `<line x1="30" y1="${baseY}" x2="${VB.w - 20}" y2="${baseY}" stroke="#d9cdb4" stroke-width="2"/>`;
+
+      // 已滚出的轨迹（金色线）——从 startX 到当前接触点
+      const contactX = startX + roll;
+      let bg2 = `<line class="track-line" x1="${startX}" y1="${baseY}" x2="${contactX}" y2="${baseY}"/>`;
+      bg2 += `<line class="track-tick" x1="${startX}" y1="${baseY - 9}" x2="${startX}" y2="${baseY + 9}"/>`;
+      // 每滚过“1 个直径”打一个橙色刻度，直观看到 3 段多一点 = π 个直径
+      const dPx = diameter(r) * unit_c(r);
+      let k = 1;
+      while (k * dPx <= roll + 0.5) {
+        const mx = startX + k * dPx;
+        bg2 += `<line class="diam-mark" x1="${mx}" y1="${baseY - 7}" x2="${mx}" y2="${baseY + 7}"/>`;
+        bg2 += `<text class="small-lb lb-acc" x="${mx}" y="${baseY + 24}" text-anchor="middle">${k}d</text>`;
+        k++;
+      }
+      // 终点（周长处）标记，滚到接近终点时显现
+      if (t > 0.02) {
+        bg2 += `<line class="track-tick" x1="${contactX}" y1="${baseY - 9}" x2="${contactX}" y2="${baseY + 9}"/>`;
+      }
+      els.layerDim.innerHTML = bg2;
+
+      // 滚动中的圆
+      let main = `<circle class="circ-fill" cx="${cx}" cy="${cyRoll}" r="${R}"/>`;
+      // 圆上一个标记点（初始在接触点/正下方），随自转绕行——让“滚”看得见
+      const mkx = cx + Math.sin(angle) * R;
+      const mky = cyRoll + Math.cos(angle) * R;
+      main += `<line class="roll-mark" x1="${cx}" y1="${cyRoll}" x2="${mkx}" y2="${mky}"/>`;
+      main += `<circle class="center-dot" cx="${cx}" cy="${cyRoll}" r="4"/>`;
+      main += `<circle class="end-dot" cx="${mkx}" cy="${mky}" r="5"/>`;
+      els.layerMain.innerHTML = main;
+
+      // 顶部说明标签：当前滚过长度
+      let mv = "";
+      const rolledLen = C * t;                    // 逻辑滚过长度
+      mv += `<text class="svg-label lb-gold" x="${(startX + contactX) / 2}" y="${baseY + 46}" text-anchor="middle">${
+        t >= 0.999 ? `绕一圈 = 周长 C = ${fmt(C)}` : `已滚 ${fmt(rolledLen)}`
+      }</text>`;
+      els.layerMove.innerHTML = mv;
+
+      // 面板：π 徽章
+      els.piVal.textContent = (C / diameter(r)).toFixed(5).replace(/0+$/, "") + "…";
+    }
+  };
+  // 周长页：半径越大像素越小，保证一整圈能画进画面
+  function unit_c(r) {
+    // 一整圈周长像素 2πR 要 ≤ 约 460，留边距。R=r*u → 2π r u ≤ 460
+    const maxRoll = 470;
+    return Math.min(15, maxRoll / (2 * PI * r));
+  }
+
+  /* ==================================================================
+     TAB 3 · 面积 · 化圆为方（切成 n 个扇形，交错拼成长方形）
+  ================================================================== */
+  const AREA = {
+    cx: 300, cy: 128, unit: 15,
+    // 阶段：phase 0 = 完整圆（切好线），1 = 拼成长方形
+    render() {
+      const r = state.r;
+      const n = state.n;                    // 偶数份
+      const R = r * this.unit;
+      const t = state.phase;
+      const cx = this.cx, cyCircle = this.cy;
+
+      els.layerBg.innerHTML = "";
+      els.layerDim.innerHTML = "";
+
+      // 拼成的长方形几何：长 = 半周长 = πr（像素 πR），宽 = 半径 r（像素 R）
+      const rectLen = PI * R;
+      const rectW = R;
+      const rectX0 = cx - rectLen / 2;      // 长方形左上角 x
+      const rectY0 = 250;                    // 长方形顶边 y（拼图落在下方）
+      // 每个扇形对应长方形上一段宽度 = rectLen / (n/2)（上下各半）
+      const half = n / 2;
+      const segW = rectLen / half;
+
+      // 生成 n 个扇形。第 i 个扇形圆心角区间 [i·2π/n, (i+1)·2π/n]
+      // 起始位置：围成圆（圆心在 cyCircle）
+      // 目标位置：交错排成长方形——偶数序号尖朝上、奇数序号尖朝下，底边并排。
+      const dTheta = 2 * PI / n;
+      let poly = "";
+      const seed = -PI / 2;                  // 从正上方开始切，视觉更稳
+
+      // 长方形轮廓（虚线，t>0 时显现）
+      if (t > 0.02) {
+        els.layerBg.innerHTML =
+          `<rect class="rect-ghost" x="${rectX0}" y="${rectY0}" width="${rectLen}" height="${rectW}" rx="2" opacity="${t.toFixed(2)}"/>`;
+      }
+
+      for (let i = 0; i < n; i++) {
+        // --- 起始（圆内）三点：圆心 + 弧两端 ---
+        const a0 = seed + i * dTheta;
+        const a1 = seed + (i + 1) * dTheta;
+        const Ostart = { x: cx, y: cyCircle };
+        const P0start = { x: cx + Math.cos(a0) * R, y: cyCircle + Math.sin(a0) * R };
+        const P1start = { x: cx + Math.cos(a1) * R, y: cyCircle + Math.sin(a1) * R };
+        // 弧中点（用于三角近似的“弧顶”，让扇形更像真扇形）
+        const am = (a0 + a1) / 2;
+        const Pmstart = { x: cx + Math.cos(am) * R, y: cyCircle + Math.sin(am) * R };
+
+        // --- 目标（长方形内）三点 ---
+        // 偶数 i → 尖(圆心)朝下，底(弧)朝上，占上排；落在第 (i/2) 段
+        // 奇数 i → 尖朝上，底朝下，占下排（交错嵌入），落在第 ((i-1)/2) 段并右移半格
+        const isUp = (i % 2 === 0);           // true: 弧在上、尖在下
+        const col = Math.floor(i / 2);
+        const segLeft = rectX0 + col * segW;
+        let Oend, P0end, P1end, Pmend;
+        if (isUp) {
+          // 弧边在顶：两端点在长方形顶边，尖(圆心)顶到底边中点
+          Oend = { x: segLeft + segW / 2, y: rectY0 + rectW };
+          P0end = { x: segLeft, y: rectY0 };
+          P1end = { x: segLeft + segW, y: rectY0 };
+          Pmend = { x: segLeft + segW / 2, y: rectY0 };
+        } else {
+          // 尖朝上：圆心顶到顶边中点，弧两端在底边（右移半格以咬合上排缝隙）
+          Oend = { x: segLeft + segW / 2, y: rectY0 };
+          P0end = { x: segLeft, y: rectY0 + rectW };
+          P1end = { x: segLeft + segW, y: rectY0 + rectW };
+          Pmend = { x: segLeft + segW / 2, y: rectY0 + rectW };
+        }
+
+        // 插值
+        const O = lerp(Ostart, Oend, t);
+        const A = lerp(P0start, P0end, t);
+        const B = lerp(P1start, P1end, t);
+        const M = lerp(Pmstart, Pmend, t);
+
+        // 扇形画成：圆心 O → 端点A → 弧顶M → 端点B（近似扇形，t=0 时弯，t=1 时成三角）
+        const cls = (i % 2 === 0) ? "sec-a" : "sec-b";
+        // 用二次曲线经过弧顶，弧感更真（拼开后自然拉直成三角）
+        poly += `<path class="${cls}" d="M ${O.x} ${O.y} L ${A.x} ${A.y} Q ${M.x} ${M.y} ${B.x} ${B.y} Z"/>`;
+      }
+      els.layerMain.innerHTML = poly;
+      els.layerMove.innerHTML = "";
+
+      // 标注：长方形的长(≈πr=半周长) 与 宽(=r)
+      if (t > 0.6) {
+        const op = ((t - 0.6) / 0.4).toFixed(2);
+        let dim = `<g opacity="${op}">`;
+        const yL = rectY0 + rectW + 24;
+        dim += `<line class="dim-line-g" x1="${rectX0}" y1="${yL}" x2="${rectX0 + rectLen}" y2="${yL}"/>`;
+        dim += `<line class="dim-cap" x1="${rectX0}" y1="${yL - 6}" x2="${rectX0}" y2="${yL + 6}"/>`;
+        dim += `<line class="dim-cap" x1="${rectX0 + rectLen}" y1="${yL - 6}" x2="${rectX0 + rectLen}" y2="${yL + 6}"/>`;
+        dim += `<text class="svg-label lb-green" x="${cx}" y="${yL + 20}" text-anchor="middle">长 ≈ 半周长 = πr = ${fmt(PI * r)}</text>`;
+        // 宽（右侧）
+        const xW = rectX0 + rectLen + 16;
+        dim += `<line class="dim-line-g" x1="${xW}" y1="${rectY0}" x2="${xW}" y2="${rectY0 + rectW}"/>`;
+        dim += `<line class="dim-cap" x1="${xW - 6}" y1="${rectY0}" x2="${xW + 6}" y2="${rectY0}"/>`;
+        dim += `<line class="dim-cap" x1="${xW - 6}" y1="${rectY0 + rectW}" x2="${xW + 6}" y2="${rectY0 + rectW}"/>`;
+        dim += `<text class="svg-label lb-green" x="${xW + 8}" y="${rectY0 + rectW / 2 + 5}" text-anchor="start">宽 = r = ${r}</text>`;
+        dim += `</g>`;
+        els.layerDim.innerHTML = dim;
+      }
+    }
+  };
+  function lerp(a, b, t) { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
+
+  /* ==================================================================
+     面板配置 / 文案
+  ================================================================== */
+  const CONFIG = {
+    know: {
+      title: "圆的认识",
+      step: "圆心 O · 半径 r · 直径 d",
+      lead: "直径和半径",
+      showPi: false,
+      ranges: [{ key: "r", label: "半径 r", min: 2, max: 9, step: 1, val: () => state.r }],
+      play: null,           // 认识页用“切换看点”而非动画
+      extraButtons: [
+        { id: "modeD", text: "看直径 d=2r", mode: "d" },
+        { id: "modeSame", text: "同圆半径都相等", mode: "same" },
+      ],
+      formula: () => `直径 <span class="a">d</span> = 2 × 半径 <span class="a">r</span>`,
+      result: () => ({ big: `d = <span>${diameter(state.r)}</span>`, unit: `（r = ${state.r}）` }),
+      note: () => state.knowMode === "d"
+        ? `从圆心 O 到圆边任意一点是半径 r=${state.r}；穿过圆心、两端都在圆上的是直径 d=${diameter(state.r)}。直径正好是半径的 2 倍。`
+        : `圆心到圆边处处一样远——所以同一个圆里，每条半径都相等（这里都是 ${state.r}），每条直径也都相等。`,
+      noteCls: () => "",
+      takeaways: [
+        ["三个名字", "圆心 O 定位置，半径 r 定大小，直径 d 穿过圆心两端在圆上。"],
+        ["d = 2r", `直径永远是半径的 2 倍：<span class="eq">d = 2r</span>，r = d ÷ 2。`],
+        ["处处一样远", "圆心到圆上任意一点都相等，所以同圆的半径都相等——这就是圆。"],
+      ],
+    },
+    circ: {
+      title: "周长 · 把圆滚一圈",
+      step: "沿直线滚一整圈，量出周长",
+      lead: "圆的周长",
+      showPi: true,
+      ranges: [{ key: "r", label: "半径 r", min: 2, max: 9, step: 1, val: () => state.r }],
+      play: "roll",
+      extraButtons: null,
+      formula: () => `周长 <span class="r">C</span> = <span class="pi">π</span> × 直径 = 2<span class="pi">π</span> × <span class="a">r</span>`,
+      result: () => ({ big: `C ≈ <span>${fmt(circumference(state.r))}</span>`, unit: `（r = ${state.r}）` }),
+      note: () => state.phase >= 0.999
+        ? `滚一整圈走过的长就是周长 C ≈ ${fmt(circumference(state.r))}。数一数滚过了几个“直径 d”——3 个还多一点点，正好是 π 个直径！`
+        : (state.phase <= 0.001
+          ? `圆最左点贴着起点。点“滚一圈”，让它沿直线滚 360°，滚过的长就是周长。留意每滚过 1 个直径打的橙色刻度。`
+          : `正在滚……接触点走过的长度 = 已经展开的圆边。`),
+      noteCls: () => state.phase >= 0.999 ? "gold" : "",
+      takeaways: [
+        ["滚成直线", "圆滚一整圈，滚过的长度就是它的周长——弯的圆边被“拉直”了。"],
+        ["π 是固定比", `周长 ÷ 直径永远 ≈ 3.14159 = <span class="eq">π</span>，圆大圆小都一样。`],
+        ["得到公式", `周长 <span class="eq">C = πd = 2πr</span>。`],
+      ],
+    },
+    area: {
+      title: "面积 · 化圆为方",
+      step: "切成小扇形，交错拼成长方形",
+      lead: "圆的面积",
+      showPi: false,
+      ranges: [
+        { key: "r", label: "半径 r", min: 2, max: 8, step: 1, val: () => state.r },
+        { key: "n", label: "份数 n", min: 4, max: 32, step: 2, val: () => state.n },
+      ],
+      play: "cut",
+      extraButtons: null,
+      formula: () => `面积 <span class="r">S</span> = <span class="pi">π</span> × <span class="a">r</span> × <span class="a">r</span> = <span class="pi">π</span><span class="a">r²</span>`,
+      result: () => ({ big: `S ≈ <span>${fmt(areaCircle(state.r))}</span>`, unit: `（r = ${state.r}）` }),
+      note: () => state.phase >= 0.999
+        ? `切成 ${state.n} 份拼好了！它像个长方形：长 ≈ 半周长 = πr = ${fmt(PI * state.r)}，宽 = 半径 = ${state.r}。面积 = πr × r = πr² ≈ ${fmt(areaCircle(state.r))}。份数 n 越大，边越直、越像长方形，但面积始终不变。`
+        : (state.phase <= 0.001
+          ? `圆已经切成 ${state.n} 个小扇形（蓝橙相间）。点“切拼演示”，把它们交错拼开——尖朝上尖朝下咬合，就成一个长方形。`
+          : `正在拼……小扇形一片朝上一片朝下嵌在一起。`),
+      noteCls: () => state.phase >= 0.999 ? "green" : "",
+      takeaways: [
+        ["切了再拼", "把圆切成许多小扇形，交错拼起来——面积一格没多没少（守恒）。"],
+        ["越切越像长方形", "份数越多，弧边越接近直边；拼出的图形越来越像真长方形。"],
+        ["得到公式", `长 = πr、宽 = r，所以 <span class="eq">S = πr × r = πr²</span>。`],
+      ],
+    },
+  };
+
+  /* ==================================================================
+     渲染
+  ================================================================== */
+  function renderBoard() {
+    if (state.tab === "know") KNOW.render();
+    else if (state.tab === "circ") CIRC.render();
+    else AREA.render();
+  }
+
+  function renderRanges() {
+    const cfg = CONFIG[state.tab];
+    els.ranges.innerHTML = cfg.ranges.map(r =>
+      `<div class="range-row">
+        <label for="rng-${r.key}">${r.label}</label>
+        <input id="rng-${r.key}" type="range" min="${r.min}" max="${r.max}" step="${r.step}" value="${r.val()}">
+        <span class="val" id="val-${r.key}">${r.val()}</span>
+      </div>`
+    ).join("");
+    cfg.ranges.forEach(r => {
+      const input = document.getElementById(`rng-${r.key}`);
+      input.addEventListener("input", () => {
+        const v = Number(input.value);
+        state[r.key] = v;
+        document.getElementById(`val-${r.key}`).textContent = v;
+        stopAnim();
+        // 认识页无动画，phase 保持 0；其它页改参数回到起点
+        state.phase = 0;
+        renderAll();
+      });
+    });
+  }
+
+  function renderActions() {
+    const cfg = CONFIG[state.tab];
+    let html = "";
+    if (cfg.extraButtons) {
+      cfg.extraButtons.forEach(b => {
+        const active = state.knowMode === b.mode;
+        html += `<button class="ghost-btn" data-mode="${b.mode}" style="${active ? 'color:var(--accent);border-color:var(--accent-soft);font-weight:900' : ''}">${b.text}</button>`;
+      });
+    }
+    if (cfg.play) {
+      const label = state.phase >= 0.999
+        ? (cfg.play === "roll" ? "▶ 再滚一次" : "▶ 再拼一次")
+        : (cfg.play === "roll" ? "▶ 滚一圈" : "▶ 切拼演示");
+      html += `<button class="play-btn" id="playBtn">${label}</button>`;
+      html += `<button class="ghost-btn" id="resetBtn">↺ 复位</button>`;
+    }
+    els.actions.innerHTML = html;
+    // 重新绑定
+    if (cfg.extraButtons) {
+      els.actions.querySelectorAll("[data-mode]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.knowMode = btn.dataset.mode;
+          renderAll();
+        });
+      });
+    }
+    const pb = document.getElementById("playBtn");
+    const rb = document.getElementById("resetBtn");
+    if (pb) pb.addEventListener("click", play);
+    if (rb) rb.addEventListener("click", reset);
+  }
+
+  function renderPanelText() {
+    const cfg = CONFIG[state.tab];
+    els.stageTitle.textContent = cfg.title;
+    els.stepTag.textContent = cfg.step;
+    els.formulaLead.textContent = cfg.lead;
+    els.formula.innerHTML = cfg.formula();
+    const res = cfg.result();
+    els.resultBig.innerHTML = res.big + `<span class="result-unit">${res.unit}</span>`;
+    els.piBadge.style.display = cfg.showPi ? "grid" : "none";
+    if (cfg.showPi) els.piVal.textContent = (circumference(state.r) / diameter(state.r)).toFixed(5).replace(/0+$/, "") + "…";
+  }
+
+  function renderNote() {
+    const cfg = CONFIG[state.tab];
+    els.liveNote.className = "live-note " + cfg.noteCls();
+    els.liveNote.textContent = cfg.note();
+  }
+
+  function renderTakeaways() {
+    const cfg = CONFIG[state.tab];
+    els.takeaways.innerHTML = cfg.takeaways.map(([h, b]) =>
+      `<div class="take"><b>${h}</b>${b}</div>`
+    ).join("");
+  }
+
+  function renderAll() {
+    renderBoard();
+    renderPanelText();
+    renderNote();
+    renderTakeaways();
+    renderActions();
+  }
+
+  /* ==================================================================
+     动画（滚圆 / 切拼）
+  ================================================================== */
+  function play() {
+    stopAnim();
+    if (state.phase >= 0.999) state.phase = 0;
+    state.playing = true;
+    const pb = document.getElementById("playBtn");
+    if (pb) pb.disabled = true;
+    const dur = state.tab === "circ" ? 2600 : 1900;
+    const start = performance.now();
+    function frame(now) {
+      const raw = Math.min(1, (now - start) / dur);
+      state.phase = easeInOut(raw);
+      renderBoard();
+      renderNote();
+      if (state.tab === "circ") {
+        els.piVal.textContent = (circumference(state.r) / diameter(state.r)).toFixed(5).replace(/0+$/, "") + "…";
+      }
+      if (raw < 1) {
+        state.animId = requestAnimationFrame(frame);
+      } else {
+        state.phase = 1;
+        stopAnim();
+        renderAll();
+      }
+    }
+    state.animId = requestAnimationFrame(frame);
+  }
+
+  function reset() {
+    stopAnim();
+    state.phase = 0;
+    renderAll();
+  }
+
+  /* ==================================================================
+     Tab 切换 + 初始化
+  ================================================================== */
+  els.switch.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    els.switch.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+    state.tab = btn.dataset.tab;
+    stopAnim();
+    state.phase = 0;
+    // 每个 tab 给个舒服的默认半径
+    if (state.tab === "circ") state.r = Math.min(state.r, 6);
+    if (state.tab === "area") state.r = Math.min(state.r, 6);
+    renderRanges();
+    renderAll();
+  });
+
+  renderRanges();
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面积 · 铺满方格的量</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:780px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+  .sub b{color:var(--ink);font-weight:700}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3.2vw,36px);width:min(860px,100%)}
+
+  /* 模式切换 */
+  .switch{display:flex;justify-content:center;gap:10px;margin-bottom:clamp(14px,2.4vw,20px);flex-wrap:wrap}
+  .switch button{border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1rem;color:var(--ink-soft);padding:9px 22px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .switch button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,58,85,.10)}
+  .switch button.on{border-color:var(--blue);color:var(--blue);background:var(--blue-wash);
+    box-shadow:0 0 0 3px #cfe0f0}
+
+  /* 大牌子：当前面积 */
+  .verdict{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:clamp(12px,2vw,18px)}
+  .verdict .area{display:inline-flex;align-items:baseline;gap:10px;
+    font-size:clamp(1.25rem,4vw,1.6rem);font-weight:800;line-height:1;
+    padding:9px 22px;border-radius:999px;color:var(--green);background:#e0efe3;border:2px solid #bcd6c0}
+  .verdict .area .num{font-size:1.5em;color:var(--green)}
+  .verdict .area .unit{color:var(--green);font-size:1em}
+  .verdict .area sup{font-size:.7em}
+  .verdict .note{color:var(--ink-faint);font-size:.9rem;min-height:1.2em;text-align:center;line-height:1.5}
+  .verdict .note b{color:var(--accent)}
+  .verdict .note b.blue{color:var(--blue)} .verdict .note b.grn{color:var(--green)}
+
+  /* 舞台画面 */
+  .canvas-wrap{position:relative;width:100%;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:20px;overflow:hidden;touch-action:none}
+  svg.board{display:block;width:100%;height:auto;user-select:none;touch-action:none}
+  .grabhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none;
+    color:var(--ink-faint);font-size:.82rem;transition:opacity .3s}
+  .grabhint.hide{opacity:0}
+
+  /* 铺格 / 数格 按钮组 */
+  .walk{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2.6vw,22px)}
+  .walk button{border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1rem;color:var(--ink-soft);padding:10px 22px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .walk button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,58,85,.10)}
+  .walk button.go{border-color:var(--blue);color:var(--blue)}
+  .walk button.go:hover{background:#eef4fa}
+  .walk button.ghost{font-size:.94rem;font-weight:700}
+  .walk button.ghost:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .walk button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+
+  /* 拖动滑杆 */
+  .controls{margin-top:clamp(16px,2.6vw,22px);display:flex;flex-direction:column;gap:14px}
+  .ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+  .ctl .lab{font-weight:800;font-size:.98rem;display:inline-flex;align-items:center;gap:8px;min-width:70px}
+  .ctl .lab .tag{width:11px;height:11px;border-radius:50%;flex:none;background:var(--gold)}
+  .ctl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;
+    background:linear-gradient(90deg,var(--gold) 0%,var(--gold) var(--fill,50%),#eadfc7 var(--fill,50%),#eadfc7 100%);
+    outline:none;cursor:pointer}
+  .ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;
+    border-radius:50%;background:#fdfaf3;border:3px solid var(--gold);cursor:grab;box-shadow:0 2px 6px rgba(43,58,85,.18)}
+  .ctl input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fdfaf3;
+    border:3px solid var(--gold);cursor:grab;box-shadow:0 2px 6px rgba(43,58,85,.18)}
+  .ctl .val{font-weight:800;font-size:1.02rem;color:var(--gold);min-width:56px;text-align:right}
+  .ctl.locked{opacity:.5}
+  .ctl.locked input{cursor:default}
+  .ctl.hidden{display:none}
+
+  /* 预设 */
+  .chips{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(14px,2.4vw,20px)}
+  .chips button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.92rem;color:var(--ink-soft);padding:8px 16px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .chips button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+
+  /* 数方格 → 长×宽 的推导条 */
+  .bridge{margin-top:clamp(16px,2.6vw,22px);background:#fff;border:1px dashed var(--paper-line);
+    border-radius:16px;padding:16px 18px;text-align:center;line-height:1.9}
+  .bridge .line1{font-size:1.02rem;font-weight:700;color:var(--ink-soft)}
+  .bridge .line2{font-size:1.18rem;font-weight:800;color:var(--ink);margin-top:6px}
+  .bridge .len{color:var(--gold)} .bridge .wid{color:var(--gold)}
+  .bridge .cnt{color:var(--blue)} .bridge .res{color:var(--green)}
+  .bridge .op{color:var(--ink-faint);padding:0 4px}
+  .bridge b.blue{color:var(--blue)} .bridge b.grn{color:var(--green)} .bridge b.gold{color:var(--gold)}
+
+  /* 面积 vs 周长 对比小卡（对比模式） */
+  .versus{margin-top:clamp(16px,2.6vw,22px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:600px){.versus{grid-template-columns:1fr}}
+  .vs{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;padding:15px 17px}
+  .vs h3{font-size:1rem;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .vs h3 .tag{width:11px;height:11px;border-radius:3px;flex:none}
+  .vs.v-area h3{color:var(--green)} .vs.v-area h3 .tag{background:var(--green)}
+  .vs.v-peri h3{color:var(--accent)} .vs.v-peri h3 .tag{border-radius:50%;background:var(--accent)}
+  .vs p{font-size:.9rem;line-height:1.6;color:var(--ink-soft)}
+  .vs .big{font-size:1.15rem;font-weight:800;margin-top:8px;color:var(--ink)}
+  .vs .big .hl-g{color:var(--green)} .vs .big .hl-a{color:var(--accent)} .vs .big .op{color:var(--ink-faint);padding:0 3px}
+  .vs.v-area p b{color:var(--green)} .vs.v-peri p b{color:var(--accent)}
+
+  /* 面积单位小卡（单位模式） */
+  .units{margin-top:clamp(16px,2.6vw,22px)}
+  .units-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:640px){.units-row{grid-template-columns:1fr}}
+  .ucard{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;padding:14px 15px;text-align:center}
+  .ucard .uname{font-weight:800;font-size:1.05rem;color:var(--ink)}
+  .ucard .uname sup{font-size:.68em}
+  .ucard .udesc{font-size:.84rem;color:var(--ink-soft);margin-top:6px;line-height:1.5}
+  .ucard .usq{margin:12px auto 6px;display:block}
+  .ucard.u-cm .uname{color:var(--blue)} .ucard.u-dm .uname{color:var(--green)} .ucard.u-m .uname{color:var(--gold)}
+  .rate{margin-top:14px;background:#fff;border:1px dashed var(--paper-line);border-radius:14px;
+    padding:14px 16px;text-align:center;font-size:1.06rem;font-weight:800;color:var(--ink);line-height:2}
+  .rate .r100{color:var(--accent);font-size:1.15em}
+  .rate sup{font-size:.7em}
+  .rate .cm{color:var(--blue)} .rate .dm{color:var(--green)} .rate .m{color:var(--gold)}
+  .rate .warn{display:block;margin-top:8px;font-size:.86rem;font-weight:700;color:var(--ink-soft)}
+  .rate .warn b{color:var(--accent)}
+
+  /* 特征 / 底部说明 */
+  .feature{margin-top:clamp(14px,2.4vw,18px);background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:16px;padding:14px 17px;font-size:.92rem;line-height:1.65;color:var(--ink-soft)}
+  .feature b.blue{color:var(--blue)} .feature b.grn{color:var(--green)} .feature b.acc{color:var(--accent)}
+  .feature b.gold{color:var(--gold)} .feature b.ink{color:var(--ink)}
+
+  .summary{margin-top:clamp(16px,2.6vw,22px);text-align:center;color:var(--ink-soft);
+    font-size:.98rem;line-height:1.65;max-width:700px;margin-left:auto;margin-right:auto}
+  .summary b.acc{color:var(--accent)} .summary b.blue{color:var(--blue)}
+  .summary b.grn{color:var(--green)} .summary b.gold{color:var(--gold)}
+
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">三年级下册 · 面积</div>
+    <h1>面积，就是<em>铺满</em>的量</h1>
+    <p class="sub">周长走的是<b>外面一圈的边线</b>；面积数的是<b>里面铺满了多少个小方格</b>。<br>
+      拖动长和宽，用一个个小方格把长方形铺满——数出来的格子数，正好就是<b>长×宽</b>。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 模式切换 -->
+    <div class="switch">
+      <button id="sw-fill" class="on" type="button">铺满方格</button>
+      <button id="sw-vs" type="button">面积 vs 周长</button>
+      <button id="sw-unit" type="button">面积单位</button>
+    </div>
+
+    <!-- 大牌子：当前面积 -->
+    <div class="verdict">
+      <span class="area">
+        <span>面积 =</span>
+        <span class="num" id="area-num">24</span>
+        <span class="unit">平方厘米</span>
+      </span>
+      <span class="note" id="verdict-note">点下面的「一个一个铺方格」，看看要铺多少个小方格</span>
+    </div>
+
+    <!-- 画面 -->
+    <div class="canvas-wrap">
+      <svg class="board" id="svg" viewBox="0 0 640 460" aria-label="一个可以拖动的长方形，用单位方格铺满它">
+        <defs>
+          <pattern id="paperGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M30 0 L0 0 0 30" fill="none" stroke="#efe6d3" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="640" height="460" fill="url(#paperGrid)"/>
+
+        <!-- 铺格层：一个个 1cm² 单位方格（蓝底蓝框） -->
+        <g id="tiles"></g>
+
+        <!-- 图形边框（墨色，主体轮廓） -->
+        <rect id="outline" fill="none" stroke="var(--ink)" stroke-width="3.5" rx="2"/>
+
+        <!-- 周长高亮层（对比模式用，橙色一圈） -->
+        <rect id="periring" fill="none" stroke="var(--accent)" stroke-width="6"
+              stroke-linejoin="round" rx="2" style="display:none"/>
+
+        <!-- 长、宽标注（金色） -->
+        <g id="dims" font-family="inherit" font-weight="800" font-size="21" fill="var(--gold)">
+          <text id="lab-top" text-anchor="middle">长</text>
+          <text id="lab-left" text-anchor="middle">宽</text>
+        </g>
+
+        <!-- 拖动把手：右下角 -->
+        <circle id="handle" fill="var(--gold)" stroke="#fff" stroke-width="3" r="14"
+                style="cursor:grab"/>
+      </svg>
+      <div class="grabhint" id="grabhint">↘ 抓住金色圆点，可以改变长和宽</div>
+    </div>
+
+    <!-- 铺格 -->
+    <div class="walk" id="fill-actions">
+      <button id="btn-fill" class="go" type="button"><span>▦</span> 一个一个铺方格</button>
+      <button id="btn-reset-fill" class="ghost" type="button" disabled>↺ 重铺</button>
+    </div>
+
+    <!-- 对比模式：切换看边/看面 -->
+    <div class="walk hidden" id="vs-actions">
+      <button id="btn-show-area" class="go on" type="button"><span>▦</span> 看面积（铺满）</button>
+      <button id="btn-show-peri" class="ghost" type="button"><span>◯</span> 看周长（一圈）</button>
+    </div>
+
+    <!-- 滑杆 -->
+    <div class="controls">
+      <div class="ctl" id="ctl-w">
+        <span class="lab"><span class="tag"></span><span id="lab-w-txt">长</span></span>
+        <input type="range" id="rng-w" min="1" max="12" step="1" value="6">
+        <span class="val"><span id="val-w">6</span> cm</span>
+      </div>
+      <div class="ctl" id="ctl-h">
+        <span class="lab"><span class="tag"></span><span id="lab-h-txt">宽</span></span>
+        <input type="range" id="rng-h" min="1" max="9" step="1" value="4">
+        <span class="val"><span id="val-h">4</span> cm</span>
+      </div>
+    </div>
+
+    <!-- 预设 -->
+    <div class="chips" id="chips"></div>
+
+    <!-- ① 数方格 → 长×宽 桥梁（铺格模式） -->
+    <div class="bridge" id="bridge">
+      <div class="line1" id="bridge-1"></div>
+      <div class="line2" id="bridge-2"></div>
+    </div>
+
+    <!-- ② 面积 vs 周长 两卡（对比模式，默认藏） -->
+    <div class="versus hidden" id="versus">
+      <div class="vs v-area">
+        <h3><span class="tag"></span>面积：铺满里面</h3>
+        <p>数的是<b>盖住了多少个小方格</b>，量的是「面的大小」。单位是<b>平方厘米</b>。</p>
+        <div class="big" id="vs-area"></div>
+      </div>
+      <div class="vs v-peri">
+        <h3><span class="tag"></span>周长：绕外面一圈</h3>
+        <p>走的是<b>四条边加起来有多长</b>，量的是「一圈的长度」。单位是<b>厘米</b>。</p>
+        <div class="big" id="vs-peri"></div>
+      </div>
+    </div>
+
+    <!-- ③ 面积单位三卡 + 进率（单位模式，默认藏） -->
+    <div class="units hidden" id="units">
+      <div class="units-row">
+        <div class="ucard u-cm">
+          <div class="uname">1 平方厘米 <span style="font-weight:400">(cm<sup>2</sup>)</span></div>
+          <svg class="usq" width="46" height="46" viewBox="0 0 46 46">
+            <rect x="4" y="4" width="38" height="38" fill="var(--blue-wash)" stroke="var(--blue)" stroke-width="2.5" rx="2"/>
+          </svg>
+          <div class="udesc">边长 <b>1 厘米</b> 的正方形。<br>指甲盖大小。</div>
+        </div>
+        <div class="ucard u-dm">
+          <div class="uname">1 平方分米 <span style="font-weight:400">(dm<sup>2</sup>)</span></div>
+          <svg class="usq" width="46" height="46" viewBox="0 0 46 46">
+            <rect x="4" y="4" width="38" height="38" fill="#e0efe3" stroke="var(--green)" stroke-width="2.5" rx="2"/>
+          </svg>
+          <div class="udesc">边长 <b>1 分米</b> 的正方形。<br>差不多一个手掌。</div>
+        </div>
+        <div class="ucard u-m">
+          <div class="uname">1 平方米 <span style="font-weight:400">(m<sup>2</sup>)</span></div>
+          <svg class="usq" width="46" height="46" viewBox="0 0 46 46">
+            <rect x="4" y="4" width="38" height="38" fill="#f6ecd6" stroke="var(--gold)" stroke-width="2.5" rx="2"/>
+          </svg>
+          <div class="udesc">边长 <b>1 米</b> 的正方形。<br>两个小朋友能站进去。</div>
+        </div>
+      </div>
+      <div class="rate">
+        <span class="r100">进率是 100</span>，不是 10！<br>
+        <span>1 <span class="dm">平方分米</span> = <span class="r100">100</span> <span class="cm">平方厘米</span></span><br>
+        <span>1 <span class="m">平方米</span> = <span class="r100">100</span> <span class="dm">平方分米</span> = 10000 <span class="cm">平方厘米</span></span>
+        <span class="warn">想一想：1分米=10厘米，可 1平方分米要用 <b>10×10=100</b> 个平方厘米才铺满，所以面积进率是 <b>100</b>。</span>
+      </div>
+    </div>
+
+    <!-- 特征说明 -->
+    <div class="feature" id="feature"></div>
+
+    <!-- 一句话 -->
+    <p class="summary" id="summary"></p>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数学逻辑：与 verify_area3.mjs 完全一致
+     （node 断言 1719/1719 通过）
+     ------------------------------------------------------------
+       长方形面积 = 长 × 宽 = 铺满的单位方格数（每行"长"个 × "宽"行）
+       正方形面积 = 边 × 边
+       周长      = (长 + 宽) × 2         —— 对比用
+       面积单位进率 = 100（不是 10）：
+         1dm² = 100cm²，1m² = 100dm² = 10000cm²
+       全部用整数。
+     ============================================================ */
+  const rectArea  = (len, wid) => len * wid;       // 长×宽
+  const rectPerim = (len, wid) => (len + wid) * 2; // (长+宽)×2
+
+  /* ============================================================
+     状态
+     ============================================================ */
+  let mode = "fill";       // "fill" | "vs" | "unit"
+  let w = 6, h = 4;        // 长（横向格数）、宽（纵向格数），整数厘米
+  const W_MIN = 1, W_MAX = 12, H_MIN = 1, H_MAX = 9;
+  let dragging = false;
+  let filling = false;     // 正在逐格铺
+  let filled = false;      // 铺满状态（静态展示全部方格）
+  let vsView = "area";     // 对比模式：正在看 area 还是 peri
+  let timer = null;
+
+  /* ============================================================
+     画面几何
+     ============================================================ */
+  const VB = 640, VH = 460;
+  const PAD_X = 74, PAD_TOP = 62, PAD_BOT = 78;
+  const AREA_W = VB - PAD_X * 2;
+  const AREA_H = VH - PAD_TOP - PAD_BOT;
+
+  // 当前矩形像素信息（含每厘米像素 per、左上角 x/y）
+  function pixelRect(){
+    const per = Math.min(AREA_W / w, AREA_H / h); // 每厘米（=每格）像素边长
+    const pw = w * per, ph = h * per;
+    const x = (VB - pw) / 2;
+    const y = PAD_TOP + (AREA_H - ph) / 2;
+    return { x, y, w: pw, h: ph, per };
+  }
+
+  /* ============================================================
+     元素引用
+     ============================================================ */
+  const svg = $("svg");
+  const tilesG = $("tiles"), outline = $("outline"), periring = $("periring");
+  const handle = $("handle");
+  const labTop = $("lab-top"), labLeft = $("lab-left");
+
+  /* ============================================================
+     绘制单位方格（铺格的主角）
+       count: 显示前 count 个方格（按 行优先、每行长个 顺序），
+              null 表示全部铺满；0 表示一个不铺。
+     ============================================================ */
+  function drawTiles(r, count){
+    const total = w * h;
+    const show = (count == null) ? total : Math.max(0, Math.min(total, count));
+    let html = "";
+    for (let i = 0; i < show; i++){
+      const col = i % w;               // 0..w-1
+      const row = Math.floor(i / w);   // 0..h-1
+      const gx = r.x + col * r.per;
+      const gy = r.y + row * r.per;
+      // 最新铺上的一个高亮成橙色，其余蓝色
+      const isNew = (count != null && i === show - 1 && show < total);
+      const fill = isNew ? "var(--accent-wash)" : "var(--blue-wash)";
+      const stroke = isNew ? "var(--accent)" : "var(--blue)";
+      html += `<rect x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" `
+            + `width="${r.per.toFixed(1)}" height="${r.per.toFixed(1)}" `
+            + `fill="${fill}" fill-opacity=".85" stroke="${stroke}" stroke-width="1.4"/>`;
+    }
+    tilesG.innerHTML = html;
+  }
+
+  /* ============================================================
+     绘制静态图形（边框、把手、标注、周长环）
+     ============================================================ */
+  function drawShape(){
+    const r = pixelRect();
+
+    for (const el of [outline, periring]){
+      el.setAttribute("x", r.x.toFixed(1));
+      el.setAttribute("y", r.y.toFixed(1));
+      el.setAttribute("width",  r.w.toFixed(1));
+      el.setAttribute("height", r.h.toFixed(1));
+    }
+
+    handle.setAttribute("cx", (r.x + r.w).toFixed(1));
+    handle.setAttribute("cy", (r.y + r.h).toFixed(1));
+
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    labTop.setAttribute("x", cx); labTop.setAttribute("y", r.y - 16);
+    labTop.textContent = `长 ${w} 厘米`;
+    labLeft.setAttribute("x", r.x - 12);
+    labLeft.setAttribute("y", cy);
+    labLeft.setAttribute("transform", `rotate(-90 ${(r.x-12).toFixed(1)} ${cy.toFixed(1)})`);
+    labLeft.textContent = `宽 ${h} 厘米`;
+
+    // 方格：铺格模式若非动画中，按 filled 状态决定 满/空
+    if (!filling){
+      drawTiles(r, filled ? null : 0);
+    }
+  }
+
+  /* ============================================================
+     逐格铺满动画（铺格模式）
+     ============================================================ */
+  function startFill(){
+    if (filling) return;
+    filling = true; filled = false;
+    $("btn-fill").disabled = true;
+    $("btn-reset-fill").disabled = false;
+    $("grabhint").classList.add("hide");
+    $("ctl-w").classList.add("locked"); $("ctl-h").classList.add("locked");
+    $("rng-w").disabled = true; $("rng-h").disabled = true;
+
+    const total = w * h;
+    const r = pixelRect();
+    let n = 0;
+    // 每格间隔随总数自适应，格子多就快一点
+    const step = Math.max(70, Math.min(240, Math.round(2600 / total)));
+
+    function tick(){
+      n++;
+      drawTiles(r, n);
+      const curRow = Math.min(h, Math.ceil(n / w));
+      $("verdict-note").innerHTML =
+        n < total
+          ? `正在铺第 <b class="blue">${curRow}</b> 行…… 已经铺了 <b class="blue">${n}</b> 个小方格`
+          : `铺满了！一共 <b class="grn">${total}</b> 个小方格 = <b class="grn">${w}×${h}</b>`;
+      if (n >= total){
+        filling = false; filled = true;
+        $("btn-fill").disabled = false;
+        clearTimeout(timer); timer = null;
+        return;
+      }
+      timer = setTimeout(tick, step);
+    }
+    timer = setTimeout(tick, 120);
+  }
+
+  function resetFill(){
+    if (timer){ clearTimeout(timer); timer = null; }
+    filling = false; filled = false;
+    $("btn-fill").disabled = false;
+    $("btn-reset-fill").disabled = true;
+    $("ctl-w").classList.remove("locked"); $("ctl-h").classList.remove("locked");
+    $("rng-w").disabled = false; $("rng-h").disabled = false;
+    $("verdict-note").innerHTML = `点上面的「一个一个铺方格」，看看要铺多少个小方格`;
+    drawShape();
+  }
+
+  /* ============================================================
+     对比模式：看面 / 看边 切换
+     ============================================================ */
+  function setVsView(v){
+    vsView = v;
+    const showArea = (v === "area");
+    $("btn-show-area").classList.toggle("on", showArea);
+    $("btn-show-area").classList.toggle("go", showArea);
+    $("btn-show-area").classList.toggle("ghost", !showArea);
+    $("btn-show-peri").classList.toggle("on", !showArea);
+    $("btn-show-peri").classList.toggle("go", !showArea);
+    $("btn-show-peri").classList.toggle("ghost", showArea);
+
+    const r = pixelRect();
+    if (showArea){
+      periring.style.display = "none";
+      drawTiles(r, null); // 铺满，强调"里面"
+      $("verdict-note").innerHTML =
+        `<b class="grn">面积</b>数的是里面铺满的 <b class="grn">${w*h}</b> 个方格`;
+    } else {
+      drawTiles(r, 0);    // 清空里面，只留边
+      periring.style.display = "";
+      $("verdict-note").innerHTML =
+        `<b>周长</b>走的是外面一圈，长是 <b>${rectPerim(w,h)}</b> 厘米`;
+    }
+    updateVerdictBadge();
+  }
+
+  /* ============================================================
+     大牌子（面积/周长）
+     ============================================================ */
+  function updateVerdictBadge(){
+    const badge = document.querySelector(".verdict .area");
+    if (mode === "vs" && vsView === "peri"){
+      badge.innerHTML =
+        `<span>周长 =</span> <span class="num" style="color:var(--accent)">${rectPerim(w,h)}</span> `
+        + `<span class="unit" style="color:var(--accent)">厘米</span>`;
+    } else {
+      badge.innerHTML =
+        `<span>面积 =</span> <span class="num">${rectArea(w,h)}</span> `
+        + `<span class="unit">平方厘米</span>`;
+    }
+  }
+
+  /* ============================================================
+     数字 / 文案更新
+     ============================================================ */
+  function updateNumbers(){
+    const area = rectArea(w, h);
+    const peri = rectPerim(w, h);
+    updateVerdictBadge();
+
+    // 数方格 → 长×宽 桥梁
+    $("bridge-1").innerHTML =
+      `每行铺 <b class="gold">${w}</b> 个，一共铺 <b class="gold">${h}</b> 行，`
+      + `方格数 = <b class="blue">${w}</b> 个 × <b class="blue">${h}</b> 行`;
+    $("bridge-2").innerHTML =
+      `<span class="cnt">${w}×${h}</span><span class="op">=</span>`
+      + `数出 <span class="cnt">${area}</span> 个方格<span class="op"> ，所以 </span>`
+      + `面积 <span class="op">=</span> 长×宽 <span class="op">=</span> `
+      + `<span class="len">${w}</span><span class="op">×</span><span class="wid">${h}</span>`
+      + `<span class="op">=</span><span class="res">${area}</span> 平方厘米`;
+
+    // 面积 vs 周长 两卡
+    $("vs-area").innerHTML =
+      `面积 <span class="op">=</span> 长×宽 <span class="op">=</span> `
+      + `<span class="hl-g">${w}×${h}</span><span class="op">=</span><span class="hl-g">${area}</span> 平方厘米`;
+    $("vs-peri").innerHTML =
+      `周长 <span class="op">=</span> (长+宽)×2 <span class="op">=</span> `
+      + `<span class="hl-a">(${w}+${h})×2</span><span class="op">=</span><span class="hl-a">${peri}</span> 厘米`;
+
+    // 特征说明（随模式）
+    if (mode === "unit"){
+      $("feature").innerHTML =
+        `选定一个 <b class="blue">1 平方厘米</b> 的小方格当"尺子"，`
+        + `看长方形里能铺下多少个，就是多少平方厘米。`
+        + `<b class="acc">面积单位换大的，进率都是 100</b>——因为边长每变大 10 倍，`
+        + `一行一列都变 10 倍，方格数就变 <b class="acc">10×10=100</b> 倍。`;
+    } else if (mode === "vs"){
+      const same = (area === peri);
+      $("feature").innerHTML =
+        `同一个长方形（长 <b class="gold">${w}</b>、宽 <b class="gold">${h}</b>）：`
+        + `<b class="grn">面积 ${area} 平方厘米</b>（铺满里面），`
+        + `<b class="acc">周长 ${peri} 厘米</b>（绕外一圈）。`
+        + (same
+            ? `这次两个数字碰巧一样，但<b class="ink">意思完全不同</b>：一个量"面"、一个量"线"。`
+            : `<b class="ink">数不一样、单位也不一样</b>，别把它们弄混。`);
+    } else {
+      $("feature").innerHTML =
+        `长方形铺满要 <b class="blue">${w}×${h}=${area}</b> 个小方格，`
+        + `所以面积就是 <b class="grn">${area} 平方厘米</b>。`
+        + `${w===h ? `这时长和宽一样，它是一个<b class="grn">正方形</b>，面积 = <b class="grn">边×边 = ${w}×${w} = ${area}</b>。`
+                   : `每行都是 <b class="gold">${w}</b> 个，正好铺 <b class="gold">${h}</b> 行，一个都不多、一个都不少。`}`;
+    }
+
+    // 一句话总结（随模式）
+    if (mode === "unit"){
+      $("summary").innerHTML =
+        `面积单位是<b class="grn">正方形</b>：1cm²、1dm²、1m²。`
+        + `<b class="acc">相邻两个单位之间进率是 100</b>，不是长度里的 10——这一点最容易记错。`;
+    } else if (mode === "vs"){
+      $("summary").innerHTML =
+        `<b class="grn">面积</b>是铺满的量（平方厘米），<b class="acc">周长</b>是一圈的长（厘米）。`
+        + `一个看<b class="ink">里面</b>，一个看<b class="ink">外面</b>，永远是两回事。`;
+    } else {
+      $("summary").innerHTML =
+        `把小方格一个个铺满，数出来 <b class="blue">${area}</b> 个，`
+        + `这就是 <b class="grn">长×宽 = ${w}×${h} = ${area}</b> 平方厘米。`
+        + `数方格，其实就是在算长×宽。`;
+    }
+
+    // 滑杆填充
+    syncSlider("rng-w", w, W_MIN, W_MAX);
+    syncSlider("rng-h", h, H_MIN, H_MAX);
+    $("val-w").textContent = w;
+    $("val-h").textContent = h;
+    // 正方形时给"长/宽"提示（不改公式，仅文案）
+  }
+
+  function syncSlider(id, val, min, max){
+    const pct = ((val - min) / (max - min)) * 100;
+    $(id).style.setProperty("--fill", pct + "%");
+  }
+
+  /* ============================================================
+     统一刷新
+     ============================================================ */
+  function refresh(){
+    drawShape();
+    updateNumbers();
+    // 对比模式下，尺寸改变后按当前 view 重画方格/周长环
+    if (mode === "vs") setVsView(vsView);
+  }
+
+  /* ============================================================
+     滑杆事件
+     ============================================================ */
+  $("rng-w").addEventListener("input", e => {
+    if (filling) return;
+    w = clampInt(+e.target.value, W_MIN, W_MAX);
+    if (mode === "fill" && filled){ filled = false; resetFillState(); }
+    refresh();
+  });
+  $("rng-h").addEventListener("input", e => {
+    if (filling) return;
+    h = clampInt(+e.target.value, H_MIN, H_MAX);
+    if (mode === "fill" && filled){ filled = false; resetFillState(); }
+    refresh();
+  });
+  function resetFillState(){
+    $("btn-reset-fill").disabled = true;
+    $("verdict-note").innerHTML = `点上面的「一个一个铺方格」，看看要铺多少个小方格`;
+  }
+  function clampInt(v, lo, hi){ v = Math.round(v); return Math.max(lo, Math.min(hi, v)); }
+
+  /* ============================================================
+     模式切换
+     ============================================================ */
+  $("sw-fill").addEventListener("click", () => setMode("fill"));
+  $("sw-vs").addEventListener("click",   () => setMode("vs"));
+  $("sw-unit").addEventListener("click", () => setMode("unit"));
+
+  function setMode(m){
+    if (filling) resetFill();
+    mode = m;
+    $("sw-fill").classList.toggle("on", m === "fill");
+    $("sw-vs").classList.toggle("on", m === "vs");
+    $("sw-unit").classList.toggle("on", m === "unit");
+
+    // 面板显隐
+    $("fill-actions").classList.toggle("hidden", m !== "fill");
+    $("vs-actions").classList.toggle("hidden", m !== "vs");
+    $("bridge").classList.toggle("hidden", m !== "fill");
+    $("versus").classList.toggle("hidden", m !== "vs");
+    $("units").classList.toggle("hidden", m !== "unit");
+
+    // 复位视觉
+    periring.style.display = "none";
+    filled = (m === "fill") ? false : filled;
+    $("btn-reset-fill").disabled = true;
+
+    if (m === "fill"){
+      filled = false;
+      $("verdict-note").innerHTML = `点上面的「一个一个铺方格」，看看要铺多少个小方格`;
+      drawShape();
+    } else if (m === "vs"){
+      vsView = "area";
+      setVsView("area");
+    } else { // unit
+      const r = pixelRect();
+      drawTiles(r, null); // 单位模式：直接铺满，配合下面的单位卡
+      $("verdict-note").innerHTML = `面积的单位是<b class="grn">正方形</b>：看下面 1cm²、1dm²、1m²`;
+    }
+    updateNumbers();
+  }
+
+  /* ============================================================
+     按钮
+     ============================================================ */
+  $("btn-fill").addEventListener("click", startFill);
+  $("btn-reset-fill").addEventListener("click", resetFill);
+  $("btn-show-area").addEventListener("click", () => setVsView("area"));
+  $("btn-show-peri").addEventListener("click", () => setVsView("peri"));
+
+  /* ============================================================
+     预设
+     ============================================================ */
+  const CHIPS = [
+    { label: "长5 宽3", w: 5, h: 3 },
+    { label: "正方形 4×4", w: 4, h: 4 },
+    { label: "长6 宽4", w: 6, h: 4 },
+    { label: "长8 宽2", w: 8, h: 2 },
+  ];
+  const chipsBox = $("chips");
+  CHIPS.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = c.label;
+    b.addEventListener("click", () => {
+      if (filling) resetFill();
+      w = clampInt(c.w, W_MIN, W_MAX);
+      h = clampInt(c.h, H_MIN, H_MAX);
+      if (mode === "fill"){ filled = false; resetFillState(); }
+      refresh();
+    });
+    chipsBox.appendChild(b);
+  });
+
+  /* ============================================================
+     拖动把手改尺寸（右下角）—— pointer 事件，file:// 可用
+     ============================================================ */
+  function clientToCm(clientX, clientY){
+    const rect = svg.getBoundingClientRect();
+    const sx = (clientX - rect.left) / rect.width  * VB;
+    const sy = (clientY - rect.top)  / rect.height * VH;
+    const r = pixelRect();
+    const cmW = (sx - r.x) / r.per;
+    const cmH = (sy - r.y) / r.per;
+    return { cmW, cmH };
+  }
+
+  function startDrag(e){
+    if (filling) return;
+    dragging = true;
+    handle.style.cursor = "grabbing";
+    $("grabhint").classList.add("hide");
+    try { svg.setPointerCapture(e.pointerId); } catch(_){}
+    moveDrag(e);
+    e.preventDefault();
+  }
+  function moveDrag(e){
+    if (!dragging) return;
+    const { cmW, cmH } = clientToCm(e.clientX, e.clientY);
+    w = clampInt(Math.round(cmW), W_MIN, W_MAX);
+    h = clampInt(Math.round(cmH), H_MIN, H_MAX);
+    if (mode === "fill"){ filled = false; resetFillState(); }
+    refresh();
+    e.preventDefault();
+  }
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    handle.style.cursor = "grab";
+    try { svg.releasePointerCapture(e.pointerId); } catch(_){}
+  }
+
+  handle.addEventListener("pointerdown", startDrag);
+  svg.addEventListener("pointermove", moveDrag);
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("pointerleave", endDrag);
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  refresh();
+})();
+</script>
+</body>
+</html>

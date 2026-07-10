@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>角的初步认识 · 拖一拖，把角开大开小</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3.2vw,36px);width:min(760px,100%)}
+
+  /* 顶部：当前是什么角（大牌子） */
+  .verdict{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:clamp(12px,2vw,18px)}
+  .verdict .kind{display:inline-flex;align-items:center;gap:10px;
+    font-size:clamp(1.3rem,4vw,1.7rem);font-weight:800;line-height:1;
+    padding:8px 20px;border-radius:999px;border:2px solid transparent;
+    transition:color .2s,background .2s,border-color .2s}
+  .verdict .kind .deg{font-size:.9em;color:var(--ink-soft);font-weight:700}
+  .verdict .kind[data-k="锐角"]{color:var(--blue);  background:var(--blue-wash); border-color:#bcd3ea}
+  .verdict .kind[data-k="直角"]{color:var(--green); background:#e0efe3;         border-color:#bcd6c0}
+  .verdict .kind[data-k="钝角"]{color:var(--gold);  background:#f2e6c8;         border-color:#e2cf9e}
+  .verdict .kind .sym{width:1.05em;height:1.05em;display:inline-block}
+  .verdict .note{color:var(--ink-faint);font-size:.9rem;min-height:1.2em;text-align:center}
+
+  /* 舞台画面 */
+  .canvas-wrap{position:relative;width:100%;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:20px;overflow:hidden;touch-action:none}
+  svg.angle{display:block;width:100%;height:auto;cursor:default;user-select:none;touch-action:none}
+  .grabhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none;
+    color:var(--ink-faint);font-size:.82rem;transition:opacity .3s}
+  .grabhint.hide{opacity:0}
+
+  /* 快捷按钮：变成…… */
+  .quick{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2.6vw,22px)}
+  .quick button{border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:.98rem;color:var(--ink-soft);padding:9px 18px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .quick button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,58,85,.10)}
+  .quick button .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .quick button[data-go="锐角"]:hover{border-color:var(--blue); color:var(--blue)}
+  .quick button[data-go="锐角"] .dot{background:var(--blue)}
+  .quick button[data-go="直角"]:hover{border-color:var(--green);color:var(--green)}
+  .quick button[data-go="直角"] .dot{background:var(--green)}
+  .quick button[data-go="钝角"]:hover{border-color:var(--gold); color:var(--gold)}
+  .quick button[data-go="钝角"] .dot{background:var(--gold)}
+  .quick button.on{box-shadow:0 0 0 3px var(--accent-wash)}
+
+  /* 工具条：拉长边 / 复位 */
+  .tools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .tools button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.94rem;color:var(--ink-soft);padding:9px 18px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .tools button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tools button.active{border-color:var(--accent);color:var(--accent);background:#fff5ef;
+    box-shadow:0 0 0 3px var(--accent-wash)}
+
+  /* 说明小卡：角的构造 + 边长无关 */
+  .facts{margin-top:clamp(18px,3vw,26px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.facts{grid-template-columns:1fr}}
+  .fact{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;padding:14px 16px}
+  .fact h3{font-size:.98rem;font-weight:800;color:var(--ink);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .fact h3 .tag{width:9px;height:9px;border-radius:50%;flex:none}
+  .fact p{font-size:.9rem;line-height:1.55;color:var(--ink-soft)}
+  .fact.f-build h3 .tag{background:var(--accent)}
+  .fact.f-len h3 .tag{background:var(--blue)}
+  .fact b.acc{color:var(--accent)} .fact b.blue{color:var(--blue)}
+  .fact b.grn{color:var(--green)} .fact b.gold{color:var(--gold)}
+  .fact .lenmsg{margin-top:6px;color:var(--green);font-weight:700;min-height:1.2em;font-size:.88rem}
+
+  /* 底部一句话总结 */
+  .summary{margin-top:clamp(16px,2.6vw,22px);text-align:center;color:var(--ink-soft);
+    font-size:.96rem;line-height:1.6;max-width:640px}
+  .summary b.acc{color:var(--accent)}
+  .summary b.blue{color:var(--blue)} .summary b.grn{color:var(--green)} .summary b.gold{color:var(--gold)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">二年级上册 · 角的初步认识</div>
+    <h1>拖一拖，把<em>角</em>开大开小</h1>
+    <p class="sub">角有<b>一个顶点</b>、<b>两条边</b>。<br>
+      用手<b>抓住橙色的那条边转一转</b>，看看角是怎么变大变小的。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 当前判定 -->
+    <div class="verdict">
+      <span class="kind" id="kind" data-k="锐角">
+        <span class="sym" id="kind-sym"></span>
+        <span id="kind-name">锐角</span>
+        <span class="deg" id="kind-deg">45°</span>
+      </span>
+      <span class="note" id="verdict-note"></span>
+    </div>
+
+    <!-- 画角 -->
+    <div class="canvas-wrap">
+      <svg class="angle" id="svg" viewBox="0 0 620 400" aria-label="一个可以拖动的角">
+        <!-- 淡淡的方格纸背景 -->
+        <defs>
+          <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M28 0 L0 0 0 28" fill="none" stroke="#efe6d3" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="620" height="400" fill="url(#grid)"/>
+
+        <!-- 张开的弧（橙色） -->
+        <path id="arc" fill="var(--accent-wash)" fill-opacity=".55"
+              stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- 直角小方块符号（仅直角时显示，绿色） -->
+        <path id="rsym" fill="none" stroke="var(--green)" stroke-width="3"
+              stroke-linejoin="round" style="display:none"/>
+        <!-- 度数标签 -->
+        <text id="deglabel" font-family="inherit" font-weight="800" font-size="22"
+              fill="var(--accent)" text-anchor="middle" dominant-baseline="middle">45°</text>
+
+        <!-- 固定边（深墨，水平朝右） -->
+        <line id="edgeFix" stroke="var(--ink)" stroke-width="7" stroke-linecap="round"/>
+        <!-- 可拖动边（橙色） -->
+        <line id="edgeMove" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/>
+
+        <!-- 顶点 -->
+        <circle id="vertex" fill="#fdfaf3" stroke="var(--ink)" stroke-width="4"/>
+        <text id="vlabel" font-family="inherit" font-weight="800" font-size="18"
+              fill="var(--ink-soft)" text-anchor="middle">顶点</text>
+
+        <!-- 可拖动边端点的把手（橙色实心，提示可抓） -->
+        <circle id="handle" fill="var(--accent)" stroke="#fff" stroke-width="3" style="cursor:grab"/>
+      </svg>
+      <div class="grabhint" id="grabhint">↑ 抓住橙色圆点，绕着顶点转一转</div>
+    </div>
+
+    <!-- 变成…… 快捷 -->
+    <div class="quick">
+      <button data-go="锐角" type="button"><span class="dot"></span>变成锐角</button>
+      <button data-go="直角" type="button"><span class="dot"></span>变成直角</button>
+      <button data-go="钝角" type="button"><span class="dot"></span>变成钝角</button>
+    </div>
+
+    <!-- 工具 -->
+    <div class="tools">
+      <button id="btn-len" type="button">把两条边拉长 →</button>
+      <button id="btn-reset" type="button">↺ 复位</button>
+    </div>
+
+    <!-- 两个直觉小卡 -->
+    <div class="facts">
+      <div class="fact f-build">
+        <h3><span class="tag"></span>角是怎么来的</h3>
+        <p>从<b class="acc">一个点</b>出发，画<b class="acc">两条边</b>，就围成一个角。
+          这个点叫<b>顶点</b>，两条线叫<b>边</b>。角就藏在两条边中间张开的地方。</p>
+      </div>
+      <div class="fact f-len">
+        <h3><span class="tag"></span>角的大小和边长有关吗</h3>
+        <p>点上面的<b class="blue">「把两条边拉长」</b>：边变长了，可是<b>角一点没变</b>。
+          角的大小<b class="blue">只看两条边张开多大</b>，和边画多长没关系。</p>
+        <div class="lenmsg" id="lenmsg"></div>
+      </div>
+    </div>
+
+    <!-- 一句话总结 -->
+    <p class="summary" id="summary"></p>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ============================================================
+     数学逻辑：与 verify_angle.mjs 完全一致（已 node 断言 23/23 通过）
+     ------------------------------------------------------------
+     - classify(angle): 90直角 / (0,90)锐角 / (90,180)钝角
+     - 开口角由两条边的方向差计算（固定边朝右=0°）
+     - 边长(EDGE 像素)改变不影响开口角
+     ============================================================ */
+  const EPS = 1e-9;
+  function classify(angle){
+    if (Math.abs(angle - 90) < EPS) return "直角";
+    if (angle > 0 + EPS && angle < 90 - EPS) return "锐角";
+    if (angle > 90 + EPS && angle < 180 - EPS) return "钝角";
+    return "超范围";
+  }
+  // 两方向（度，0~360）之间的开口角（0~180）
+  function angleBetweenDeg(dirA, dirB){
+    let d = Math.abs(dirA - dirB) % 360;
+    if (d > 180) d = 360 - d;
+    return d;
+  }
+
+  /* ============================================================
+     几何设定
+     ============================================================ */
+  const VB = 620, VH = 400;            // viewBox
+  const CX = 250, CY = 250;            // 顶点位置（偏左下，留出张角空间）
+  // SVG 里 y 向下；固定边朝"右"= 屏幕 0°（数学角逆时针为正，我们让开口向上方展开）
+  // 我们把"可动边的方向"用数学角 a（度，0=右，逆时针为正，但屏幕向上）表示。
+  // 屏幕坐标：x = CX + L*cos(a),  y = CY - L*sin(a)  —— 减号让 a>0 朝上。
+  let EDGE = 168;                       // 当前边长（像素），可被"拉长"改变
+  const EDGE_SHORT = 168, EDGE_LONG = 300;
+  const HANDLE_R = 15, VERTEX_R = 8;
+
+  // 状态：可动边的角度 a（度）。固定边固定为 0°（朝右）。
+  let a = 45;                           // 初始 45°（锐角）
+  let dragging = false;
+  let lengthened = false;
+
+  const svg = $("svg");
+  const edgeFix = $("edgeFix"), edgeMove = $("edgeMove");
+  const arc = $("arc"), rsym = $("rsym"), deglabel = $("deglabel");
+  const vertex = $("vertex"), vlabel = $("vlabel"), handle = $("handle");
+
+  const toRad = d => d * Math.PI / 180;
+  // 数学角 → 屏幕点
+  function ptFromAngle(deg, len){
+    return { x: CX + len * Math.cos(toRad(deg)), y: CY - len * Math.sin(toRad(deg)) };
+  }
+
+  /* ============================================================
+     绘制
+     ============================================================ */
+  function render(){
+    // 固定边（0°，朝右）与可动边端点
+    const pFix = ptFromAngle(0, EDGE);
+    const pMove = ptFromAngle(a, EDGE);
+
+    // 顶点
+    vertex.setAttribute("cx", CX); vertex.setAttribute("cy", CY); vertex.setAttribute("r", VERTEX_R);
+    vlabel.setAttribute("x", CX - 4); vlabel.setAttribute("y", CY + 30);
+
+    // 固定边
+    edgeFix.setAttribute("x1", CX); edgeFix.setAttribute("y1", CY);
+    edgeFix.setAttribute("x2", pFix.x); edgeFix.setAttribute("y2", pFix.y);
+    // 可动边
+    edgeMove.setAttribute("x1", CX); edgeMove.setAttribute("y1", CY);
+    edgeMove.setAttribute("x2", pMove.x); edgeMove.setAttribute("y2", pMove.y);
+    // 把手
+    handle.setAttribute("cx", pMove.x); handle.setAttribute("cy", pMove.y); handle.setAttribute("r", HANDLE_R);
+
+    // 开口角（与验证脚本同法：方向差）
+    const opening = angleBetweenDeg(0, a);
+    const openInt = Math.round(opening);
+    const kind = classify(openInt);   // 用整度分类，拖拽体验更稳、也与"直角=90"直觉一致
+
+    // 张开的弧：从 0° 到 a°，半径取较小值，跟着边一起在顶点附近
+    const rArc = Math.min(64, EDGE * 0.42);
+    drawArc(opening, rArc);
+
+    // 度数标签放在弧中间外侧
+    const midDeg = opening / 2;
+    const labP = ptFromAngle(midDeg, rArc + 30);
+    deglabel.setAttribute("x", labP.x); deglabel.setAttribute("y", labP.y);
+    deglabel.textContent = openInt + "°";
+
+    // 直角小方块符号：仅当正好 90° 显示
+    if (kind === "直角"){
+      drawRightSymbol(20);
+      rsym.style.display = "";
+      deglabel.style.display = "none"; // 直角时用方块符号更清楚，省掉度数遮挡
+    } else {
+      rsym.style.display = "none";
+      deglabel.style.display = "";
+    }
+
+    updateVerdict(kind, openInt);
+    updateSummary(kind, openInt);
+  }
+
+  // 弧：沿数学角从 0 到 opening（逆时针，屏幕向上），扇形填充
+  function drawArc(opening, r){
+    const p0 = ptFromAngle(0, r);
+    const p1 = ptFromAngle(opening, r);
+    const largeArc = 0; // opening ≤ 180，永远短弧
+    // sweep=0：在我们的坐标(y翻转)下，从0°到正角度是"向上/逆时针"的可视方向
+    const d = `M ${CX} ${CY} L ${p0.x.toFixed(2)} ${p0.y.toFixed(2)} `
+            + `A ${r} ${r} 0 ${largeArc} 0 ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} Z`;
+    arc.setAttribute("d", d);
+  }
+
+  // 直角符号：在两边夹角处画一个小正方形缺口（沿固定边和可动边方向各取 s）
+  function drawRightSymbol(s){
+    // 固定边方向单位向量(0°)：(1,0)在数学角→屏幕即 (cos0,-sin0)=(1,0)
+    const u = { x: Math.cos(toRad(0)),  y: -Math.sin(toRad(0)) };
+    const v = { x: Math.cos(toRad(a)),  y: -Math.sin(toRad(a)) };
+    const P1 = { x: CX + u.x * s, y: CY + u.y * s };
+    const P2 = { x: CX + (u.x + v.x) * s, y: CY + (u.y + v.y) * s };
+    const P3 = { x: CX + v.x * s, y: CY + v.y * s };
+    rsym.setAttribute("d",
+      `M ${P1.x.toFixed(2)} ${P1.y.toFixed(2)} L ${P2.x.toFixed(2)} ${P2.y.toFixed(2)} L ${P3.x.toFixed(2)} ${P3.y.toFixed(2)}`);
+  }
+
+  /* ============================================================
+     文案更新
+     ============================================================ */
+  const kindEl = $("kind"), kindName = $("kind-name"), kindDeg = $("kind-deg"), kindSym = $("kind-sym");
+  const note = $("verdict-note");
+
+  function symbolSVG(kind){
+    if (kind === "直角"){
+      return `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M4 4 L4 20 L20 20"
+        fill="none" stroke="var(--green)" stroke-width="2.6" stroke-linecap="round"/><path d="M4 15 L9 15 L9 20"
+        fill="none" stroke="var(--green)" stroke-width="2.2"/></svg>`;
+    }
+    if (kind === "锐角"){
+      return `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M5 20 L20 6 M5 20 L20 20"
+        fill="none" stroke="var(--blue)" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+    }
+    // 钝角
+    return `<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M3 18 L21 10 M3 18 L21 18"
+      fill="none" stroke="var(--gold)" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  }
+
+  function updateVerdict(kind, deg){
+    kindEl.dataset.k = kind;
+    kindName.textContent = kind;
+    kindDeg.textContent = deg + "°";
+    kindSym.innerHTML = symbolSVG(kind);
+    let msg = "";
+    if (kind === "锐角")      msg = "比直角小 —— 尖尖的，小于 90°";
+    else if (kind === "直角") msg = "正好 90° —— 方方正正，有个小方块记号";
+    else if (kind === "钝角") msg = "比直角大 —— 张得开，大于 90°";
+    note.textContent = msg;
+    // 同步快捷按钮高亮
+    document.querySelectorAll(".quick button").forEach(b => {
+      b.classList.toggle("on", b.dataset.go === kind);
+    });
+  }
+
+  function updateSummary(kind, deg){
+    const cls = { "锐角":"blue", "直角":"grn", "钝角":"gold" }[kind] || "acc";
+    $("summary").innerHTML =
+      `现在这个角是 <b class="${cls}">${kind}</b>（<b class="${cls}">${deg}°</b>）。` +
+      `记住三类角：小于 90° 是<b class="blue">锐角</b>，正好 90° 是<b class="grn">直角</b>，` +
+      `大于 90° 是<b class="gold">钝角</b>。`;
+  }
+
+  /* ============================================================
+     拖拽：pointer 事件（file:// 下可用）
+     把指针位置映射成"可动边的数学角"，夹到 (0,180)
+     ============================================================ */
+  function clientToAngle(clientX, clientY){
+    // 把屏幕坐标转成 viewBox 坐标
+    const rect = svg.getBoundingClientRect();
+    const sx = (clientX - rect.left) / rect.width  * VB;
+    const sy = (clientY - rect.top)  / rect.height * VH;
+    // 相对顶点的向量；数学角 = atan2(-(sy-CY), sx-CX)
+    let deg = Math.atan2(-(sy - CY), (sx - CX)) * 180 / Math.PI;
+    // atan2 给 -180~180；转到 0~360 便于夹取
+    if (deg < 0) deg += 360;
+    // 只允许开口在 0~180 上方半区（这样固定边永远是"一条边"，角是它俩之间）
+    // 夹到 [2, 178]，避免退化成一条直线或重合
+    if (deg > 180) {
+      // 指针跑到下半区：夹到最近的上边界（0 或 180）
+      deg = (deg > 270) ? 2 : 178;
+    }
+    deg = Math.max(2, Math.min(178, deg));
+    return deg;
+  }
+
+  function startDrag(e){
+    dragging = true;
+    handle.style.cursor = "grabbing";
+    $("grabhint").classList.add("hide");
+    try { svg.setPointerCapture(e.pointerId); } catch(_){}
+    moveDrag(e);
+    e.preventDefault();
+  }
+  function moveDrag(e){
+    if (!dragging) return;
+    a = clientToAngle(e.clientX, e.clientY);
+    render();
+    e.preventDefault();
+  }
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    handle.style.cursor = "grab";
+    try { svg.releasePointerCapture(e.pointerId); } catch(_){}
+  }
+
+  // 在整个 svg 上响应，方便"抓不准把手"也能拖（只要按在画面里就跟手）
+  svg.addEventListener("pointerdown", (e) => {
+    // 只有按在把手/可动边/画面上半区才开始，避免误触
+    startDrag(e);
+  });
+  svg.addEventListener("pointermove", moveDrag);
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("pointerleave", endDrag);
+
+  /* ============================================================
+     快捷：变成锐角 / 直角 / 钝角
+     ============================================================ */
+  document.querySelectorAll(".quick button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const go = btn.dataset.go;
+      // 选一个该类中间的、好看的角度
+      a = { "锐角": 40, "直角": 90, "钝角": 130 }[go];
+      $("grabhint").classList.add("hide");
+      render();
+    });
+  });
+
+  /* ============================================================
+     拉长边：演示"边长无关"
+     ============================================================ */
+  const btnLen = $("btn-len");
+  btnLen.addEventListener("click", () => {
+    lengthened = !lengthened;
+    EDGE = lengthened ? EDGE_LONG : EDGE_SHORT;
+    btnLen.textContent = lengthened ? "← 把边缩回去" : "把两条边拉长 →";
+    btnLen.classList.toggle("active", lengthened);
+    const before = Math.round(angleBetweenDeg(0, a));
+    render();
+    const after = Math.round(angleBetweenDeg(0, a));
+    $("lenmsg").textContent = lengthened
+      ? `边变长了，角还是 ${after}°，一点没变！`
+      : (after === before ? `边缩回去了，角依旧 ${after}°。` : "");
+    if (!lengthened) setTimeout(() => { $("lenmsg").textContent = ""; }, 2600);
+  });
+
+  /* ============================================================
+     复位
+     ============================================================ */
+  $("btn-reset").addEventListener("click", () => {
+    a = 45; lengthened = false; EDGE = EDGE_SHORT;
+    btnLen.textContent = "把两条边拉长 →"; btnLen.classList.remove("active");
+    $("lenmsg").textContent = "";
+    $("grabhint").classList.remove("hide");
+    render();
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  render();
+})();
+</script>
+</body>
+</html>

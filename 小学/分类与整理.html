@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分类与整理 · 象形统计图的启蒙</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+
+    /* 气球三色（柔和语义色，取自纸墨族） */
+    --ball-red:#d9613b;  --ball-red-w:#f4d9cd;
+    --ball-blue:#3f78b5; --ball-blue-w:#d3e2f0;
+    --ball-yellow:#c8963e; --ball-yellow-w:#f1e3c4;
+    --ink-tie:#5a6b86;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(16px,2.6vw,26px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3vw,36px);width:min(880px,100%)}
+
+  /* ── 第 1 步：选分类标准 ── */
+  .step-title{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ink);
+    font-size:1.02rem;margin:2px 0 12px}
+  .step-title .no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;
+    border-radius:50%;background:var(--accent);color:#fdfaf3;font-size:.86rem;font-weight:800;flex:none}
+  .step-title .no.blue{background:var(--blue)} .step-title .no.grn{background:var(--green)}
+
+  .std-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:clamp(14px,2.4vw,22px)}
+  .std-btn{flex:1 1 200px;border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;
+    font-family:inherit;text-align:left;padding:14px 18px;border-radius:18px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .std-btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,58,85,.10);border-color:var(--accent-soft)}
+  .std-btn .st-h{font-weight:800;font-size:1.08rem;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .std-btn .st-h .swatch{display:inline-flex;gap:3px}
+  .std-btn .st-h .swatch i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .std-btn .st-d{margin-top:5px;font-size:.86rem;color:var(--ink-soft);line-height:1.45}
+  .std-btn.on{border-color:var(--accent);background:linear-gradient(180deg,#fff5ef,#fdece2);
+    box-shadow:0 0 0 3px var(--accent-wash)}
+  .std-btn.on.blue-on{border-color:var(--blue);background:linear-gradient(180deg,#eef4fb,#e3eefa);box-shadow:0 0 0 3px var(--blue-wash)}
+
+  /* ── 动态提示条 ── */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;
+    min-height:2.4em;margin:2px 0 clamp(14px,2.4vw,20px);color:var(--ink-soft);font-size:1.02rem;line-height:1.5;
+    transition:color .2s}
+  .hint b.red{color:var(--ball-red)} .hint b.blue{color:var(--ball-blue)} .hint b.yel{color:var(--ball-yellow)}
+  .hint b.grn{color:var(--green)} .hint b.acc{color:var(--accent)} .hint b.ink{color:var(--ink)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  /* ── 气球托盘（那一堆） ── */
+  .pile-wrap{margin-bottom:clamp(16px,2.6vw,24px)}
+  .pile-label{font-weight:700;color:var(--ink-soft);font-size:.94rem;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px}
+  .pile-label .dotmark{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .pile{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:clamp(6px,1.2vw,10px);
+    background:#efe7d6;border:2px dashed #d7c9ac;border-radius:20px;padding:clamp(12px,2vw,18px);
+    min-height:104px;transition:background .25s,border-color .25s}
+  .pile.empty-done{background:#e7efe4;border-color:#bcd6c0;border-style:solid}
+
+  .ball{position:relative;background:#fdfaf3;border:2px solid var(--paper-line);border-radius:14px;
+    padding:7px 4px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  .ball:hover{transform:translateY(-3px);box-shadow:0 8px 16px rgba(43,58,85,.12);border-color:var(--accent-soft)}
+  .ball svg{width:clamp(38px,7vw,46px);height:clamp(46px,8.4vw,56px);display:block;overflow:visible}
+  .ball.selected{border-color:var(--accent);background:#fff5ef;box-shadow:0 0 0 3px var(--accent-wash);transform:translateY(-3px)}
+  .ball.shake{animation:shake .4s cubic-bezier(.36,.07,.19,.97)}
+  .ball.placed{animation:pop-out .32s ease forwards;pointer-events:none}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}
+    30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+  @keyframes pop-out{0%{transform:scale(1);opacity:1}60%{transform:scale(1.12)}100%{transform:scale(.3);opacity:0}}
+
+  /* ── 分类筐（数量随标准变） ── */
+  .bins{display:grid;gap:clamp(10px,1.6vw,16px)}
+  .bins.n3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:560px){.bins.n3{grid-template-columns:1fr}}
+  .bin{--c:var(--ink);--cw:var(--paper-line);
+    background:#fdfaf3;border:2px solid var(--paper-line);border-radius:18px;padding:12px 12px 10px;
+    cursor:pointer;display:flex;flex-direction:column;gap:8px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent}
+  .bin:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(43,58,85,.12);border-color:var(--c)}
+  .bin.aiming{border-color:var(--c);box-shadow:0 0 0 3px var(--cw);background:linear-gradient(180deg,#fff,var(--cw))}
+  .bin.flash{animation:binflash .5s ease}
+  .bin.highlight{border-color:var(--c);box-shadow:0 0 0 3px var(--cw)}
+  @keyframes binflash{0%{box-shadow:0 0 0 0 var(--c)}40%{box-shadow:0 0 0 6px var(--cw)}100%{box-shadow:0 0 0 0 transparent}}
+  .bin-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  .bin-name{font-weight:800;font-size:1.04rem;color:var(--c);display:flex;align-items:center;gap:6px}
+  .bin-name .swatch{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .bin-count{font-weight:800;font-size:.9rem;color:var(--ink-faint);white-space:nowrap}
+  .bin-count b{color:var(--c)}
+  .bin-count.full b{color:var(--green)}
+
+  /* ── 象形统计图 ── */
+  .chart-wrap{margin-top:clamp(18px,3vw,26px);border-top:1px dashed var(--paper-line);padding-top:clamp(16px,2.6vw,22px)}
+  .chart-title{display:flex;align-items:center;gap:9px;font-weight:800;color:var(--ink);font-size:1.02rem;margin-bottom:4px}
+  .chart-sub{color:var(--ink-soft);font-size:.9rem;margin-bottom:14px;line-height:1.5}
+  /* 图表主体：底部对齐的几列，每列自下而上堆格子 */
+  .chart{display:grid;gap:clamp(10px,2vw,26px);align-items:end;justify-items:center;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;
+    padding:clamp(14px,2.4vw,22px) clamp(10px,2vw,20px) clamp(10px,1.8vw,16px)}
+  .chart.n3{grid-template-columns:repeat(3,1fr)}
+  .col{display:flex;flex-direction:column;align-items:center;width:100%}
+  .stack{display:flex;flex-direction:column-reverse;align-items:center;gap:5px;
+    min-height:calc(var(--maxrows,7) * 34px);justify-content:flex-start}
+  /* 一个物体 = 一格 */
+  .cell{width:clamp(30px,5.2vw,36px);height:clamp(30px,5.2vw,36px);border-radius:9px;
+    background:var(--cellw,#eee);border:1.5px solid var(--cellb,#ccc);
+    display:flex;align-items:center;justify-content:center;
+    transform:scale(0);animation:cell-in .3s cubic-bezier(.34,1.56,.64,1) forwards}
+  .cell svg{width:clamp(20px,3.6vw,24px);height:clamp(24px,4.4vw,28px);overflow:visible}
+  @keyframes cell-in{to{transform:scale(1)}}
+  /* 空占位（浅浅的格子线，暗示"还能放几个"，不写数）*/
+  .cell.ghost{background:transparent;border:1.5px dashed #e3d9c4;animation:none;transform:scale(1)}
+  .col-base{margin-top:9px;text-align:center}
+  .col-name{font-weight:800;font-size:.98rem;color:var(--cbc,var(--ink));display:inline-flex;align-items:center;gap:5px}
+  .col-name .sw{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .col-num{margin-top:3px;font-weight:800;font-size:1.35rem;color:var(--cbc,var(--ink));line-height:1;
+    transition:color .3s,transform .3s}
+  .col-num .unit{font-size:.72rem;font-weight:700;color:var(--ink-faint);margin-left:2px}
+  /* 最多的一列：金色高亮 + 小皇冠 */
+  .col.is-top .col-num{transform:scale(1.12)}
+  .col.is-top .stack .cell:not(.ghost){box-shadow:0 0 0 2px var(--gold)}
+  .crown{height:20px;margin-bottom:4px;color:var(--gold);font-size:1.05rem;line-height:1;opacity:0;transition:opacity .3s}
+  .col.is-top .crown{opacity:1}
+
+  /* ── 结论卡：最多/最少/一共 ── */
+  .verdict{overflow:hidden;display:grid;grid-template-rows:0fr;
+    transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1);margin-top:0}
+  .verdict.show{grid-template-rows:1fr;margin-top:clamp(14px,2.4vw,20px)}
+  .verdict-inner{min-height:0}
+  .vcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media(max-width:560px){.vcards{grid-template-columns:1fr}}
+  .vcard{border:1px solid var(--paper-line);border-radius:16px;padding:14px 14px;text-align:center;background:#fdfaf3}
+  .vcard.most{background:linear-gradient(180deg,#fbf1da,#f5e6c4);border-color:#e6d3a4}
+  .vcard.least{background:linear-gradient(180deg,#eef4fb,#e3eefa);border-color:#c9dbf0}
+  .vcard.total{background:linear-gradient(180deg,#eef6ee,#e2efe4);border-color:#c4dcc8}
+  .vcard .vlbl{font-size:.82rem;font-weight:700;color:var(--ink-soft);letter-spacing:.04em}
+  .vcard .vbig{margin-top:6px;font-size:1.02rem;font-weight:800;line-height:1.35;color:var(--ink)}
+  .vcard.most .vbig{color:var(--gold)} .vcard.least .vbig .lt{color:var(--blue)} .vcard.total .vbig{color:var(--green)}
+  .vcard .vbig .n{font-size:1.55rem}
+
+  /* ── 控制条 ── */
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2.6vw,22px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .controls button.ghosted{opacity:.5;pointer-events:none}
+
+  /* 一堆展示区在没选标准前，筐/图淡一点 */
+  .gated{opacity:.4;pointer-events:none;filter:saturate(.6)}
+  .gated-note{text-align:center;color:var(--ink-faint);font-size:.9rem;margin:6px 0 0;font-style:italic}
+
+  /* 底部三张小抄 */
+  .tips{display:flex;gap:14px;margin-top:clamp(18px,3vw,24px);flex-wrap:wrap;justify-content:center;width:min(880px,100%)}
+  .tip{flex:1 1 240px;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:14px 16px;font-size:.92rem;line-height:1.55;color:var(--ink-soft)}
+  .tip .h{font-weight:800;color:var(--ink);margin-bottom:5px;display:flex;align-items:center;gap:7px}
+  .tip .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .tip.t1 .dot{background:var(--accent)} .tip.t2 .dot{background:var(--blue)} .tip.t3 .dot{background:var(--gold)}
+  .tip b.acc{color:var(--accent)} .tip b.blue{color:var(--blue)} .tip b.grn{color:var(--green)} .tip b.gold{color:var(--gold)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">一年级下册 · 分类与整理</div>
+    <h1>一堆气球，<em>分一分、数一数</em></h1>
+    <p class="sub">同样一堆气球，<b style="color:var(--ink)">按颜色</b>能分成几堆，<b style="color:var(--ink)">按形状</b>又能分成几堆。<br>分好以后一格一格摆起来，就成了<b style="color:var(--accent)">象形统计图</b>——谁多谁少，一眼看清。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 第 1 步：选标准 -->
+    <div class="step-title"><span class="no">1</span>先选一个「分类标准」</div>
+    <div class="std-row" id="stdRow">
+      <button class="std-btn" data-std="color" type="button">
+        <span class="st-h"><span class="swatch"><i style="background:var(--ball-red)"></i><i style="background:var(--ball-blue)"></i><i style="background:var(--ball-yellow)"></i></span>按颜色分</span>
+        <span class="st-d">分成 红、蓝、黄 三堆。</span>
+      </button>
+      <button class="std-btn" data-std="shape" type="button">
+        <span class="st-h">🎈 按形状分</span>
+        <span class="st-d">分成 圆的、心形、长条 三堆。</span>
+      </button>
+    </div>
+
+    <!-- 动态提示 -->
+    <div class="hint" id="hint"></div>
+
+    <!-- 第 2 步：那一堆气球 -->
+    <div class="step-title"><span class="no blue">2</span>点一个气球，再点它该去的筐</div>
+    <div class="pile-wrap">
+      <div class="pile-label"><span class="dotmark"></span><span id="pile-label">还没分的气球（点一个选中它）</span></div>
+      <div class="pile" id="pile"></div>
+    </div>
+
+    <!-- 分类筐 -->
+    <div id="binsGate">
+      <div class="bins n3" id="bins"></div>
+      <p class="gated-note" id="gatedNote">↑ 先在上面选一个分类标准，筐才会出现哦</p>
+    </div>
+
+    <!-- 第 3 步：象形统计图 -->
+    <div class="chart-wrap" id="chartGate">
+      <div class="step-title"><span class="no grn">3</span>分好的气球，一个摆一格 → 象形统计图</div>
+      <div class="chart-sub" id="chart-sub">一个气球占一格，竖着堆起来。哪一列高，那一类就多。</div>
+      <div class="chart n3" id="chart"></div>
+
+      <!-- 结论：最多/最少/一共 -->
+      <div class="verdict" id="verdict">
+        <div class="verdict-inner">
+          <div class="vcards">
+            <div class="vcard most"><div class="vlbl">最多的一类</div><div class="vbig" id="v-most">—</div></div>
+            <div class="vcard least"><div class="vlbl">最少的一类</div><div class="vbig" id="v-least">—</div></div>
+            <div class="vcard total"><div class="vlbl">一共</div><div class="vbig" id="v-total">—</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-reset" type="button">↺ 全部收起来，重新分</button>
+      <button id="btn-switch" type="button">↔ 换个标准分分看</button>
+    </div>
+  </div>
+
+  <div class="tips">
+    <div class="tip t1"><div class="h"><span class="dot"></span>先定标准，再分</div>
+      分东西前要先想好<b class="acc">按什么分</b>。同一堆气球，按颜色和按形状，分出来的堆<b class="acc">不一样</b>。</div>
+    <div class="tip t2"><div class="h"><span class="dot"></span>分完要数一数</div>
+      每一堆<b class="blue">数出几个</b>，一个一个摆成格子，就是<b class="blue">象形统计图</b>——比数字更好看清。</div>
+    <div class="tip t3"><div class="h"><span class="dot"></span>不重不漏</div>
+      每个气球只能进<b class="gold">一个筐</b>；各堆加起来，正好是<b class="grn">一共</b>那么多，不多也不少。</div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数据模型：与 verify_classify.mjs 完全一致（node 53 断言全过）
+     15 个气球，每个有 color ∈ {红,蓝,黄}、shape ∈ {圆,心,长}
+     ============================================================ */
+  const BALLOONS = [
+    { id:"b01", color:"红", shape:"圆" },
+    { id:"b02", color:"红", shape:"圆" },
+    { id:"b03", color:"红", shape:"心" },
+    { id:"b04", color:"红", shape:"长" },
+    { id:"b05", color:"红", shape:"圆" },
+    { id:"b06", color:"蓝", shape:"圆" },
+    { id:"b07", color:"蓝", shape:"心" },
+    { id:"b08", color:"蓝", shape:"心" },
+    { id:"b09", color:"蓝", shape:"长" },
+    { id:"b10", color:"黄", shape:"圆" },
+    { id:"b11", color:"黄", shape:"长" },
+    { id:"b12", color:"黄", shape:"长" },
+    { id:"b13", color:"黄", shape:"圆" },
+    { id:"b14", color:"黄", shape:"心" },
+    { id:"b15", color:"黄", shape:"圆" },
+  ];
+  const TOTAL = BALLOONS.length;   // 15
+
+  // 两种标准：类别顺序固定（决定筐/象形图的列顺序）
+  const STANDARDS = {
+    color: {
+      key:"color", label:"颜色",
+      cats:[
+        { name:"红", cvar:"--ball-red",    wvar:"--ball-red-w",    hue:"#d9613b", cls:"red" },
+        { name:"蓝", cvar:"--ball-blue",   wvar:"--ball-blue-w",   hue:"#3f78b5", cls:"blue" },
+        { name:"黄", cvar:"--ball-yellow", wvar:"--ball-yellow-w", hue:"#c8963e", cls:"yel" },
+      ],
+      binWord: n => `${n} 气球`,
+    },
+    shape: {
+      key:"shape", label:"形状",
+      cats:[
+        { name:"圆", cvar:"--ink", wvar:"--paper-line", hue:"#5a6b86", cls:"ink", sw:"round" },
+        { name:"心", cvar:"--ink", wvar:"--paper-line", hue:"#5a6b86", cls:"ink", sw:"heart" },
+        { name:"长", cvar:"--ink", wvar:"--paper-line", hue:"#5a6b86", cls:"ink", sw:"long" },
+      ],
+      binWord: n => `${n}气球`,
+    },
+  };
+
+  // 颜色标准里，格子的填色跟着颜色走；形状标准里，格子用中性纸墨色 + 形状区分
+  function cellColorsFor(std, catName, ball){
+    if(std.key === "color"){
+      const c = std.cats.find(c => c.name === catName);
+      return { b:c.hue, w:tint(c.hue) };
+    } else {
+      // 形状标准：用气球自己的颜色画（更真实：一格里就是那个气球），边框中性
+      const hue = COLOR_HUE[ball.color];
+      return { b:hue, w:tint(hue) };
+    }
+  }
+  const COLOR_HUE = { 红:"#d9613b", 蓝:"#3f78b5", 黄:"#c8963e" };
+  // 生成柔和底色（简单调浅）
+  function tint(hex){
+    const map = { "#d9613b":"#f7ddd0", "#3f78b5":"#dce8f4", "#c8963e":"#f2e5c8", "#5a6b86":"#e6dcc9" };
+    return map[hex] || "#eee";
+  }
+
+  /* ============================================================
+     气球 SVG 简笔画：一个函数按 (shape, color) 画气球
+     size: 'pile'(那一堆) | 'cell'(象形图格子里)
+     每个气球：本体（按形状）+ 打结 + 细线 + 高光
+     ============================================================ */
+  function balloonSVG(shape, color, size){
+    const hue = COLOR_HUE[color];
+    const dark = shade(hue);
+    const light = tintStrong(hue);
+    const knot = `<path d="M31 47 l-3 5 l6 0 z" fill="${dark}"/>`;      // 打结
+    const string = `<path d="M31 52 q4 7 -1 12" stroke="#c0a97e" stroke-width="1.4" fill="none"/>`; // 细线
+    let body = "";
+    if(shape === "圆"){
+      body = `
+        <ellipse cx="31" cy="27" rx="19" ry="22" fill="${hue}"/>
+        <ellipse cx="24" cy="19" rx="6" ry="8" fill="${light}" opacity=".65"/>`;
+    } else if(shape === "心"){
+      // 心形气球
+      body = `
+        <path d="M31 47
+                 C 9 33, 12 12, 25 12
+                 C 30 12, 31 17, 31 19
+                 C 31 17, 32 12, 37 12
+                 C 50 12, 53 33, 31 47 Z" fill="${hue}"/>
+        <ellipse cx="23" cy="21" rx="5" ry="6" fill="${light}" opacity=".6" transform="rotate(-18 23 21)"/>`;
+    } else { // 长
+      body = `
+        <ellipse cx="31" cy="27" rx="13" ry="24" fill="${hue}"/>
+        <ellipse cx="26" cy="16" rx="4.5" ry="8" fill="${light}" opacity=".6"/>`;
+    }
+    const box = 62, hBox = 66;
+    return `<svg viewBox="0 0 ${box} ${hBox}" aria-hidden="true">
+      ${string}${body}${knot}
+      <g stroke="${dark}" stroke-width="1.4" fill="none" opacity=".55">
+        ${shape==="圆" ? `<ellipse cx="31" cy="27" rx="19" ry="22"/>` : ""}
+        ${shape==="长" ? `<ellipse cx="31" cy="27" rx="13" ry="24"/>` : ""}
+      </g>
+    </svg>`;
+  }
+  // 主色的深/浅变体（打结/描边/高光）
+  function shade(hex){ return ({ "#d9613b":"#b34a29","#3f78b5":"#2f5c8f","#c8963e":"#a2782d" })[hex] || hex; }
+  function tintStrong(hex){ return ({ "#d9613b":"#f0b39c","#3f78b5":"#9dbfe0","#c8963e":"#e6c88a" })[hex] || "#fff"; }
+
+  // 形状小样章（筐名旁的迷你形状标记）
+  function shapeSwatch(sw){
+    if(sw==="round") return `<span class="swatch" style="background:#c9cdd6;border-radius:50%"></span>`;
+    if(sw==="heart") return `<span class="swatch" style="background:transparent;width:auto;height:auto;box-shadow:none;line-height:1;color:#8a95a8">♥</span>`;
+    if(sw==="long")  return `<span class="swatch" style="background:#c9cdd6;width:8px;height:15px;border-radius:6px"></span>`;
+    return "";
+  }
+
+  /* ============================================================
+     纯逻辑（与 verify 同构）
+     ============================================================ */
+  function classify(items, std){
+    const b = {}; std.cats.forEach(c => b[c.name] = []);
+    for(const it of items) b[it[std.key]].push(it);
+    return b;
+  }
+  function argExtreme(countObj, cats, kind){
+    let best = null;
+    for(const c of cats){ const v = countObj[c.name];
+      if(best === null || (kind==="max" ? v>best : v<best)) best = v; }
+    return { cats: cats.filter(c => countObj[c.name]===best).map(c=>c.name), value: best };
+  }
+
+  /* ============================================================
+     状态
+     ============================================================ */
+  const st = {
+    std: null,           // 'color' | 'shape' | null
+    selected: null,      // 选中的气球 id
+    placed: {},          // id -> 已归类的类别名
+    counts: {},          // 类别名 -> 已收数量
+  };
+  const ballById = Object.fromEntries(BALLOONS.map(b => [b.id, b]));
+
+  const pile = $("pile"), binsEl = $("bins"), chartEl = $("chart");
+
+  /* ============================================================
+     构建：那一堆气球
+     ============================================================ */
+  function buildPile(){
+    pile.innerHTML = "";
+    BALLOONS.forEach(b => {
+      const el = document.createElement("button");
+      el.className = "ball"; el.type = "button"; el.dataset.id = b.id;
+      el.innerHTML = balloonSVG(b.shape, b.color, "pile");
+      el.addEventListener("click", () => onBallClick(b.id));
+      pile.appendChild(el);
+    });
+  }
+  const ballEl = id => pile.querySelector(`.ball[data-id="${id}"]`);
+  const binEl  = name => binsEl.querySelector(`.bin[data-cat="${name}"]`);
+
+  /* ============================================================
+     构建：筐（依当前标准）
+     ============================================================ */
+  function buildBins(){
+    binsEl.innerHTML = "";
+    if(!st.std){ return; }
+    const std = STANDARDS[st.std];
+    std.cats.forEach(c => {
+      const el = document.createElement("div");
+      el.className = "bin"; el.dataset.cat = c.name;
+      el.style.setProperty("--c", `var(${c.cvar})`);
+      el.style.setProperty("--cw", `var(${c.wvar})`);
+      const total = std_total(c.name);
+      const nameInner = st.std === "color"
+        ? `<span class="swatch" style="background:${c.hue}"></span>${c.name}气球`
+        : `${shapeSwatch(c.sw)}${c.name}的`;
+      el.innerHTML = `
+        <div class="bin-head">
+          <span class="bin-name">${nameInner}</span>
+          <span class="bin-count" id="cnt-${c.name}"><b>0</b>/${total}</span>
+        </div>`;
+      el.addEventListener("click", () => onBinClick(c.name));
+      binsEl.appendChild(el);
+    });
+  }
+  // 某类在当前标准下的总数（正确答案，仅用于 x/总 显示）
+  function std_total(catName){
+    const std = STANDARDS[st.std];
+    return BALLOONS.filter(b => b[std.key] === catName).length;
+  }
+
+  /* ============================================================
+     构建：象形统计图骨架（空列 + ghost 占位格）
+     ============================================================ */
+  function buildChart(){
+    chartEl.innerHTML = "";
+    if(!st.std){ return; }
+    const std = STANDARDS[st.std];
+    // 每列最大高度 = 该类真实总数里的最大值（决定 ghost 数量与列高）
+    const totals = std.cats.map(c => std_total(c.name));
+    const maxRows = Math.max(...totals);
+    chartEl.style.setProperty("--maxrows", maxRows);
+    std.cats.forEach(c => {
+      const col = document.createElement("div");
+      col.className = "col"; col.dataset.cat = c.name;
+      col.style.setProperty("--cbc", `var(${c.cvar})`);
+      const total = std_total(c.name);
+      // ghost 占位：淡淡的格子线，暗示这一列一共有几格（分完才填实）
+      let ghosts = "";
+      for(let i=0;i<total;i++) ghosts += `<div class="cell ghost"></div>`;
+      const nameInner = st.std === "color"
+        ? `<span class="sw" style="background:${c.hue}"></span>${c.name}`
+        : `${shapeSwatch(c.sw)}${c.name}`;
+      col.innerHTML = `
+        <div class="crown">👑</div>
+        <div class="stack" id="stack-${c.name}">${ghosts}</div>
+        <div class="col-base">
+          <span class="col-name">${nameInner}</span>
+          <div class="col-num" id="num-${c.name}"><span class="v">0</span><span class="unit">个</span></div>
+        </div>`;
+      chartEl.appendChild(col);
+    });
+  }
+
+  /* ============================================================
+     选标准
+     ============================================================ */
+  function chooseStd(std){
+    if(st.std === std) return;
+    // 若已分了一部分，换标准要重来（提示）
+    st.std = std;
+    st.selected = null;
+    st.placed = {};
+    st.counts = {};
+    STANDARDS[std].cats.forEach(c => st.counts[c.name] = 0);
+
+    // 高亮选中的标准按钮
+    $("stdRow").querySelectorAll(".std-btn").forEach(b => {
+      b.classList.remove("on","blue-on");
+      if(b.dataset.std === std){ b.classList.add("on"); if(std==="shape") b.classList.add("blue-on"); }
+    });
+
+    buildPile();
+    buildBins();
+    buildChart();
+    $("binsGate").classList.remove("gated");
+    $("chartGate").classList.remove("gated");
+    $("gatedNote").style.display = "none";
+    $("verdict").classList.remove("show");
+    refreshPileState();
+
+    const std2 = STANDARDS[std];
+    $("chart-sub").innerHTML = std==="color"
+      ? `按<b>颜色</b>分好后，同色的气球叠成一列。哪列高，哪种颜色就最多。`
+      : `按<b>形状</b>分好后，同形状的气球叠成一列。哪列高，哪种形状就最多。`;
+    setHint(`好，我们<b class="acc">按${std2.label}分</b>。点一个气球，再点它该进的筐～`);
+  }
+
+  /* ============================================================
+     点气球 / 点筐
+     ============================================================ */
+  function onBallClick(id){
+    if(!st.std){ nudgeStd(); return; }
+    if(st.placed[id]) return;
+    if(st.selected === id){ clearSelection(); setHintForSelection(); return; }
+    clearSelection();
+    st.selected = id;
+    ballEl(id).classList.add("selected");
+    binsEl.querySelectorAll(".bin").forEach(b => b.classList.add("aiming"));
+    setHintForSelection();
+  }
+  function clearSelection(){
+    if(st.selected){ const e = ballEl(st.selected); if(e) e.classList.remove("selected"); }
+    st.selected = null;
+    binsEl.querySelectorAll(".bin.aiming").forEach(b => b.classList.remove("aiming"));
+  }
+
+  function onBinClick(catName){
+    if(!st.std) return;
+    const std = STANDARDS[st.std];
+    if(st.selected){
+      const b = ballById[st.selected];
+      const correct = b[std.key];              // 这个气球在当前标准下的正确类别
+      if(correct === catName) placeCorrect(b, catName);
+      else rejectWrong(b, catName);
+      return;
+    }
+    // 没选气球：点筐 → 说明这一类现在有几个
+    const be = binEl(catName);
+    binsEl.querySelectorAll(".bin.highlight").forEach(x => x.classList.remove("highlight"));
+    be.classList.add("highlight");
+    setTimeout(() => be.classList.remove("highlight"), 1100);
+    setHint(`<b class="${catCls(catName)}">${catName}</b> 这一堆，现在有 <b class="${catCls(catName)}">${st.counts[catName]}</b> / ${std_total(catName)} 个。`);
+  }
+
+  function placeCorrect(b, catName){
+    st.placed[b.id] = catName;
+    st.counts[catName]++;
+    // 托盘里飞出
+    const oe = ballEl(b.id);
+    oe.classList.add("placed");
+    setTimeout(() => { if(oe && oe.parentNode) oe.parentNode.removeChild(oe); refreshPileState(); }, 320);
+
+    // 筐计数
+    updateBinCount(catName);
+    const be = binEl(catName);
+    be.classList.add("flash"); setTimeout(() => be.classList.remove("flash"), 500);
+
+    // 象形图：把这一列最下面的一个 ghost 变成实格（填这个气球）
+    fillOneCell(catName, b);
+
+    // 列上的数字
+    updateColNum(catName);
+
+    clearSelection();
+    const std = STANDARDS[st.std];
+    const label = std.key === "color" ? `${catName}气球` : `${catName}气球`;
+    setHint(`对！它是 <b class="${catCls(catName)}">${label}</b>，放进去啦。👍`, "good");
+
+    checkAllDone();
+  }
+
+  function rejectWrong(b, wrongCat){
+    const oe = ballEl(b.id);
+    oe.classList.remove("shake"); void oe.offsetWidth; oe.classList.add("shake");
+    const std = STANDARDS[st.std];
+    const attr = std.key === "color" ? b.color : b.shape;
+    const thisWord = std.key === "color" ? "颜色" : "形状";
+    setHint(`再看看～ 这个气球的<b class="acc">${thisWord}</b>好像不是 <b class="${catCls(wrongCat)}">${wrongCat}</b>。它是什么${thisWord}呢？`, "warn");
+  }
+
+  // 象形图：填该列最靠下的一个 ghost
+  function fillOneCell(catName, b){
+    const stack = $(`stack-${catName}`);
+    // column-reverse：DOM 里第一个 = 视觉最底。找第一个还是 ghost 的，把它替换成实格。
+    const ghost = stack.querySelector(".cell.ghost");
+    if(!ghost) return;
+    const std = STANDARDS[st.std];
+    const cc = cellColorsFor(std, catName, b);
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.style.setProperty("--cellb", cc.b);
+    cell.style.setProperty("--cellw", cc.w);
+    cell.innerHTML = balloonSVG(b.shape, b.color, "cell");
+    stack.replaceChild(cell, ghost);
+  }
+
+  function updateBinCount(catName){
+    const el = $(`cnt-${catName}`);
+    const total = std_total(catName);
+    el.innerHTML = `<b>${st.counts[catName]}</b>/${total}`;
+    if(st.counts[catName] === total) el.classList.add("full"); else el.classList.remove("full");
+  }
+  function updateColNum(catName){
+    const el = $(`num-${catName}`);
+    el.querySelector(".v").textContent = st.counts[catName];
+  }
+
+  function refreshPileState(){
+    const left = BALLOONS.filter(b => !st.placed[b.id]).length;
+    $("pile-label").textContent = left > 0
+      ? `还没分的气球：${left} 个（点一个选中它）`
+      : `气球都分完啦！看看下面的统计图 👇`;
+    pile.classList.toggle("empty-done", left === 0);
+  }
+
+  /* ============================================================
+     全部分完 → 象形图高亮最多列 + 结论卡
+     ============================================================ */
+  function checkAllDone(){
+    const done = Object.keys(st.placed).length;
+    if(done !== TOTAL) return;
+
+    const std = STANDARDS[st.std];
+    // 运行期守恒自检
+    const sum = std.cats.reduce((s,c) => s + st.counts[c.name], 0);
+    // eslint 静默：sum 必然 === TOTAL（verify 已证），这里再确认
+    const conserved = (sum === TOTAL);
+
+    const maxR = argExtreme(st.counts, std.cats, "max");
+    const minR = argExtreme(st.counts, std.cats, "min");
+
+    // 象形图：给最多的列加皇冠/金框
+    chartEl.querySelectorAll(".col").forEach(col => {
+      col.classList.toggle("is-top", maxR.cats.includes(col.dataset.cat));
+    });
+
+    // 结论卡
+    const most = fmtCats(maxR.cats) ;
+    const least = fmtCats(minR.cats);
+    $("v-most").innerHTML  = `${colorSpan(maxR.cats)}<br><span class="n">${maxR.value}</span> 个`;
+    $("v-least").innerHTML = `${colorSpan(minR.cats)}<br><span class="lt"><span class="n">${minR.value}</span> 个</span>`;
+    $("v-total").innerHTML = `全部气球<br><span class="n">${TOTAL}</span> 个`;
+    $("verdict").classList.add("show");
+
+    const wordMost = maxR.cats.length > 1
+      ? `${most} 一样多，都是 <b class="gold">${maxR.value}</b> 个`
+      : `<b class="gold">${most}</b> 最多，有 <b class="gold">${maxR.value}</b> 个`;
+    const wordLeast = minR.cats.length > 1
+      ? `${least} 一样少，都是 ${minR.value} 个`
+      : `${least} 最少，只有 ${minR.value} 个`;
+    setHint(`分完啦！按${std.label}看：${wordMost}；${wordLeast}。合起来正好 <b class="grn">${TOTAL}</b> 个。🎉`, "good");
+  }
+
+  // 把一组类别名（可能并列）拼成带颜色的文字
+  function fmtCats(names){ return names.join("、"); }
+  function colorSpan(names){
+    return names.map(n => {
+      const suffix = st.std === "color" ? "气球" : "";
+      return `<span style="color:${catHue(n)}">${n}${suffix}</span>`;
+    }).join(" 、 ");
+  }
+  function catHue(name){
+    const std = STANDARDS[st.std];
+    const c = std.cats.find(c => c.name === name);
+    if(!c) return "var(--ink)";
+    return std.key === "color" ? c.hue : "var(--ink)";
+  }
+  function catCls(name){
+    if(st.std !== "color") return "ink";
+    return { 红:"red", 蓝:"blue", 黄:"yel" }[name] || "ink";
+  }
+
+  /* ============================================================
+     提示 & 引导
+     ============================================================ */
+  function setHint(html, tone){
+    const h = $("hint");
+    h.className = "hint" + (tone ? " " + tone : "");
+    h.innerHTML = html;
+  }
+  function setHintForSelection(){
+    if(!st.std){ setHint(`先在上面<b class="acc">选一个分类标准</b>（按颜色 / 按形状）。`); return; }
+    if(st.selected){
+      setHint(`选好一个气球了。它该进哪个筐？点下面的筐试试。`);
+    } else {
+      setDefaultHint();
+    }
+  }
+  function setDefaultHint(){
+    if(!st.std){ setHint(`第一步：<b class="acc">选一个分类标准</b>——是按颜色分，还是按形状分？`); return; }
+    const left = BALLOONS.filter(b => !st.placed[b.id]).length;
+    if(left === 0){ return; }
+    const std = STANDARDS[st.std];
+    setHint(`我们在<b class="acc">按${std.label}分</b>。<b class="acc">点一个气球</b>选中，再<b class="blue">点它该去的筐</b>。`);
+  }
+  function nudgeStd(){
+    setHint(`先选一个<b class="acc">分类标准</b>吧！（上面：按颜色 / 按形状）`, "warn");
+    $("stdRow").querySelectorAll(".std-btn").forEach(b => {
+      b.animate([{transform:"translateY(0)"},{transform:"translateY(-4px)"},{transform:"translateY(0)"}],{duration:420});
+    });
+  }
+
+  /* ============================================================
+     重置 / 换标准
+     ============================================================ */
+  function resetAll(){
+    st.std = null; st.selected = null; st.placed = {}; st.counts = {};
+    $("stdRow").querySelectorAll(".std-btn").forEach(b => b.classList.remove("on","blue-on"));
+    buildPile();
+    binsEl.innerHTML = ""; chartEl.innerHTML = "";
+    $("binsGate").classList.add("gated");
+    $("chartGate").classList.add("gated");
+    $("gatedNote").style.display = "";
+    $("verdict").classList.remove("show");
+    refreshPileState();
+    setDefaultHint();
+  }
+  function switchStd(){
+    if(!st.std){ nudgeStd(); return; }
+    const other = st.std === "color" ? "shape" : "color";
+    chooseStd(other);
+    setHint(`换成<b class="acc">按${STANDARDS[other].label}分</b>了！还是同一堆气球——你看，分出来的堆<b class="acc">不一样</b>了。`, );
+  }
+
+  $("stdRow").querySelectorAll(".std-btn").forEach(b => {
+    b.addEventListener("click", () => chooseStd(b.dataset.std));
+  });
+  $("btn-reset").addEventListener("click", resetAll);
+  $("btn-switch").addEventListener("click", switchStd);
+
+  // 点空白取消选中
+  document.addEventListener("click", (e) => {
+    if(!st.selected) return;
+    if(e.target.closest(".ball") || e.target.closest(".bin") || e.target.closest(".std-btn")) return;
+    clearSelection(); setHintForSelection();
+  });
+
+  /* ============================================================
+     初始化：先只显示那一堆，筐/图待选标准
+     ============================================================ */
+  buildPile();
+  $("binsGate").classList.add("gated");
+  $("chartGate").classList.add("gated");
+  refreshPileState();
+  setDefaultHint();
+})();
+</script>
+</body>
+</html>

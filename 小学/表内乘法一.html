@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表内乘法(一) · 2~6的乘法口诀</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:700px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(760px,100%)}
+
+  /* 算式读数 */
+  .algo{text-align:center;font-size:clamp(1.7rem,6vw,2.6rem);font-weight:800;margin-bottom:6px;letter-spacing:.02em;line-height:1.2}
+  .algo .m{color:var(--blue)} .algo .n{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .14em}
+  .algo .res{color:var(--green)}
+  /* "几个几相加"那一行 */
+  .repeat{text-align:center;color:var(--ink-soft);font-size:clamp(1rem,3.4vw,1.28rem);font-weight:700;
+    min-height:1.5em;margin-bottom:2px;line-height:1.4;word-break:break-word}
+  .repeat .plus{color:var(--ink-faint);margin:0 .12em}
+  .repeat .term{color:var(--blue)}
+  .repeat.byrow .term{color:var(--blue)}
+  .repeat .eq{color:var(--ink-faint);margin:0 .2em}
+  .repeat .sum{color:var(--green);font-weight:800}
+  .repeat .note{color:var(--ink-faint);font-weight:700;font-size:.82em}
+
+  /* 口诀牌 */
+  .koujue-badge{display:flex;justify-content:center;margin:clamp(12px,2.4vw,18px) 0 clamp(4px,1vw,8px)}
+  .koujue-badge .kj{background:rgba(200,150,62,.12);border:2px solid var(--gold);color:var(--gold);
+    font-weight:800;font-size:clamp(1.15rem,4.4vw,1.7rem);letter-spacing:.14em;
+    padding:8px clamp(18px,4vw,30px);border-radius:999px;box-shadow:0 4px 12px rgba(200,150,62,.16);
+    transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+  .koujue-badge .kj.bump{transform:scale(1.06)}
+
+  /* 点阵 */
+  .grid-wrap{display:flex;justify-content:center;margin:clamp(16px,3vw,26px) 0 clamp(10px,2vw,16px)}
+  .dots-box{padding:clamp(12px,2.6vw,20px);background:#efe7d6;border-radius:20px;border:2px solid var(--paper-line);
+    display:inline-block;transition:background .3s}
+  .dots{display:grid;gap:clamp(7px,1.8vw,12px)}
+  .drow{display:contents}
+  .dot{width:clamp(24px,6.2vw,40px);height:clamp(24px,6.2vw,40px);border-radius:50%;
+    background:var(--blue);box-shadow:inset -2px -2px 0 rgba(0,0,0,.08);
+    transform:scale(0);animation:pop .34s cubic-bezier(.34,1.56,.64,1) forwards;
+    cursor:pointer;transition:background .25s,box-shadow .25s,transform .12s}
+  .dot:active{transform:scale(.9)}
+  /* 一行高亮 -> 橙 */
+  .dot.hot{background:var(--accent);box-shadow:0 0 0 3px var(--accent-wash),inset -2px -2px 0 rgba(0,0,0,.08)}
+  @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+
+  .row-hint{text-align:center;color:var(--gold);font-weight:700;font-size:.92rem;min-height:1.35em;margin-bottom:clamp(6px,1.4vw,10px)}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:2.6em;margin:clamp(8px,1.8vw,14px) 0 clamp(16px,3vw,22px);
+    color:var(--ink-soft);font-size:1.04rem;line-height:1.6}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 选行选列 */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:4.2em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:1.6em;text-align:center}
+  .pick .val.m{color:var(--blue)} .pick .val.n{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,60vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-m{background:linear-gradient(90deg,var(--blue) var(--fm,50%),var(--paper-line) var(--fm,50%))}
+  .r-n{background:linear-gradient(90deg,var(--accent) var(--fn,50%),var(--paper-line) var(--fn,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-m::-webkit-slider-thumb{border-color:var(--blue)} .r-n::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink);cursor:grab}
+  .r-m::-moz-range-thumb{border-color:var(--blue)} .r-n::-moz-range-thumb{border-color:var(--accent)}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+  .chips .tip{color:var(--ink-soft);font-weight:700;align-self:center}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+
+  /* 口诀表（当前这一行的乘数） */
+  .table-block{margin-top:clamp(20px,3.5vw,30px);border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .table-head{text-align:center;font-weight:800;color:var(--ink);font-size:1.08rem;margin-bottom:clamp(12px,2.4vw,16px)}
+  .table-head .n{color:var(--blue)}
+  .kj-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.8vw,12px)}
+  .kj-item{background:#fdfaf3;border:1.5px solid var(--paper-line);border-radius:14px;
+    padding:clamp(9px,2vw,13px) 8px;text-align:center;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .kj-item .expr{font-weight:700;color:var(--ink-soft);font-size:.9rem}
+  .kj-item .expr .r{color:var(--green);font-weight:800}
+  .kj-item .say{margin-top:4px;font-weight:800;color:var(--gold);font-size:clamp(.95rem,3vw,1.1rem);letter-spacing:.06em}
+  .kj-item.on{border-color:var(--gold);background:rgba(200,150,62,.10);box-shadow:0 3px 10px rgba(200,150,62,.16)}
+  @media(max-width:460px){.kj-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  .foot{text-align:center;color:var(--ink-faint);font-size:.9rem;margin-top:clamp(18px,3vw,26px);line-height:1.6}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">二年级上册 · 表内乘法(一)</div>
+    <h1>乘法，就是<em>几个几</em>相加</h1>
+    <p class="sub">摆一摆点子：<b>3 行 4 列</b>，就是 <b>4＋4＋4＝12</b>，写成 <b>3×4＝12</b>。<br>数一数每一行，乘法口诀就是这么来的。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 算式 -->
+    <div class="algo" id="algo"></div>
+    <!-- 几个几相加 -->
+    <div class="repeat" id="repeat"></div>
+
+    <!-- 口诀牌 -->
+    <div class="koujue-badge"><span class="kj" id="kj-badge">三四十二</span></div>
+
+    <!-- 点阵 -->
+    <div class="grid-wrap">
+      <div class="dots-box"><div class="dots" id="dots"></div></div>
+    </div>
+    <div class="row-hint" id="row-hint">点一下点阵里的任意一行，看它是“一个几”</div>
+
+    <!-- 说明 -->
+    <div class="story" id="story"></div>
+
+    <!-- 选行列 -->
+    <div class="pick">
+      <div class="row">
+        <span class="lab">行数（几）</span>
+        <input type="range" class="r-m" id="s-m" min="2" max="6" value="3" step="1">
+        <span class="val m" id="v-m">3</span>
+      </div>
+      <div class="row">
+        <span class="lab">列数（每行几个）</span>
+        <input type="range" class="r-n" id="s-n" min="1" max="9" value="4" step="1">
+        <span class="val n" id="v-n">4</span>
+      </div>
+      <div class="chips">
+        <span class="tip">试试：</span>
+        <span class="chip" data-m="2" data-n="5">2×5</span>
+        <span class="chip" data-m="3" data-n="4">3×4</span>
+        <span class="chip" data-m="4" data-n="6">4×6</span>
+        <span class="chip" data-m="5" data-n="5">5×5</span>
+        <span class="chip" data-m="6" data-n="9">6×9</span>
+      </div>
+    </div>
+
+    <!-- 这一行的乘法口诀（按当前"每行几个"= n 展示 n 的口诀，从 n×1 到 n×9） -->
+    <div class="table-block">
+      <div class="table-head"><span class="n" id="th-n">4</span> 的乘法口诀（当前高亮的是这道题）</div>
+      <div class="kj-list" id="kj-list"></div>
+    </div>
+
+    <div class="foot">本页聚焦 <b>2～6 的乘法口诀</b>（表内乘法一）。<br>蓝点是一个个数，点亮一行变橙色，就看清了“一行 = 一个几”。</div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ============ 汉字数字 & 口诀文字（与 verify_mult1.mjs 同一套逻辑，已 Node 断言） ============
+  const CN = ["零","一","二","三","四","五","六","七","八","九"];
+  function cnProduct(p){
+    if(p < 10) return CN[p];
+    if(p === 10) return "十";
+    if(p < 20) return "十" + CN[p-10];
+    const t = Math.floor(p/10), o = p%10;
+    return CN[t] + "十" + (o === 0 ? "" : CN[o]);
+  }
+  // 口诀：小因数在前；积<10 用"得X"；积==10 读"一十"；11~19 读"十X"；其余 "X十Y"
+  function koujue(a, b){
+    const lo = Math.min(a,b), hi = Math.max(a,b), p = a*b;
+    const head = CN[lo] + CN[hi];
+    if(p < 10) return head + "得" + cnProduct(p);
+    if(p === 10) return head + "一十";
+    return head + cnProduct(p);
+  }
+
+  // ============ 状态 ============
+  const st = { m: 3, n: 4, hotRow: -1 };  // m 行, n 列, 高亮的行(-1无)
+
+  // ============ 建点阵 ============
+  function buildDots(){
+    const dots = $("dots");
+    dots.style.gridTemplateColumns = `repeat(${st.n}, 1fr)`;
+    dots.innerHTML = "";
+    for(let r = 0; r < st.m; r++){
+      for(let c = 0; c < st.n; c++){
+        const d = document.createElement("div");
+        d.className = "dot" + (r === st.hotRow ? " hot" : "");
+        d.dataset.row = r;
+        // 逐个错开一点点入场动画
+        d.style.animationDelay = ((r * st.n + c) * 12) + "ms";
+        d.addEventListener("click", () => {
+          st.hotRow = (st.hotRow === r) ? -1 : r;
+          renderDotsHot();
+          renderRowHint();
+        });
+        dots.appendChild(d);
+      }
+    }
+  }
+  // 仅切换高亮，不重建（避免重放入场动画）
+  function renderDotsHot(){
+    [...$("dots").children].forEach(d => {
+      d.classList.toggle("hot", (+d.dataset.row) === st.hotRow);
+    });
+  }
+  function renderRowHint(){
+    if(st.hotRow >= 0){
+      $("row-hint").innerHTML =
+        `高亮的这一行有 <b style="color:var(--accent)">${st.n}</b> 个 —— 这就是“一个 ${st.n}”。` +
+        `一共 <b style="color:var(--blue)">${st.m}</b> 行，就是 ${st.m} 个 ${st.n}。`;
+      $("row-hint").style.color = "var(--accent)";
+    } else {
+      $("row-hint").textContent = "点一下点阵里的任意一行，看它是“一个几”";
+      $("row-hint").style.color = "var(--gold)";
+    }
+  }
+
+  // ============ 算式 + 几个几 + 口诀牌 + 说明 ============
+  function renderAlgo(){
+    const m = st.m, n = st.n, p = m*n;
+    $("algo").innerHTML =
+      `<span class="m">${m}</span><span class="op">×</span><span class="n">${n}</span>` +
+      `<span class="op">=</span><span class="res">${p}</span>`;
+  }
+
+  function renderRepeat(){
+    const m = st.m, n = st.n, p = m*n;
+    // "m 个 n 相加"：n + n + ... (m 个)
+    const terms = Array(m).fill(`<span class="term">${n}</span>`).join('<span class="plus">＋</span>');
+    $("repeat").innerHTML =
+      `${terms}<span class="eq">=</span><span class="sum">${p}</span>` +
+      ` <span class="note">（${m} 个 ${n} 相加）</span>`;
+  }
+
+  function renderBadge(bump){
+    const badge = $("kj-badge");
+    badge.textContent = koujue(st.m, st.n);
+    if(bump){
+      badge.classList.remove("bump");
+      // 触发重排以重放动画
+      void badge.offsetWidth;
+      badge.classList.add("bump");
+    }
+  }
+
+  function renderStory(){
+    const m = st.m, n = st.n, p = m*n;
+    $("story").innerHTML =
+      `<b class="blue">${m}</b> 行、每行 <b class="acc">${n}</b> 个点子，一共 <b class="grn">${p}</b> 个。<br>` +
+      `记住口诀 <b class="gold">${koujue(m,n)}</b>，以后不用一个个数，张口就来。`;
+  }
+
+  // ============ 口诀表：展示 n 的口诀 n×1 … n×9，高亮当前 m ============
+  function renderKjList(){
+    const n = st.n, m = st.m;
+    $("th-n").textContent = n;
+    const list = $("kj-list");
+    list.innerHTML = "";
+    for(let b = 1; b <= 9; b++){
+      const p = n * b;
+      const item = document.createElement("div");
+      item.className = "kj-item" + (b === m ? " on" : "");
+      item.innerHTML =
+        `<div class="expr">${n}×${b}=<span class="r">${p}</span></div>` +
+        `<div class="say">${koujue(n, b)}</div>`;
+      // 点口诀项 -> 把行数设成 b（在 2~6 范围内才跳，否则只高亮不越界）
+      item.addEventListener("click", () => {
+        if(b >= 2 && b <= 6){ setMN(b, n); }
+      });
+      if(b >= 2 && b <= 6) item.style.cursor = "pointer";
+      list.appendChild(item);
+    }
+  }
+
+  // ============ 滑块填充 ============
+  function renderSliders(){
+    $("s-m").style.setProperty("--fm", ((st.m - 2) / (6 - 2) * 100) + "%");
+    $("s-n").style.setProperty("--fn", ((st.n - 1) / (9 - 1) * 100) + "%");
+    $("v-m").textContent = st.m;
+    $("v-n").textContent = st.n;
+    $("s-m").value = st.m;
+    $("s-n").value = st.n;
+  }
+
+  // ============ 总渲染 ============
+  function render(rebuild, bump){
+    renderSliders();
+    renderAlgo();
+    renderRepeat();
+    renderBadge(bump);
+    renderStory();
+    renderKjList();
+    if(rebuild){ buildDots(); }
+    renderRowHint();
+  }
+
+  function setMN(m, n){
+    const changed = (m !== st.m || n !== st.n);
+    st.m = m; st.n = n; st.hotRow = -1;   // 换题清高亮
+    render(true, changed);                 // 换题重建点阵 + 口诀牌弹一下
+  }
+
+  // ============ 事件 ============
+  $("s-m").addEventListener("input", e => setMN(+e.target.value, st.n));
+  $("s-n").addEventListener("input", e => setMN(st.m, +e.target.value));
+  document.querySelectorAll(".chip").forEach(ch => {
+    ch.addEventListener("click", () => setMN(+ch.dataset.m, +ch.dataset.n));
+  });
+
+  // 首次渲染
+  render(true, false);
+})();
+</script>
+</body>
+</html>

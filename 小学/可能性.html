@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>可能性 · 一定 / 可能 / 不可能</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+    --green-wash:#dcecdf; --gold-wash:#f0e2c4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:760px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(880px,100%)}
+
+  /* ---------- 版本切换（盒子 / 转盘） ---------- */
+  .kinds{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(16px,2.5vw,22px)}
+  .kinds button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 18px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .kinds button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .kinds button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .kinds button.on:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+
+  /* ---------- 数量调节 ---------- */
+  .steppers{display:flex;gap:clamp(10px,2vw,20px);justify-content:center;flex-wrap:wrap;
+    margin-bottom:clamp(14px,2.4vw,20px)}
+  .stepper{display:flex;align-items:center;gap:9px;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:16px;padding:8px 12px}
+  .stepper .lab{font-weight:800;font-size:.92rem;display:flex;align-items:center;gap:6px;min-width:3.2em}
+  .stepper .lab .dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto;border:1.5px solid rgba(0,0,0,.12)}
+  .stepper .btn{width:30px;height:30px;border-radius:9px;border:1px solid var(--paper-line);
+    background:#fff;cursor:pointer;font-size:1.15rem;font-weight:800;color:var(--ink-soft);line-height:1;
+    display:flex;align-items:center;justify-content:center;font-family:inherit;
+    transition:all .16s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .stepper .btn:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .stepper .btn:disabled{opacity:.35;cursor:not-allowed;transform:none;border-color:var(--paper-line);color:var(--ink-faint)}
+  .stepper .val{min-width:1.5ch;text-align:center;font-weight:800;font-size:1.15rem;color:var(--ink)}
+
+  /* ---------- 主舞台（SVG 盒子 / 转盘） ---------- */
+  .board-wrap{position:relative;width:100%;margin:clamp(6px,1.4vw,12px) 0 clamp(10px,1.8vw,16px);
+    display:flex;justify-content:center}
+  .board{width:100%;max-width:520px;display:block;overflow:visible;touch-action:manipulation}
+
+  /* 转盘指针停靠标注 */
+  .wheel-caption{text-align:center;color:var(--ink-soft);font-size:.95rem;min-height:1.5em;margin-top:2px}
+  .wheel-caption b{font-weight:800}
+
+  /* ---------- 判定卡（每种颜色一定/可能/不可能） ---------- */
+  .verdicts{display:flex;flex-wrap:wrap;gap:clamp(8px,1.6vw,14px);justify-content:center;
+    margin:clamp(10px,2vw,16px) 0 clamp(12px,2.2vw,18px)}
+  .vcard{flex:1 1 150px;max-width:200px;min-width:140px;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:16px;padding:12px 14px;text-align:center;transition:opacity .25s, border-color .25s}
+  .vcard .vhead{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:800;font-size:.98rem}
+  .vcard .vhead .dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto;border:1.5px solid rgba(0,0,0,.1)}
+  .vcard .vtag{margin-top:9px;display:inline-block;font-weight:800;font-size:1.02rem;
+    padding:4px 14px;border-radius:999px;letter-spacing:.02em}
+  .vcard .vtag.sure{background:var(--green-wash);color:var(--green);border:1px solid #bcd8c1}
+  .vcard .vtag.maybe{background:var(--gold-wash);color:#a9772b;border:1px solid #e3cf9d}
+  .vcard .vtag.never{background:#efe3df;color:var(--ink-soft);border:1px solid #e0cabf}
+  .vcard .vprob{margin-top:8px;color:var(--ink-soft);font-size:.9rem;line-height:1.35}
+  .vcard .vprob .fr{font-weight:800;color:var(--ink)}
+  .vcard.zero{opacity:.5}
+
+  /* ---------- 说明句 ---------- */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;text-align:center;
+    min-height:2.6em;margin:0 0 clamp(12px,2.2vw,18px);color:var(--ink-soft);font-size:1.04rem;
+    line-height:1.55;transition:color .2s}
+  .hint b.blue{color:var(--blue)} .hint b.acc{color:var(--accent)}
+  .hint b.grn{color:var(--green)} .hint b.gold{color:var(--gold)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  /* ---------- 频率模拟区 ---------- */
+  .sim{overflow:hidden;display:grid;grid-template-rows:0fr;
+    transition:grid-template-rows .45s cubic-bezier(.22,1,.36,1)}
+  .sim.show{grid-template-rows:1fr;margin-bottom:clamp(10px,2vw,16px)}
+  .sim-inner{min-height:0}
+  .sim-title{text-align:center;font-weight:700;color:var(--ink-soft);font-size:.95rem;margin:6px 0 12px;
+    display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
+  .sim-title .dotmark{width:9px;height:9px;border-radius:50%;background:var(--gold)}
+  .sim-count{font-weight:800;color:var(--ink)}
+
+  /* 频率条：每色一行，理论线 + 实验条 */
+  .bars{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:11px}
+  .bar-row{display:grid;grid-template-columns:64px 1fr 108px;align-items:center;gap:10px}
+  .bar-row .bl{font-weight:800;font-size:.9rem;display:flex;align-items:center;gap:6px;justify-content:flex-end}
+  .bar-row .bl .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;border:1.5px solid rgba(0,0,0,.1)}
+  .track{position:relative;height:22px;background:#efe7d6;border:1px solid var(--paper-line);
+    border-radius:8px;overflow:hidden}
+  .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px 0 0 7px;transition:width .12s linear}
+  .theory{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.72;border-radius:2px}
+  .theory::after{content:"理论";position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+    font-size:.62rem;color:var(--ink-soft);font-weight:700;white-space:nowrap}
+  .bar-row .bv{font-size:.82rem;color:var(--ink-soft);font-weight:700;text-align:left;line-height:1.3}
+  .bar-row .bv .exp{color:var(--ink);font-weight:800}
+
+  /* ---------- 控制条 ---------- */
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(12px,2.2vw,20px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .controls button:disabled{opacity:.45;cursor:not-allowed;transform:none;border-color:var(--paper-line);color:var(--ink-faint)}
+  .controls button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .controls button.primary:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+  .controls button.primary:disabled{background:var(--ink-faint);border-color:var(--ink-faint);color:#fdfaf3;opacity:.5}
+
+  /* ---------- 小结横幅 ---------- */
+  .banner{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1)}
+  .banner.show{grid-template-rows:1fr;margin-top:clamp(14px,2.4vw,20px)}
+  .banner-inner{min-height:0}
+  .banner .card{background:linear-gradient(180deg,#eef6ee,#e2efe4);border:1px solid #c4dcc8;
+    border-radius:18px;padding:16px 20px;text-align:center;color:var(--ink)}
+  .banner .card .big{font-size:1.1rem;font-weight:800;color:var(--green)}
+  .banner .card .small{margin-top:6px;color:var(--ink-soft);font-size:.96rem;line-height:1.55}
+  .banner .card b.blue{color:var(--blue)}.banner .card b.acc{color:var(--accent)}
+  .banner .card b.gold{color:var(--gold)}.banner .card b.grn{color:var(--green)}
+
+  /* 球从盒口“摸出”的浮层 */
+  .drawn{position:absolute;pointer-events:none;font-weight:800;font-size:.95rem}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">五年级上册 · 可能性</div>
+    <h1>是<em>一定</em>、<em>可能</em>，还是<em>不可能</em>？</h1>
+    <p class="sub">往盒子里放不同颜色的球，闭着眼睛摸一个。<br>某种颜色<b>全都是</b>它 → 摸到<b>一定</b>；<b>一个都没有</b> → <b>不可能</b>；<b>有一些</b> → <b>可能</b>。<br>而且——<b>哪种球越多，摸到它的可能性就越大。</b></p>
+  </header>
+
+  <div class="stage">
+    <!-- 版本切换 -->
+    <div class="kinds" id="kinds">
+      <button type="button" data-mode="box" class="on">🧺 摸球盒</button>
+      <button type="button" data-mode="wheel">🎯 转盘</button>
+    </div>
+
+    <!-- 数量调节 -->
+    <div class="steppers" id="steppers"></div>
+
+    <!-- 主舞台 -->
+    <div class="board-wrap">
+      <svg class="board" id="board" viewBox="0 0 520 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="摸球盒 / 转盘"></svg>
+    </div>
+    <div class="wheel-caption" id="wheel-caption"></div>
+
+    <!-- 判定卡 -->
+    <div class="verdicts" id="verdicts"></div>
+
+    <!-- 说明句 -->
+    <div class="hint" id="hint"></div>
+
+    <!-- 频率模拟 -->
+    <div class="sim" id="sim">
+      <div class="sim-inner">
+        <div class="sim-title">
+          <span class="dotmark"></span>
+          <span>多次实验：已<span id="sim-verb">摸</span> <span class="sim-count" id="sim-total">0</span> 次 —— 看实验频率怎样一点点<b>靠近</b>黑线（理论可能性）</span>
+        </div>
+        <div class="bars" id="bars"></div>
+      </div>
+    </div>
+
+    <!-- 控制条 -->
+    <div class="controls" id="controls">
+      <button id="btn-once" class="primary">🤏 摸一次</button>
+      <button id="btn-many">⚡ 连摸 100 次</button>
+      <button id="btn-reset">↺ 清空实验</button>
+    </div>
+
+    <!-- 小结 -->
+    <div class="banner" id="banner">
+      <div class="banner-inner"><div class="card">
+        <div class="big" id="banner-big"></div>
+        <div class="small" id="banner-text"></div>
+      </div></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数学核心 —— 与 verify_prob.mjs 完全一致（node 1098 条断言全过）
+     全部确定性，不依赖随机。随机只在下面的"摸球/转盘"动画里出现，
+     判定与理论值一律走这些函数、可复验。
+     ============================================================ */
+  function classify(count, total){
+    if(total <= 0) return "无";
+    if(count === total) return "一定";
+    if(count === 0)     return "不可能";
+    return "可能";
+  }
+  function gcd(a, b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b, a%b]; } return a || 1; }
+  function probFraction(count, total){
+    if(total <= 0) return {num:0, den:1, dec:0};
+    if(count === 0) return {num:0, den:1, dec:0};
+    const g = gcd(count, total);
+    return {num:count/g, den:total/g, dec:count/total};
+  }
+  function probDecimal(count, total){ return total <= 0 ? 0 : count/total; }
+  function compareChance(a, b){ return a>b ? 1 : (a<b ? -1 : 0); }
+
+  /* ============================================================
+     颜色定义（红=accent、蓝=blue、绿=green、黄=gold）
+     ============================================================ */
+  const COLORS = [
+    { key:"red",   name:"红",  fill:"#f4d9cd", stroke:"#d9613b", solid:"#d9613b" },
+    { key:"blue",  name:"蓝",  fill:"#d3e2f0", stroke:"#3f78b5", solid:"#3f78b5" },
+    { key:"green", name:"绿",  fill:"#dcecdf", stroke:"#5c9a6a", solid:"#5c9a6a" },
+    { key:"gold",  name:"黄",  fill:"#f0e2c4", stroke:"#c8963e", solid:"#c8963e" },
+  ];
+  const MIN = 0, MAX = 8;
+
+  /* ============================================================
+     状态：各色数量、实验计数、模式
+     ============================================================ */
+  let mode = "box";               // "box" | "wheel"
+  const counts = { red:5, blue:3, green:0, gold:0 };  // 默认 5红3蓝，正好演示"可能 + 大小"
+  const trials = { red:0, blue:0, green:0, gold:0 };  // 实验累计（按落到哪种色计）
+  let trialTotal = 0;
+  let busy = false;               // 动画中禁重复触发
+
+  const total = () => COLORS.reduce((s,c)=>s+counts[c.key], 0);
+  const activeColors = () => COLORS.filter(c => counts[c.key] > 0);
+
+  /* ============================================================
+     数量调节 UI
+     ============================================================ */
+  function buildSteppers(){
+    const wrap = $("steppers");
+    wrap.innerHTML = "";
+    COLORS.forEach(c => {
+      const el = document.createElement("div");
+      el.className = "stepper";
+      el.innerHTML =
+        `<span class="lab"><span class="dot" style="background:${c.fill};border-color:${c.stroke}"></span>${c.name}球</span>` +
+        `<button class="btn" data-k="${c.key}" data-d="-1" aria-label="减少${c.name}球">−</button>` +
+        `<span class="val" id="val-${c.key}">${counts[c.key]}</span>` +
+        `<button class="btn" data-k="${c.key}" data-d="1" aria-label="增加${c.name}球">+</button>`;
+      wrap.appendChild(el);
+    });
+    wrap.querySelectorAll(".btn").forEach(b=>{
+      b.addEventListener("click", ()=> changeCount(b.dataset.k, Number(b.dataset.d)));
+    });
+  }
+  function changeCount(key, d){
+    if(busy) return;
+    const next = counts[key] + d;
+    if(next < MIN || next > MAX) return;
+    // 不允许把盒子清成 0（无从摸起）
+    if(d < 0 && total() - 1 <= 0) return;
+    counts[key] = next;
+    resetTrials(true);            // 改数量 => 之前的实验作废
+    refreshAll();
+  }
+  function syncStepperDisabled(){
+    const t = total();
+    $("steppers").querySelectorAll(".btn").forEach(b=>{
+      const k = b.dataset.k, d = Number(b.dataset.d);
+      let dis = busy;
+      if(d > 0 && counts[k] >= MAX) dis = true;
+      if(d < 0 && counts[k] <= MIN) dis = true;
+      if(d < 0 && t - 1 <= 0) dis = true;   // 会把盒子摸空
+      b.disabled = dis;
+    });
+    COLORS.forEach(c => { const v=$("val-"+c.key); if(v) v.textContent = counts[c.key]; });
+  }
+
+  /* ============================================================
+     渲染主舞台：盒子 或 转盘
+     ============================================================ */
+  const VB_W = 520, VB_H = 380;
+
+  function render(){
+    if(mode === "box") renderBox(); else renderWheel();
+    $("wheel-caption").style.display = (mode === "wheel") ? "block" : "none";
+  }
+
+  // ---- 盒子：一个开口的篮子，里面按数量摆放彩球 ----
+  function renderBox(){
+    const b = $("board");
+    let s = "";
+    // 篮子外形
+    const bx=70, bw=380, byTop=120, byBot=340;
+    s += `<defs>
+      <linearGradient id="basketG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f3ead6"/><stop offset="1" stop-color="#e7d9bd"/>
+      </linearGradient></defs>`;
+    // 盒身
+    s += `<path d="M ${bx} ${byTop}
+                   L ${bx+bw} ${byTop}
+                   L ${bx+bw-26} ${byBot}
+                   L ${bx+26} ${byBot} Z"
+             fill="url(#basketG)" stroke="#c9b48c" stroke-width="3" stroke-linejoin="round"/>`;
+    // 盒口椭圆
+    s += `<ellipse cx="${bx+bw/2}" cy="${byTop}" rx="${bw/2}" ry="26"
+             fill="#fdfaf3" stroke="#c9b48c" stroke-width="3"/>`;
+    s += `<ellipse cx="${bx+bw/2}" cy="${byTop}" rx="${bw/2-14}" ry="18"
+             fill="#efe4cd" stroke="none" opacity=".7"/>`;
+    // 竖纹
+    for(let i=1;i<7;i++){
+      const t=i/7, x1=bx+bw*t, x2=bx+26+(bw-52)*t;
+      s += `<line x1="${x1}" y1="${byTop+8}" x2="${x2}" y2="${byBot-4}" stroke="#d9c6a0" stroke-width="1.6" opacity=".55"/>`;
+    }
+
+    // 球：把所有球放进盒里，按“堆”布局（每种色聚在一起，便于看多少）
+    const balls = [];
+    COLORS.forEach(c=>{ for(let i=0;i<counts[c.key];i++) balls.push(c); });
+    // 布局：4 列 × 若干行，从底部往上码
+    const cols = 4, r = 22, gapX = 74, gapY = 40;
+    const startX = bx + bw/2 - (cols-1)*gapX/2;
+    const baseY = byBot - 34;
+    balls.forEach((c, idx)=>{
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      // 交错排布，更像自然堆叠
+      const jitterX = (row % 2) ? gapX/2 : 0;
+      let cx = startX + col*gapX + jitterX;
+      const cy = baseY - row*gapY;
+      // 收口：越靠上越向中间收一点
+      const shrink = (baseY - cy) / (byBot - byTop) * 30;
+      cx = bx+bw/2 + (cx - (bx+bw/2)) * (1 - shrink/ (bw/2));
+      s += ball(cx, cy, r, c, idx);
+    });
+
+    // 盒口前沿（盖住球底部一点，制造“在盒里”的层次）
+    s += `<path d="M ${bx} ${byTop}
+                   L ${bx+bw} ${byTop}
+                   L ${bx+bw} ${byTop+2}
+                   A ${bw/2} 24 0 0 1 ${bx} ${byTop+2} Z"
+             fill="#efe4cd" opacity=".0"/>`;
+    // 标注：盒里一共几个
+    s += `<text x="${bx+bw/2}" y="${byTop-40}" text-anchor="middle"
+             font-family="'Noto Sans SC',sans-serif" font-weight="800" font-size="17"
+             fill="#5a6b86">盒里一共 ${total()} 个球</text>`;
+
+    b.innerHTML = s;
+  }
+  function ball(cx, cy, r, c, idx){
+    return `<g class="ballnode" data-idx="${idx}">
+      <ellipse cx="${cx}" cy="${cy+r-3}" rx="${r*0.82}" ry="5" fill="#000" opacity=".08"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.6"/>
+      <circle cx="${cx-r*0.32}" cy="${cy-r*0.34}" r="${r*0.28}" fill="#fff" opacity=".55"/>
+    </g>`;
+  }
+
+  // ---- 转盘：扇区面积正比于数量 ----
+  let wheelAngle = 0;  // 当前旋转角（度），仅动画用
+  function renderWheel(){
+    const b = $("board");
+    const cx = VB_W/2, cy = 190, R = 128;
+    const t = total();
+    const act = activeColors();
+    let s = "";
+    // 外圈底盘
+    s += `<circle cx="${cx}" cy="${cy}" r="${R+10}" fill="#f0e6d2" stroke="#c9b48c" stroke-width="3"/>`;
+
+    // 扇区（随 wheelAngle 整体旋转）
+    let acc = 0;
+    s += `<g transform="rotate(${wheelAngle} ${cx} ${cy})">`;
+    if(act.length === 1){
+      // 单色整圆
+      const c = act[0];
+      s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.6"/>`;
+      s += sectorLabel(cx, cy, R, 0, 360, c, counts[c.key], t);
+    } else {
+      act.forEach(c=>{
+        const frac = counts[c.key] / t;
+        const a0 = acc * 360, a1 = (acc + frac) * 360;
+        s += arcSector(cx, cy, R, a0, a1, c.fill, c.stroke);
+        s += sectorLabel(cx, cy, R, a0, a1, c, counts[c.key], t);
+        acc += frac;
+      });
+    }
+    s += `</g>`;
+
+    // 中心轴
+    s += `<circle cx="${cx}" cy="${cy}" r="14" fill="#fdfaf3" stroke="#c9b48c" stroke-width="3"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="5" fill="#5a6b86"/>`;
+
+    // 固定指针（顶端向下指），不随扇区转
+    const py = cy - R - 12;
+    s += `<path d="M ${cx} ${cy-R+8} L ${cx-13} ${py} L ${cx+13} ${py} Z"
+             fill="#2b3a55" stroke="#fdfaf3" stroke-width="2" stroke-linejoin="round"/>`;
+    s += `<text x="${cx}" y="${cy+R+40}" text-anchor="middle"
+             font-family="'Noto Sans SC',sans-serif" font-weight="800" font-size="16"
+             fill="#5a6b86">扇区越大 → 停在它上面越容易</text>`;
+
+    b.innerHTML = s;
+  }
+  function polar(cx, cy, R, angDeg){
+    const a = (angDeg - 90) * Math.PI/180;  // 0° 指向正上
+    return [cx + R*Math.cos(a), cy + R*Math.sin(a)];
+  }
+  function arcSector(cx, cy, R, a0, a1, fill, stroke){
+    const [x0,y0] = polar(cx,cy,R,a0);
+    const [x1,y1] = polar(cx,cy,R,a1);
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    return `<path d="M ${cx} ${cy} L ${x0} ${y0} A ${R} ${R} 0 ${large} 1 ${x1} ${y1} Z"
+              fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>`;
+  }
+  function sectorLabel(cx, cy, R, a0, a1, c, cnt, tot){
+    const mid = (a0 + a1)/2;
+    const [lx,ly] = polar(cx, cy, R*0.6, mid);
+    return `<text x="${lx}" y="${ly+5}" text-anchor="middle"
+              font-family="'Noto Sans SC',sans-serif" font-weight="800" font-size="15"
+              fill="${c.stroke}">${cnt}</text>`;
+  }
+
+  /* ============================================================
+     判定卡：每种颜色 一定 / 可能 / 不可能 + 理论概率
+     ============================================================ */
+  function renderVerdicts(){
+    const wrap = $("verdicts");
+    const t = total();
+    wrap.innerHTML = "";
+    COLORS.forEach(c=>{
+      const cnt = counts[c.key];
+      const kind = classify(cnt, t);          // 一定 / 可能 / 不可能
+      const f = probFraction(cnt, t);
+      let tagCls = "never", tagTxt = "不可能";
+      if(kind === "一定"){ tagCls="sure"; tagTxt="一定摸到"; }
+      else if(kind === "可能"){ tagCls="maybe"; tagTxt="可能摸到"; }
+      else { tagCls="never"; tagTxt="不可能摸到"; }
+
+      let probHtml;
+      if(cnt === 0) probHtml = `盒里没有${c.name}球`;
+      else if(cnt === t) probHtml = `全是${c.name}球 · 可能性 <span class="fr">1</span>`;
+      else probHtml = `可能性 <span class="fr">${f.num}/${f.den}</span>` +
+                      (f.den !== t ? `（就是 ${cnt}/${t}）` : "");
+
+      const card = document.createElement("div");
+      card.className = "vcard" + (cnt === 0 ? " zero" : "");
+      card.style.borderColor = cnt === 0 ? "" : c.stroke + "66";
+      card.innerHTML =
+        `<div class="vhead"><span class="dot" style="background:${c.fill};border-color:${c.stroke}"></span>摸到<span style="color:${c.stroke}">${c.name}</span></div>` +
+        `<div class="vtag ${tagCls}">${tagTxt}</div>` +
+        `<div class="vprob">${probHtml}</div>`;
+      wrap.appendChild(card);
+    });
+  }
+
+  /* ============================================================
+     说明句：解释判定 + 谁的可能性更大
+     ============================================================ */
+  function renderHint(){
+    const t = total();
+    const act = activeColors();
+    // 判定综述
+    if(act.length === 1){
+      const c = act[0];
+      setHint(`盒里<b class="${cls(c)}">全是${c.name}球</b>，所以摸到${c.name}是<b class="grn">一定</b>，摸到别的颜色都<b class="acc">不可能</b>。`, "good");
+      return;
+    }
+    // 找最多 / 最少（在有球的颜色里）
+    let mx = act[0], mn = act[0];
+    act.forEach(c=>{ if(counts[c.key] > counts[mx.key]) mx=c; if(counts[c.key] < counts[mn.key]) mn=c; });
+    const allEqual = act.every(c => counts[c.key] === counts[act[0].key]);
+    const zeros = COLORS.filter(c => counts[c.key] === 0);
+
+    let msg = `盒里 ${act.map(c=>`<b class="${cls(c)}">${counts[c.key]}个${c.name}</b>`).join("、")}`;
+    if(zeros.length) msg += `，没有${zeros.map(c=>c.name).join("、")}球`;
+    msg += `。每种都<b>有一些</b>，摸到它们都只是<b class="gold">可能</b>`;
+    if(zeros.length) msg += `；摸到${zeros.map(c=>c.name).join("、")}是<b class="acc">不可能</b>`;
+    msg += `。`;
+    if(allEqual){
+      msg += `<br>它们<b>一样多</b>，所以摸到每种的可能性<b class="grn">相等</b>。`;
+    } else {
+      msg += `<br><b class="${cls(mx)}">${mx.name}球最多</b>，摸到${mx.name}的可能性<b class="grn">最大</b>；<b class="${cls(mn)}">${mn.name}球最少</b>，摸到它可能性最小。`;
+    }
+    setHint(msg);
+  }
+  function cls(c){ return c.key==="red"?"acc":(c.key==="blue"?"blue":(c.key==="green"?"grn":"gold")); }
+
+  /* ============================================================
+     频率模拟（随机只在这里用于"摇/转"，落点用累计频次，
+     理论线来自 probDecimal，二者独立、可对照）
+     ============================================================ */
+  function renderBars(){
+    const wrap = $("bars");
+    const t = total();
+    const act = activeColors();
+    $("sim-total").textContent = trialTotal;
+    $("sim-verb").textContent = (mode === "wheel") ? "转" : "摸";
+    wrap.innerHTML = "";
+    act.forEach(c=>{
+      const theory = probDecimal(counts[c.key], t);          // 理论
+      const exp = trialTotal > 0 ? trials[c.key] / trialTotal : 0; // 实验频率
+      const fillW = Math.round(exp * 100);
+      const theoryL = (theory * 100);
+      const f = probFraction(counts[c.key], t);
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      row.innerHTML =
+        `<div class="bl"><span class="dot" style="background:${c.fill};border-color:${c.stroke}"></span>${c.name}</div>` +
+        `<div class="track">` +
+          `<div class="fill" style="width:${fillW}%;background:${c.stroke}"></div>` +
+          `<div class="theory" style="left:${theoryL}%"></div>` +
+        `</div>` +
+        `<div class="bv">实验 <span class="exp">${(exp*100).toFixed(0)}%</span><br>理论 ${f.num}/${f.den}=${(theory*100).toFixed(0)}%</div>`;
+      wrap.appendChild(row);
+    });
+  }
+
+  // 一次抽样：随机数决定落到哪种色（按数量加权）。
+  // 注意：这是"实验"，本就应带随机；理论值不受它影响。
+  function sampleOne(){
+    const t = total();
+    let r = Math.random() * t;   // [0,t)
+    for(const c of COLORS){
+      if(counts[c.key] === 0) continue;
+      if(r < counts[c.key]){ return c.key; }
+      r -= counts[c.key];
+    }
+    // 浮点兜底
+    const act = activeColors();
+    return act[act.length-1].key;
+  }
+
+  function doTrials(n, animate){
+    if(busy) return;
+    if(total() <= 0) return;
+    $("sim").classList.add("show");
+    if(animate){
+      busy = true; syncStepperDisabled(); setControlsBusy(true);
+      // 一次：盒子抖一下 / 转盘转一圈，再落点
+      const key = sampleOne();
+      trials[key]++; trialTotal++;
+      playDrawAnim(key, ()=>{
+        busy = false; syncStepperDisabled(); setControlsBusy(false);
+        renderBars(); afterTrials(key);
+      });
+    } else {
+      for(let i=0;i<n;i++){ trials[sampleOne()]++; trialTotal++; }
+      renderBars(); afterTrials(null);
+    }
+  }
+
+  function afterTrials(lastKey){
+    const t = total();
+    const act = activeColors();
+    // 小结：实验是否已接近理论
+    let closest = null, maxGap = 0;
+    act.forEach(c=>{
+      const th = probDecimal(counts[c.key], t);
+      const ex = trialTotal>0 ? trials[c.key]/trialTotal : 0;
+      const gap = Math.abs(th - ex);
+      if(gap > maxGap){ maxGap = gap; }
+    });
+    if(lastKey){
+      const c = COLORS.find(x=>x.key===lastKey);
+      setHint(`这一${mode==="wheel"?"转":"摸"}摸到了<b class="${cls(c)}">${c.name}</b>。多试几次，看看实验频率会不会靠近理论。`, "good");
+    }
+    if(trialTotal >= 60){
+      showBanner();
+    }
+  }
+
+  function showBanner(){
+    const t = total();
+    const act = activeColors();
+    // 找可能性最大的色
+    let mx = act[0];
+    act.forEach(c=>{ if(counts[c.key] > counts[mx.key]) mx=c; });
+    const th = probDecimal(counts[mx.key], t), ex = trials[mx.key]/trialTotal;
+    $("banner-big").textContent = `已经" + "${mode==="wheel"?"转":"摸"}了 ${trialTotal} 次啦 🎉`;
+    // 用真实数字说明趋近
+    const rows = act.map(c=>{
+      const f = probFraction(counts[c.key], t);
+      const e = (trials[c.key]/trialTotal*100).toFixed(0);
+      return `<b class="${cls(c)}">${c.name}</b>：理论 ${f.num}/${f.den}=${(probDecimal(counts[c.key],t)*100).toFixed(0)}%，实验 ${e}%`;
+    }).join("；");
+    $("banner-text").innerHTML =
+      `${rows}。<br>球越多的颜色，摸到的次数就越多——实验频率会慢慢<b class="grn">靠近</b>理论可能性。`;
+    $("banner").classList.add("show");
+  }
+
+  /* ---- 抽一次的动画：盒子轻晃 / 转盘旋转，然后浮出一颗球 ---- */
+  function playDrawAnim(key, done){
+    const c = COLORS.find(x=>x.key===key);
+    if(mode === "wheel"){
+      // 转盘：转若干圈后停下（纯视觉；停角不参与判定/统计）
+      const spins = 3 + Math.random()*2;
+      const target = wheelAngle + spins*360 + Math.random()*360;
+      const start = wheelAngle, t0 = performance.now(), dur = 1100;
+      const step = (now)=>{
+        const p = Math.min(1, (now - t0)/dur);
+        const ease = 1 - Math.pow(1-p, 3);
+        wheelAngle = start + (target - start)*ease;
+        renderWheel();
+        if(p < 1){ requestAnimationFrame(step); }
+        else {
+          wheelAngle = target % 360;
+          $("wheel-caption").innerHTML = `指针停在了 <b style="color:${c.stroke}">${c.name}</b> 区。`;
+          setTimeout(done, 120);
+        }
+      };
+      requestAnimationFrame(step);
+    } else {
+      // 盒子：整体上下抖两下，然后飞出一颗对应色的球
+      const board = $("board");
+      board.animate(
+        [{transform:"translateY(0)"},{transform:"translateY(-8px)"},{transform:"translateY(0)"},
+         {transform:"translateY(-5px)"},{transform:"translateY(0)"}],
+        {duration:520, easing:"ease-in-out"}
+      );
+      // 浮出球（HTML 覆盖层，简单可靠）
+      const wrap = $("board").parentElement;
+      const fly = document.createElement("div");
+      fly.className = "drawn";
+      fly.style.left = "50%"; fly.style.top = "18%";
+      fly.style.transform = "translate(-50%,0) scale(.4)";
+      fly.innerHTML = `<svg width="52" height="52" viewBox="0 0 52 52">
+        <circle cx="26" cy="26" r="22" fill="${c.fill}" stroke="${c.stroke}" stroke-width="3"/>
+        <circle cx="18" cy="18" r="6" fill="#fff" opacity=".55"/></svg>`;
+      wrap.style.position = "relative";
+      wrap.appendChild(fly);
+      fly.animate(
+        [{transform:"translate(-50%,20px) scale(.4)", opacity:0},
+         {transform:"translate(-50%,-14px) scale(1)", opacity:1, offset:.5},
+         {transform:"translate(-50%,-18px) scale(1)", opacity:1}],
+        {duration:560, easing:"cubic-bezier(.34,1.56,.64,1)", fill:"forwards"}
+      );
+      setTimeout(()=>{ fly.remove(); done(); }, 640);
+    }
+  }
+
+  /* ============================================================
+     实验重置
+     ============================================================ */
+  function resetTrials(silent){
+    COLORS.forEach(c=> trials[c.key]=0);
+    trialTotal = 0;
+    $("banner").classList.remove("show");
+    if(!silent){ renderBars(); }
+  }
+
+  /* ============================================================
+     统一刷新
+     ============================================================ */
+  function refreshAll(){
+    syncStepperDisabled();
+    render();
+    renderVerdicts();
+    renderHint();
+    renderBars();
+  }
+
+  /* ============================================================
+     工具
+     ============================================================ */
+  function setHint(html, tone){
+    const h = $("hint");
+    h.className = "hint" + (tone ? " " + tone : "");
+    h.innerHTML = html;
+  }
+  function setControlsBusy(on){
+    $("btn-once").disabled = on;
+    $("btn-many").disabled = on;
+    $("btn-reset").disabled = on;
+  }
+
+  /* ============================================================
+     绑定 & 初始化
+     ============================================================ */
+  $("kinds").querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      if(busy) return;
+      mode = b.dataset.mode;
+      $("kinds").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
+      $("btn-once").textContent = (mode==="wheel") ? "🎯 转一次" : "🤏 摸一次";
+      $("btn-many").textContent = (mode==="wheel") ? "⚡ 连转 100 次" : "⚡ 连摸 100 次";
+      wheelAngle = 0;
+      $("wheel-caption").innerHTML = "";
+      refreshAll();
+    });
+  });
+  $("btn-once").addEventListener("click", ()=> doTrials(1, true));
+  $("btn-many").addEventListener("click", ()=> doTrials(100, false));
+  $("btn-reset").addEventListener("click", ()=>{ if(busy) return; resetTrials(false); setHint(""); renderHint(); });
+
+  buildSteppers();
+  refreshAll();
+})();
+</script>
+</body>
+</html>

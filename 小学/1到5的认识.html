@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1~5的认识和加减法 · 数量看得见</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:680px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* 顶部切换 */
+  .switch{display:inline-flex;gap:6px;background:#efe7d6;border:1px solid var(--paper-line);
+    border-radius:999px;padding:5px;margin-bottom:clamp(18px,3vw,26px)}
+  .switch button{border:none;background:transparent;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:9px 20px;border-radius:999px;
+    transition:all .24s cubic-bezier(.22,1,.36,1)}
+  .switch button.on{background:#fdfaf3;color:var(--ink);box-shadow:0 3px 9px rgba(43,58,85,.12)}
+  .switch button:not(.on):hover{color:var(--accent)}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(760px,100%)}
+
+  .panel{display:none}
+  .panel.show{display:block}
+
+  /* 读数区 */
+  .readout{text-align:center;font-size:clamp(1.7rem,5.5vw,2.6rem);font-weight:800;
+    letter-spacing:.02em;margin-bottom:6px;min-height:1.2em}
+  .readout .a{color:var(--blue)} .readout .b{color:var(--accent)}
+  .readout .op{color:var(--ink-faint);margin:0 .16em}
+  .readout .res{color:var(--green)}
+  .readout .num-big{color:var(--ink)}
+  .cap{text-align:center;color:var(--ink-soft);font-size:1.05rem;line-height:1.55;
+    min-height:1.6em;margin-bottom:clamp(16px,3vw,22px);transition:opacity .25s}
+  .cap b.blue{color:var(--blue)} .cap b.acc{color:var(--accent)} .cap b.grn{color:var(--green)} .cap b.ink{color:var(--ink)}
+
+  /* 点子区（认识数字）——单排大点子 */
+  .dotsA{display:flex;justify-content:center;align-items:center;gap:clamp(10px,2.5vw,20px);
+    flex-wrap:wrap;min-height:clamp(90px,18vw,130px);margin:clamp(8px,2vw,14px) 0 clamp(18px,3vw,26px)}
+  .bigdot{width:clamp(52px,12vw,88px);height:clamp(52px,12vw,88px);border-radius:50%;
+    background:var(--blue);box-shadow:0 6px 14px rgba(63,120,181,.28);
+    transform:scale(0);animation:pop .34s cubic-bezier(.34,1.56,.64,1) forwards;
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;
+    font-size:clamp(1.1rem,3vw,1.5rem)}
+  @keyframes pop{to{transform:scale(1)}}
+
+  /* 大数字卡（认识数字）*/
+  .numcard{display:flex;justify-content:center;align-items:center;gap:clamp(18px,4vw,40px);
+    margin-bottom:clamp(18px,3vw,24px);flex-wrap:wrap}
+  .numglyph{font-size:clamp(4rem,16vw,7rem);font-weight:800;line-height:1;color:var(--ink);
+    background:#efe7d6;border:2px solid var(--paper-line);border-radius:22px;
+    width:clamp(96px,24vw,150px);height:clamp(96px,24vw,150px);
+    display:flex;align-items:center;justify-content:center;box-shadow:inset 0 3px 10px rgba(43,58,85,.06)}
+  .numside{text-align:left}
+  .numside .q{font-size:clamp(1.3rem,4vw,1.8rem);font-weight:800;color:var(--ink-soft)}
+  .numside .q b{color:var(--blue)}
+  .numside .hint{margin-top:6px;color:var(--ink-faint);font-size:.92rem;line-height:1.5}
+
+  /* 加减法：两堆点子 + 合拢/移走 */
+  .heaps{display:flex;justify-content:center;align-items:center;
+    gap:clamp(14px,4vw,44px);flex-wrap:wrap;
+    min-height:clamp(120px,24vw,180px);margin:clamp(10px,2vw,16px) 0 clamp(16px,3vw,22px)}
+  .heap{display:flex;flex-direction:column;align-items:center;gap:10px;transition:opacity .35s}
+  .heap-label{font-weight:700;font-size:.95rem;color:var(--ink-soft)}
+  .heap-label .n{font-weight:800;font-size:1.15rem}
+  .heap-label.blue .n{color:var(--blue)} .heap-label.acc .n{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1.6vw,10px);
+    padding:clamp(8px,2vw,14px);background:#efe7d6;border-radius:16px;border:2px solid var(--paper-line);
+    min-width:clamp(60px,16vw,96px);min-height:clamp(60px,16vw,96px);
+    justify-items:center;align-items:center;transition:background .3s,border-color .3s,opacity .35s}
+  .grid.empty-heap{border-style:dashed;background:#f2ebdb}
+  .sdot{width:clamp(24px,6vw,40px);height:clamp(24px,6vw,40px);border-radius:50%;
+    transform:scale(0);transition:transform .34s cubic-bezier(.34,1.56,.64,1),
+    background .3s,box-shadow .3s,opacity .3s}
+  .sdot.in{transform:scale(1)}
+  .sdot.blue{background:var(--blue);box-shadow:0 4px 9px rgba(63,120,181,.26)}
+  .sdot.acc{background:var(--accent);box-shadow:0 4px 9px rgba(217,97,59,.26)}
+  .sdot.grn{background:var(--green);box-shadow:0 4px 9px rgba(92,154,106,.26)}
+  .sdot.ghost{opacity:.22;box-shadow:none}
+  .sdot.leaving{transform:scale(.2);opacity:0}
+
+  .op-sign{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:800;color:var(--ink-faint);
+    align-self:center;padding-top:clamp(18px,4vw,30px)}
+
+  /* 合并大筐（加法结果 / 减法剩余）*/
+  .basket{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .basket .grid{border-color:var(--green);background:var(--blue-wash)}
+  .basket .grid.dim{border-color:var(--paper-line);background:#efe7d6}
+
+  /* 控制区 */
+  .controls{border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px);
+    display:flex;flex-direction:column;gap:16px;align-items:center}
+  .ctl-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .ctl-row .lab{font-weight:700;color:var(--ink-soft);min-width:4.2em;text-align:right}
+  .ctl-row .val{font-size:1.5rem;font-weight:800;min-width:1.4em;text-align:center}
+  .ctl-row .val.a{color:var(--blue)} .ctl-row .val.b{color:var(--accent)} .ctl-row .val.tot{color:var(--ink)}
+
+  .stepper{display:inline-flex;align-items:center;gap:0;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;overflow:hidden;box-shadow:0 2px 6px rgba(43,58,85,.08)}
+  .stepper button{border:none;background:transparent;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1.3rem;color:var(--ink-soft);width:44px;height:42px;line-height:1;
+    transition:background .2s,color .2s}
+  .stepper button:hover:not(:disabled){background:var(--accent-wash);color:var(--accent)}
+  .stepper button:disabled{opacity:.32;cursor:not-allowed}
+  .stepper .disp{min-width:48px;text-align:center;font-size:1.4rem;font-weight:800}
+  .stepper.a .disp{color:var(--blue)} .stepper.b .disp{color:var(--accent)} .stepper.tot .disp{color:var(--ink)}
+
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,64vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-blue{background:linear-gradient(90deg,var(--blue) var(--f,0%),var(--paper-line) var(--f,0%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--blue);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fdfaf3;border:3px solid var(--blue)}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:2px}
+  .chips .lead{color:var(--ink-soft);font-weight:700;font-size:.92rem}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:6px 14px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.9rem;min-height:1.2em}
+
+  /* 加减法小切换（加 / 减）*/
+  .opmode{display:inline-flex;gap:6px;background:#efe7d6;border:1px solid var(--paper-line);
+    border-radius:999px;padding:5px}
+  .opmode button{border:none;background:transparent;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:8px 18px;border-radius:999px;transition:all .22s}
+  .opmode button.on{background:#fdfaf3;color:var(--ink);box-shadow:0 2px 7px rgba(43,58,85,.12)}
+  .opmode button.on.add{color:var(--blue)} .opmode button.on.sub{color:var(--accent)}
+  .opmode button:not(.on):hover{color:var(--accent)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">一年级上册 · 1~5的认识和加减法</div>
+    <h1>数一数：<em>几个东西</em>，就是几</h1>
+    <p class="sub">“3”这个符号，其实就是三个圆点。<br>加法是把两堆<b>合起来</b>，减法是从一堆里<b>拿走</b>。</p>
+  </header>
+
+  <div class="switch" id="switch">
+    <button data-view="know" class="on">认识数字</button>
+    <button data-view="calc">加减法</button>
+  </div>
+
+  <div class="stage">
+
+    <!-- ========== 画面A：认识 1~5 ========== -->
+    <section class="panel show" id="panel-know">
+      <div class="numcard">
+        <div class="numglyph" id="glyph">3</div>
+        <div class="numside">
+          <div class="q">读作：<b id="word">三</b></div>
+          <div class="q" style="margin-top:6px;">数量：<b id="cnt">3</b> 个</div>
+          <div class="hint">下面每一个圆点，就是“1 个”。<br>数字几，就有几个点。</div>
+        </div>
+      </div>
+
+      <div class="dotsA" id="dotsA"></div>
+
+      <div class="cap" id="capA"></div>
+
+      <div class="controls">
+        <div class="ctl-row">
+          <span class="lab">选个数字</span>
+          <div class="stepper a">
+            <button id="know-minus" aria-label="减一">−</button>
+            <span class="disp" id="know-disp">3</span>
+            <button id="know-plus" aria-label="加一">+</button>
+          </div>
+        </div>
+        <input type="range" class="r-blue" id="know-range" min="1" max="5" value="3" step="1">
+        <div class="chips">
+          <span class="lead">试试：</span>
+          <span class="chip" data-n="1">1</span>
+          <span class="chip" data-n="2">2</span>
+          <span class="chip" data-n="3">3</span>
+          <span class="chip" data-n="4">4</span>
+          <span class="chip" data-n="5">5</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 画面B：5以内加减 ========== -->
+    <section class="panel" id="panel-calc">
+      <div style="text-align:center;margin-bottom:clamp(14px,3vw,20px)">
+        <div class="opmode" id="opmode">
+          <button data-op="add" class="on add">加法 ＋</button>
+          <button data-op="sub" class="sub">减法 －</button>
+        </div>
+      </div>
+
+      <div class="readout" id="readout"></div>
+      <div class="cap" id="capB"></div>
+
+      <div class="heaps" id="heaps"></div>
+
+      <div class="controls" id="calc-controls"></div>
+    </section>
+
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* =========================================================
+     纯逻辑（与 verify_1to5.mjs 中的函数一一对应）
+     ========================================================= */
+
+  // 认识数字：数字 n 对应点子数 == n
+  function dotsForNumber(n){ return n; }
+
+  // 加法模型：a 蓝 + b 橙，合并
+  function addModel(a, b){
+    if(a < 0 || b < 0) throw new Error("加法输入非法");
+    if(a + b > 5) throw new Error("加法越界 >5");
+    return { leftDots:a, rightDots:b, result:a + b, mergedDots:a + b };
+  }
+  // 减法模型：total 个拿走 take 个
+  function subModel(total, take){
+    if(total < 0 || total > 5) throw new Error("减法 total 非法");
+    if(take < 0 || take > total) throw new Error("减法 take 非法");
+    return { total, take, result:total - take, remainDots:total - take, removedDots:take };
+  }
+
+  const WORD = {1:"一",2:"二",3:"三",4:"四",5:"五"};
+
+  /* =========================================================
+     画面A：认识 1~5
+     ========================================================= */
+  const stKnow = { n: 3 };
+
+  function renderKnow(){
+    const n = stKnow.n;
+    const d = dotsForNumber(n);
+    $("glyph").textContent = n;
+    $("word").textContent = WORD[n];
+    $("cnt").textContent = n;
+    $("know-disp").textContent = n;
+    $("know-range").value = n;
+    $("know-range").style.setProperty("--f", ((n-1)/(5-1)*100) + "%");
+    $("know-minus").disabled = n <= 1;
+    $("know-plus").disabled  = n >= 5;
+
+    // 画点子：恰好 d 个（==n）
+    const box = $("dotsA");
+    box.innerHTML = "";
+    for(let i=0;i<d;i++){
+      const el = document.createElement("div");
+      el.className = "bigdot";
+      el.textContent = (i+1);                 // 点子上写第几个，强化“数出来”
+      el.style.animationDelay = (i*0.06) + "s";
+      box.appendChild(el);
+    }
+    $("capA").innerHTML =
+      `数一数：<b class="blue">${n}</b> 个圆点，就写成数字 <b class="ink">${n}</b>，读作“<b class="ink">${WORD[n]}</b>”。`;
+  }
+
+  function setKnow(n){
+    n = Math.max(1, Math.min(5, n|0));
+    stKnow.n = n;
+    renderKnow();
+  }
+
+  $("know-minus").addEventListener("click", ()=> setKnow(stKnow.n - 1));
+  $("know-plus").addEventListener("click",  ()=> setKnow(stKnow.n + 1));
+  $("know-range").addEventListener("input", e => setKnow(+e.target.value));
+  document.querySelectorAll("#panel-know .chip").forEach(c =>
+    c.addEventListener("click", ()=> setKnow(+c.dataset.n)));
+
+  /* =========================================================
+     画面B：5以内加减
+     ========================================================= */
+  // op: "add" | "sub"
+  // add: a, b   (a+b<=5)
+  // sub: total, take (0<=take<=total<=5)
+  const stCalc = { op:"add", a:2, b:3, total:5, take:2, merged:false };
+
+  // 造一堆点子格子（DOM）
+  function makeGrid(count, colorClass, {ghostFrom=null, dim=false}={}){
+    const g = document.createElement("div");
+    g.className = "grid" + (count===0 ? " empty-heap" : "") + (dim ? " dim" : "");
+    for(let i=0;i<count;i++){
+      const d = document.createElement("div");
+      d.className = "sdot " + colorClass + " in";
+      // ghostFrom：从第几个开始画成“将被拿走”的淡影（减法预览用）
+      if(ghostFrom !== null && i >= ghostFrom) d.classList.add("ghost");
+      g.appendChild(d);
+    }
+    return g;
+  }
+
+  function buildAddControls(){
+    const c = $("calc-controls");
+    c.innerHTML = `
+      <div class="ctl-row">
+        <span class="lab">左边（蓝）</span>
+        <div class="stepper a">
+          <button id="a-minus" aria-label="蓝减一">−</button>
+          <span class="disp" id="a-disp"></span>
+          <button id="a-plus" aria-label="蓝加一">+</button>
+        </div>
+        <span class="lab" style="min-width:auto">右边（橙）</span>
+        <div class="stepper b">
+          <button id="b-minus" aria-label="橙减一">−</button>
+          <span class="disp" id="b-disp"></span>
+          <button id="b-plus" aria-label="橙加一">+</button>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="lead">试试：</span>
+        <span class="chip" data-a="1" data-b="1">1+1</span>
+        <span class="chip" data-a="2" data-b="3">2+3</span>
+        <span class="chip" data-a="3" data-b="2">3+2</span>
+        <span class="chip" data-a="4" data-b="1">4+1</span>
+        <span class="chip" data-a="0" data-b="5">0+5</span>
+      </div>
+      <div class="note" id="calc-note"></div>`;
+
+    $("a-minus").addEventListener("click", ()=> setAdd(stCalc.a-1, stCalc.b));
+    $("a-plus").addEventListener("click",  ()=> setAdd(stCalc.a+1, stCalc.b));
+    $("b-minus").addEventListener("click", ()=> setAdd(stCalc.a, stCalc.b-1));
+    $("b-plus").addEventListener("click",  ()=> setAdd(stCalc.a, stCalc.b+1));
+    c.querySelectorAll(".chip").forEach(ch =>
+      ch.addEventListener("click", ()=> setAdd(+ch.dataset.a, +ch.dataset.b)));
+  }
+
+  function buildSubControls(){
+    const c = $("calc-controls");
+    c.innerHTML = `
+      <div class="ctl-row">
+        <span class="lab">一共有</span>
+        <div class="stepper tot">
+          <button id="t-minus" aria-label="总数减一">−</button>
+          <span class="disp" id="t-disp"></span>
+          <button id="t-plus" aria-label="总数加一">+</button>
+        </div>
+        <span class="lab" style="min-width:auto">拿走（橙）</span>
+        <div class="stepper b">
+          <button id="k-minus" aria-label="拿走减一">−</button>
+          <span class="disp" id="k-disp"></span>
+          <button id="k-plus" aria-label="拿走加一">+</button>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="lead">试试：</span>
+        <span class="chip" data-t="5" data-k="2">5−2</span>
+        <span class="chip" data-t="5" data-k="5">5−5</span>
+        <span class="chip" data-t="4" data-k="1">4−1</span>
+        <span class="chip" data-t="3" data-k="3">3−3</span>
+        <span class="chip" data-t="5" data-k="0">5−0</span>
+      </div>
+      <div class="note" id="calc-note"></div>`;
+
+    $("t-minus").addEventListener("click", ()=> setSub(stCalc.total-1, stCalc.take));
+    $("t-plus").addEventListener("click",  ()=> setSub(stCalc.total+1, stCalc.take));
+    $("k-minus").addEventListener("click", ()=> setSub(stCalc.total, stCalc.take-1));
+    $("k-plus").addEventListener("click",  ()=> setSub(stCalc.total, stCalc.take+1));
+    c.querySelectorAll(".chip").forEach(ch =>
+      ch.addEventListener("click", ()=> setSub(+ch.dataset.t, +ch.dataset.k)));
+  }
+
+  // ---- 加法：设值 + 渲染 ----
+  function setAdd(a, b){
+    a = Math.max(0, Math.min(5, a|0));
+    b = Math.max(0, Math.min(5, b|0));
+    // 约束 a+b<=5：若超了，把新改的那个压回去——这里简单地夹住 b
+    if(a + b > 5){
+      // 优先保留 a，压缩 b；若是改 a 导致，同样保证不越界
+      b = Math.max(0, 5 - a);
+    }
+    stCalc.a = a; stCalc.b = b; stCalc.merged = false;
+    renderCalc();
+  }
+
+  // ---- 减法：设值 + 渲染 ----
+  function setSub(total, take){
+    total = Math.max(0, Math.min(5, total|0));
+    take  = Math.max(0, Math.min(total, take|0));   // take 不能超过 total，不出负数
+    stCalc.total = total; stCalc.take = take; stCalc.merged = false;
+    renderCalc();
+  }
+
+  function renderCalc(){
+    if(stCalc.op === "add") renderAdd();
+    else renderSub();
+  }
+
+  function renderAdd(){
+    const m = addModel(stCalc.a, stCalc.b);       // 抛错=逻辑bug；此处输入已被 setAdd 夹住
+    const a = m.leftDots, b = m.rightDots, s = m.result;
+
+    // 步进器显示 & 禁用边界
+    $("a-disp").textContent = a;
+    $("b-disp").textContent = b;
+    $("a-minus").disabled = a <= 0;
+    $("a-plus").disabled  = a + b >= 5;
+    $("b-minus").disabled = b <= 0;
+    $("b-plus").disabled  = a + b >= 5;
+
+    // 读数：a + b = s
+    $("readout").innerHTML =
+      `<span class="a">${a}</span><span class="op">+</span><span class="b">${b}</span>` +
+      `<span class="op">=</span>` +
+      (stCalc.merged ? `<span class="res">${s}</span>` : `<span class="res" style="opacity:.45">?</span>`);
+
+    const heaps = $("heaps");
+    heaps.innerHTML = "";
+
+    if(!stCalc.merged){
+      // 未合拢：左堆蓝 a 个，＋，右堆橙 b 个
+      const left = document.createElement("div");
+      left.className = "heap";
+      left.innerHTML = `<div class="heap-label blue">左边 <span class="n">${a}</span> 个</div>`;
+      left.appendChild(makeGrid(a, "blue"));
+
+      const plus = document.createElement("div");
+      plus.className = "op-sign"; plus.textContent = "+";
+
+      const right = document.createElement("div");
+      right.className = "heap";
+      right.innerHTML = `<div class="heap-label acc">右边 <span class="n">${b}</span> 个</div>`;
+      right.appendChild(makeGrid(b, "acc"));
+
+      heaps.append(left, plus, right);
+      $("capB").innerHTML =
+        `左边 <b class="blue">${a}</b> 个，右边 <b class="acc">${b}</b> 个。点“合起来”，把它们放进一个筐里数一数。`;
+    } else {
+      // 合拢：一个大筐，前 a 个蓝 + 后 b 个橙，共 s 个
+      const basket = document.createElement("div");
+      basket.className = "basket heap";
+      basket.innerHTML = `<div class="heap-label"><span class="n" style="color:var(--green)">${s}</span> 个（合起来）</div>`;
+      const g = document.createElement("div");
+      g.className = "grid";
+      for(let i=0;i<s;i++){
+        const d = document.createElement("div");
+        d.className = "sdot " + (i < a ? "blue" : "acc") + " in";
+        g.appendChild(d);
+      }
+      basket.appendChild(g);
+      heaps.appendChild(basket);
+      $("capB").innerHTML =
+        `合起来！蓝 <b class="blue">${a}</b> 个和橙 <b class="acc">${b}</b> 个放一起，一共 <b class="grn">${s}</b> 个。所以 ${a}＋${b}＝<b class="grn">${s}</b>。`;
+    }
+
+    // 动作按钮（合起来 / 分开）——放进 note 上方，用一行专门的按钮
+    ensureCalcActionBtn("add", s);
+  }
+
+  function renderSub(){
+    const m = subModel(stCalc.total, stCalc.take);
+    const total = m.total, take = m.take, rem = m.result;
+
+    $("t-disp").textContent = total;
+    $("k-disp").textContent = take;
+    $("t-minus").disabled = total <= 0;
+    $("t-plus").disabled  = total >= 5;
+    $("k-minus").disabled = take <= 0;
+    $("k-plus").disabled  = take >= total;
+
+    // 读数：total - take = rem
+    $("readout").innerHTML =
+      `<span class="num-big">${total}</span><span class="op">−</span><span class="b">${take}</span>` +
+      `<span class="op">=</span>` +
+      (stCalc.merged ? `<span class="res">${rem}</span>` : `<span class="res" style="opacity:.45">?</span>`);
+
+    const heaps = $("heaps");
+    heaps.innerHTML = "";
+
+    if(!stCalc.merged){
+      // 未拿走：一筐 total 个绿点，后 take 个画成“将被拿走”的淡影
+      const basket = document.createElement("div");
+      basket.className = "basket heap";
+      basket.innerHTML = `<div class="heap-label"><span class="n" style="color:var(--ink)">${total}</span> 个，准备拿走 <span class="n" style="color:var(--accent)">${take}</span> 个</div>`;
+      // 前 rem 个绿（留下），后 take 个橙且淡（要拿走）
+      const g = document.createElement("div");
+      g.className = "grid" + (total===0 ? " empty-heap" : "");
+      for(let i=0;i<total;i++){
+        const d = document.createElement("div");
+        const willGo = i >= (total - take);        // 后 take 个被标记拿走
+        d.className = "sdot " + (willGo ? "acc" : "grn") + " in" + (willGo ? " ghost" : "");
+        g.appendChild(d);
+      }
+      basket.appendChild(g);
+      heaps.appendChild(basket);
+      $("capB").innerHTML = take === 0
+        ? `一共 <b class="ink">${total}</b> 个，一个也不拿走。点“拿走”看看还剩几。`
+        : `一共 <b class="ink">${total}</b> 个，淡色的 <b class="acc">${take}</b> 个要被拿走。点“拿走”。`;
+    } else {
+      // 拿走后：留下的 rem 个绿点在筐里；旁边一小堆橙点是“拿走的”
+      const basket = document.createElement("div");
+      basket.className = "basket heap";
+      basket.innerHTML = `<div class="heap-label"><span class="n" style="color:var(--green)">${rem}</span> 个（剩下）</div>`;
+      basket.appendChild(makeGrid(rem, "grn"));
+
+      const minus = document.createElement("div");
+      minus.className = "op-sign"; minus.textContent = "→";
+      minus.style.color = "var(--accent-soft)";
+
+      const gone = document.createElement("div");
+      gone.className = "heap";
+      gone.style.opacity = ".85";
+      gone.innerHTML = `<div class="heap-label acc">拿走了 <span class="n">${take}</span> 个</div>`;
+      const gg = makeGrid(take, "acc", {dim:true});
+      gone.appendChild(gg);
+
+      heaps.append(basket, minus, gone);
+      $("capB").innerHTML =
+        `拿走 <b class="acc">${take}</b> 个，筐里还剩 <b class="grn">${rem}</b> 个。所以 ${total}－${take}＝<b class="grn">${rem}</b>。`;
+    }
+
+    ensureCalcActionBtn("sub", rem);
+  }
+
+  // 在控制区顶部放一个“合起来/拿走”的动作按钮（每次渲染保证存在且文案正确）
+  function ensureCalcActionBtn(op, resVal){
+    let bar = $("calc-action-bar");
+    if(!bar){
+      bar = document.createElement("div");
+      bar.id = "calc-action-bar";
+      bar.style.cssText = "text-align:center;margin:-4px 0 clamp(14px,3vw,20px)";
+      // 插到 heaps 之后、controls 之前
+      $("heaps").after(bar);
+    }
+    const label = op === "add"
+      ? (stCalc.merged ? "↺ 再分开" : "合起来 →")
+      : (stCalc.merged ? "↺ 放回去" : "拿走 →");
+    bar.innerHTML =
+      `<button id="calc-action" style="border:1px solid var(--ink);background:${stCalc.merged?'#fdfaf3':'var(--ink)'};
+        color:${stCalc.merged?'var(--ink-soft)':'#fdfaf3'};cursor:pointer;font-family:inherit;font-weight:800;
+        font-size:1.02rem;padding:11px 26px;border-radius:999px;transition:all .22s cubic-bezier(.22,1,.36,1);
+        box-shadow:0 3px 10px rgba(43,58,85,.14)">${label}</button>`;
+    $("calc-action").addEventListener("click", ()=>{
+      stCalc.merged = !stCalc.merged;
+      renderCalc();
+    });
+    $("calc-action").addEventListener("mouseenter", e=>{
+      if(!stCalc.merged){ e.target.style.background = op==="add" ? "var(--blue)" : "var(--accent)"; e.target.style.borderColor = op==="add" ? "var(--blue)" : "var(--accent)"; }
+      else { e.target.style.borderColor = "var(--accent-soft)"; e.target.style.color = "var(--accent)"; }
+    });
+    $("calc-action").addEventListener("mouseleave", e=>{
+      e.target.style.background = stCalc.merged ? "#fdfaf3" : "var(--ink)";
+      e.target.style.borderColor = "var(--ink)";
+      e.target.style.color = stCalc.merged ? "var(--ink-soft)" : "#fdfaf3";
+    });
+  }
+
+  // 加/减 小切换
+  document.querySelectorAll("#opmode button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const op = btn.dataset.op;
+      if(op === stCalc.op) return;
+      stCalc.op = op;
+      stCalc.merged = false;
+      document.querySelectorAll("#opmode button").forEach(b=>b.classList.remove("on"));
+      btn.classList.add("on");
+      if(op === "add") buildAddControls(); else buildSubControls();
+      renderCalc();
+    });
+  });
+
+  /* =========================================================
+     顶部大切换：认识数字 / 加减法
+     ========================================================= */
+  document.querySelectorAll("#switch button").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const v = btn.dataset.view;
+      document.querySelectorAll("#switch button").forEach(b=>b.classList.remove("on"));
+      btn.classList.add("on");
+      $("panel-know").classList.toggle("show", v === "know");
+      $("panel-calc").classList.toggle("show", v === "calc");
+    });
+  });
+
+  /* ---- 初始化 ---- */
+  renderKnow();
+  buildAddControls();   // 默认加法
+  renderCalc();
+})();
+</script>
+</body>
+</html>

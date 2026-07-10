@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小数乘法</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow:20px 20px 40px rgba(43,58,85,.10);
+    --paper-hot:#fdfaf3;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.5;
+  }
+
+  .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  .wrap{width:min(1180px, calc(100% - 2rem)); margin:0 auto; padding:clamp(3.4rem,6vw,4.6rem) 0 3rem;}
+
+  header{margin-bottom:1.5rem;}
+  .kicker{color:var(--accent); font-size:.95rem; font-weight:800; letter-spacing:.16em; margin-bottom:.7rem;}
+  h1{margin:0; font-size:clamp(2.3rem,6vw,4.4rem); line-height:1.05; letter-spacing:-.01em;}
+  h1 em{color:var(--accent); font-style:normal;
+    text-decoration:underline; text-decoration-thickness:.14em;
+    text-decoration-color:rgba(217,97,59,.28); text-underline-offset:.06em;}
+  .sub{margin:.9rem 0 0; max-width:760px; color:var(--ink-soft);
+    font-size:clamp(1.02rem,1.9vw,1.2rem); font-weight:600; line-height:1.65;}
+
+  /* mode switch */
+  .modebar{display:flex; flex-wrap:wrap; gap:.6rem; margin:1.4rem 0 1.1rem;}
+  .mode-btn{border:1px solid var(--paper-line); background:var(--paper-hot); color:var(--ink-soft);
+    font-family:inherit; font-weight:800; font-size:1rem; padding:.6rem 1.15rem; border-radius:999px;
+    cursor:pointer; transition:all .2s ease;}
+  .mode-btn:hover{border-color:var(--accent-soft); color:var(--accent);}
+  .mode-btn.on{background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 6px 16px rgba(217,97,59,.28);}
+
+  .stage{
+    border:1px solid var(--paper-line); border-radius:26px;
+    background:linear-gradient(180deg, rgba(253,250,243,.96), rgba(247,240,229,.96));
+    box-shadow:var(--shadow); padding:clamp(1.1rem,3vw,2rem);
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,340px); gap:clamp(1rem,2.4vw,1.8rem);
+    align-items:start;
+  }
+
+  /* ---------- LEFT: visual ---------- */
+  .visual{min-width:0;}
+
+  .factor-line{display:flex; flex-wrap:wrap; align-items:baseline; gap:.5rem .7rem;
+    font-size:clamp(1.6rem,4.2vw,2.6rem); font-weight:900; line-height:1.15; margin-bottom:1.1rem;}
+  .factor-line .fa{color:var(--blue);}
+  .factor-line .fb{color:var(--accent);}
+  .factor-line .op{color:var(--ink-faint);}
+  .factor-line .eq{color:var(--ink-faint);}
+  .factor-line .res{color:var(--green);}
+  .factor-line .qmark{color:var(--ink-faint);}
+
+  /* area model */
+  .modelcard{border:1px solid var(--paper-line); border-radius:18px; background:#fffdf8;
+    padding:clamp(.9rem,2.2vw,1.3rem);}
+  .modelcap{color:var(--ink-soft); font-weight:800; font-size:.96rem; margin-bottom:.85rem;}
+  .modelcap b{color:var(--ink);}
+  .grid-wrap{display:flex; justify-content:center;}
+  svg.area{width:100%; height:auto; max-width:420px; display:block;}
+  .ad_line{stroke:var(--accent); stroke-width:2; stroke-dasharray:5 5;}
+  .adot{fill:var(--accent);}
+  .axnum{fill:var(--blue); font-weight:800;}
+  .aynum{fill:var(--accent); font-weight:800;}
+
+  .modelnote{margin-top:.9rem; padding:.75rem .9rem; border-radius:12px;
+    background:var(--blue-wash); color:#2c5c8a; font-weight:700; font-size:.95rem; line-height:1.55;}
+  .modelnote b{color:var(--accent);}
+
+  /* repeated-add strip (小数×整数) */
+  .addstrip{display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-bottom:1rem;
+    font-size:clamp(1.15rem,2.8vw,1.7rem); font-weight:800; color:var(--ink);}
+  .addstrip .term{background:var(--blue-wash); color:#2c5c8a; border-radius:10px; padding:.15rem .6rem;
+    animation:pop .3s cubic-bezier(.22,1.4,.44,1) both;}
+  .addstrip .plus{color:var(--ink-faint);}
+  .addstrip .sumeq{color:var(--ink-faint);}
+  .addstrip .sum{color:var(--green);}
+  @keyframes pop{from{transform:scale(.4);opacity:0} to{transform:scale(1);opacity:1}}
+
+  /* number line for repeated add */
+  .numline-wrap{margin-top:.2rem;}
+
+  /* ---------- vertical calc (竖式) ---------- */
+  .colcard{border:1px solid var(--paper-line); border-radius:18px; background:var(--paper-hot);
+    padding:clamp(1rem,2.4vw,1.4rem); margin-top:1.1rem;}
+  .colcap{color:var(--ink-soft); font-weight:800; font-size:.96rem; margin-bottom:.6rem;}
+  .colcalc{font-variant-numeric:tabular-nums; display:inline-block;
+    font-size:clamp(1.5rem,4vw,2.3rem); font-weight:800; letter-spacing:.06em; line-height:1.32;}
+  .colcalc .row{display:flex; justify-content:flex-end; align-items:center; gap:.35em; white-space:nowrap;}
+  .colcalc .opsym{color:var(--ink-faint); margin-right:.15em;}
+  .colcalc .digits{color:var(--ink); position:relative;}
+  .colcalc .dp{color:var(--accent); font-weight:900;}         /* 小数点 */
+  .colcalc .decdig{color:var(--accent);}                       /* 小数部分数字高亮 */
+  .colcalc .bar{border-bottom:3px solid var(--ink); height:0; margin:.12em 0;}
+  .colcalc .prod .digits{color:var(--green);}
+  .colcalc .prod .dp{color:var(--accent);}
+  .colcalc .prod .decdig{color:var(--green);}
+  .colcalc .ghost{color:var(--ink-faint); font-size:.62em; font-weight:700;}
+  .col-int{color:var(--ink-soft); font-weight:700; font-size:.96rem; margin-top:.6rem; line-height:1.55;}
+  .col-int b{color:var(--accent);}
+
+  /* digit-count tally */
+  .tally{margin-top:1rem; display:grid; gap:.55rem;}
+  .tally-row{display:flex; flex-wrap:wrap; align-items:center; gap:.55rem;
+    padding:.55rem .8rem; border-radius:12px; background:#fffdf8; border:1px solid var(--paper-line);
+    font-weight:800; color:var(--ink-soft); font-size:.98rem;}
+  .tally-row .pill{display:inline-flex; align-items:center; justify-content:center; min-width:1.7em;
+    height:1.7em; padding:0 .5em; border-radius:999px; font-weight:900;}
+  .pill.blue{background:var(--blue-wash); color:#2c5c8a;}
+  .pill.acc{background:var(--accent-wash); color:var(--accent);}
+  .pill.grn{background:#e0efe4; color:var(--green);}
+  .tally-row.total{background:var(--accent-wash); color:var(--accent); border-color:var(--accent-soft);}
+  .tally-row.total b{color:var(--accent);}
+
+  /* ---------- RIGHT: controls ---------- */
+  .panel{min-width:0; display:grid; gap:1rem; align-content:start;}
+  .panel h2{margin:0; font-size:1.35rem;}
+
+  .ctrl{border:1px solid var(--paper-line); border-radius:16px; background:#fffdf8; padding:1rem 1.05rem;}
+  .ctrl .lab{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.5rem;}
+  .ctrl .lab span{color:var(--ink-soft); font-weight:800; font-size:.95rem;}
+  .ctrl .val{font-size:1.7rem; font-weight:900; font-variant-numeric:tabular-nums;}
+  .ctrl.a .val{color:var(--blue);}
+  .ctrl.b .val{color:var(--accent);}
+  input[type=range]{width:100%; accent-color:var(--accent); margin:.2rem 0 .1rem;}
+  .ctrl.a input[type=range]{accent-color:var(--blue);}
+  .hint{color:var(--ink-faint); font-size:.82rem; font-weight:700; margin-top:.25rem;}
+
+  .steps input[type=range]{accent-color:var(--gold);}
+
+  .presets{display:flex; flex-wrap:wrap; gap:.5rem;}
+  .chip{border:1px solid var(--paper-line); background:var(--paper-hot); color:var(--ink-soft);
+    font-family:inherit; font-weight:800; font-size:.92rem; padding:.45rem .8rem; border-radius:999px; cursor:pointer;
+    transition:all .18s ease;}
+  .chip:hover{border-color:var(--accent-soft); color:var(--accent);}
+
+  .keynote{border:1px solid var(--paper-line); border-radius:16px; background:#eef5ee;
+    padding:1rem 1.05rem; color:#3c6a48; font-weight:700; line-height:1.6; font-size:.96rem;}
+  .keynote b{color:var(--green);}
+  .keynote .big{display:block; color:var(--ink); font-weight:900; font-size:1.05rem; margin-bottom:.4rem;}
+  .keynote em{color:var(--accent); font-style:normal; font-weight:900;}
+
+  @media (max-width:900px){
+    .stage{grid-template-columns:1fr;}
+  }
+  @media (max-width:560px){
+    .wrap{width:min(100% - 1rem, 1180px);}
+    .factor-line{font-size:1.5rem;}
+  }
+</style>
+</head>
+<body>
+<a href="../目录.html" class="back-link">← 返回目录</a>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">五年级上册 · 小数乘法</div>
+    <h1>算出积，再数出<em>小数点</em>点在哪</h1>
+    <p class="sub">小数乘法先当整数算，最后看两个因数一共有几位小数，积就点几位小数。这一步最容易错——我们用面积格子一格一格数给你看，为什么 0.3×0.4 是 0.12，不是 1.2。</p>
+  </header>
+
+  <div class="modebar">
+    <button class="mode-btn on" data-mode="int" id="modeInt">小数 × 整数</button>
+    <button class="mode-btn" data-mode="dec" id="modeDec">小数 × 小数</button>
+  </div>
+
+  <section class="stage">
+    <!-- LEFT -->
+    <div class="visual">
+      <div class="factor-line" id="factorLine"></div>
+
+      <!-- 意义区：整数模式=累加条+数轴；小数模式=面积模型 -->
+      <div id="meaningInt">
+        <div class="addstrip" id="addStrip"></div>
+        <div class="modelcard numline-wrap">
+          <div class="modelcap" id="numlineCap">在数轴上，把 <b>0.3</b> 一段一段接起来，接 <b>4</b> 段就到 <b>1.2</b>。</div>
+          <div class="grid-wrap"><svg class="area" id="numlineSvg" viewBox="0 0 420 130" preserveAspectRatio="xMidYMid meet"></svg></div>
+        </div>
+      </div>
+
+      <div id="meaningDec" style="display:none;">
+        <div class="modelcard">
+          <div class="modelcap" id="areaCap">大正方形是 <b>1×1</b>。横着取 <b>3</b> 小格（0.3），竖着取 <b>4</b> 小格（0.4），涂色的是 <b>12</b> 个小格。</div>
+          <div class="grid-wrap"><svg class="area" id="areaSvg" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid meet"></svg></div>
+          <div class="modelnote" id="areaNote"></div>
+        </div>
+      </div>
+
+      <!-- 竖式 -->
+      <div class="colcard">
+        <div class="colcap">竖式：先按整数乘，再点小数点</div>
+        <div class="colcalc" id="colCalc"></div>
+        <div class="col-int" id="colInt"></div>
+      </div>
+
+      <!-- 数小数位 -->
+      <div class="tally" id="tally"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <aside class="panel">
+      <h2>动手调一调</h2>
+
+      <div class="ctrl a">
+        <div class="lab"><span>第一个因数</span><span class="val" id="valA">0.3</span></div>
+        <input type="range" id="rangeA" min="1" max="30" step="1" value="3">
+        <div class="hint" id="hintA">范围 0.1 ~ 3.0，每格 0.1（1 位小数）</div>
+      </div>
+
+      <div class="ctrl b">
+        <div class="lab"><span>第二个因数</span><span class="val" id="valB">4</span></div>
+        <input type="range" id="rangeB" min="1" max="12" step="1" value="4">
+        <div class="hint" id="hintB">范围 1 ~ 12 的整数</div>
+      </div>
+
+      <div>
+        <div style="color:var(--ink-soft);font-weight:800;font-size:.9rem;margin-bottom:.5rem;">试试这几组</div>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <div class="keynote" id="keynote"></div>
+    </aside>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ===================== 整数化小数乘法内核（无浮点） ===================== */
+// 一个小数存为 {int, dec}: int=去掉小数点后的整数, dec=小数位数
+function makeDec(intVal, dec){ return {int:intVal, dec:dec}; }
+// 从"值×10^dec = int"的滑块直接构造
+function fromSlider(intVal, dec){ return {int:intVal, dec:dec}; }
+
+// 格式化 {int,dec} -> 字符串（保留 dec 位，未去尾0）
+function fmt(d){
+  var neg = d.int < 0;
+  var s = Math.abs(d.int).toString();
+  if(d.dec === 0) return (neg?'-':'') + s;
+  while(s.length <= d.dec) s = '0' + s;
+  var ip = s.slice(0, s.length - d.dec);
+  var fp = s.slice(s.length - d.dec);
+  return (neg?'-':'') + ip + '.' + fp;
+}
+// 去尾0后的显示（数学值不变）
+function fmtTrim(d){
+  var s = fmt(d);
+  if(s.indexOf('.') < 0) return s;
+  s = s.replace(/0+$/,'');
+  if(s.charAt(s.length-1) === '.') s = s.slice(0,-1);
+  return s;
+}
+// 乘法：int 相乘，dec 相加（原始积，未去尾0）
+function mul(a,b){ return {int:a.int*b.int, dec:a.dec+b.dec}; }
+
+/* ===================== 状态 ===================== */
+var state = {
+  mode: 'int',        // 'int' = 小数×整数, 'dec' = 小数×小数
+  aInt: 3, aDec: 1,   // 因数A: 0.3
+  bInt: 4, bDec: 0    // 因数B: 4（整数）
+};
+
+var presetsInt = [
+  {label:'0.3 × 4',   aInt:3, aDec:1, bInt:4, bDec:0},
+  {label:'0.5 × 3',   aInt:5, aDec:1, bInt:3, bDec:0},
+  {label:'1.2 × 5',   aInt:12,aDec:1, bInt:5, bDec:0},
+  {label:'2.5 × 4',   aInt:25,aDec:1, bInt:4, bDec:0}
+];
+var presetsDec = [
+  {label:'0.3 × 0.4', aInt:3, aDec:1, bInt:4, bDec:1},
+  {label:'0.6 × 0.7', aInt:6, aDec:1, bInt:7, bDec:1},
+  {label:'1.2 × 0.5', aInt:12,aDec:1, bInt:5, bDec:1},
+  {label:'2.5 × 2.5', aInt:25,aDec:1, bInt:25,bDec:1}
+];
+
+/* ===================== DOM ===================== */
+var $ = function(id){ return document.getElementById(id); };
+var els = {
+  modeInt:$('modeInt'), modeDec:$('modeDec'),
+  factorLine:$('factorLine'),
+  meaningInt:$('meaningInt'), meaningDec:$('meaningDec'),
+  addStrip:$('addStrip'), numlineCap:$('numlineCap'), numlineSvg:$('numlineSvg'),
+  areaCap:$('areaCap'), areaSvg:$('areaSvg'), areaNote:$('areaNote'),
+  colCalc:$('colCalc'), colInt:$('colInt'),
+  tally:$('tally'),
+  valA:$('valA'), rangeA:$('rangeA'), hintA:$('hintA'),
+  valB:$('valB'), rangeB:$('rangeB'), hintB:$('hintB'),
+  presets:$('presets'), keynote:$('keynote')
+};
+
+/* ===================== 竖式渲染 ===================== */
+// 把一个数字字符串（可能含小数点）渲染成 span，小数部分与小数点高亮
+function renderNumberSpans(str){
+  var dot = str.indexOf('.');
+  var out = '';
+  for(var i=0;i<str.length;i++){
+    var ch = str[i];
+    if(ch === '.'){ out += '<span class="dp">.</span>'; }
+    else if(dot >= 0 && i > dot){ out += '<span class="decdig">'+ch+'</span>'; }
+    else { out += ch; }
+  }
+  return out;
+}
+
+function renderColumn(a, b, prod){
+  var aStr = fmt(a);            // 原始（未去尾0）
+  var bStr = fmt(b);
+  var pStr = fmt(prod);
+  // 整数化后的"当整数算"数字
+  var aIntStr = Math.abs(a.int).toString();
+  var bIntStr = Math.abs(b.int).toString();
+  var pIntStr = Math.abs(prod.int).toString();
+
+  var html = '';
+  // 顶行：因数A（原样，带小数点高亮）
+  html += '<div class="row"><span class="opsym">&nbsp;</span><span class="digits">'+renderNumberSpans(aStr)+'</span></div>';
+  // 第二行：×因数B
+  html += '<div class="row"><span class="opsym">×</span><span class="digits">'+renderNumberSpans(bStr)+'</span></div>';
+  html += '<div class="bar"></div>';
+  // 结果行：积
+  html += '<div class="row prod"><span class="opsym">&nbsp;</span><span class="digits">'+renderNumberSpans(pStr)+'</span></div>';
+  els.colCalc.innerHTML = html;
+
+  // 文字解释"先当整数算"
+  var aDecN = a.dec, bDecN = b.dec, sumDec = prod.dec;
+  var intMul = aIntStr + ' × ' + bIntStr + ' = ' + pIntStr;
+  var expl = '把小数点先盖住，当整数算：<b>' + intMul + '</b>。';
+  expl += '两个因数一共有 <b>' + (aDecN + bDecN) + '</b> 位小数（' + aDecN + ' + ' + bDecN + '），';
+  expl += '就从 ' + pIntStr + ' 的右边数 <b>' + sumDec + '</b> 位，点上小数点，得 <b>' + fmt(prod) + '</b>。';
+  els.colInt.innerHTML = expl;
+}
+
+/* ===================== 数小数位 tally ===================== */
+function renderTally(a, b, prod){
+  var t = '';
+  t += '<div class="tally-row"><span class="pill blue">'+a.dec+'</span>'
+     + '第一个因数 <b style="color:var(--blue)">'+fmt(a)+'</b> 有 '+a.dec+' 位小数</div>';
+  t += '<div class="tally-row"><span class="pill acc">'+b.dec+'</span>'
+     + '第二个因数 <b style="color:var(--accent)">'+fmt(b)+'</b> 有 '+b.dec+' 位小数</div>';
+  t += '<div class="tally-row total"><span class="pill" style="background:#fff;color:var(--accent)">'+prod.dec+'</span>'
+     + '<b>'+a.dec+' + '+b.dec+' = '+prod.dec+'</b>，所以积点 '+prod.dec+' 位小数</div>';
+  // 去尾0提示
+  var full = fmt(prod), trimmed = fmtTrim(prod);
+  if(full !== trimmed){
+    t += '<div class="tally-row"><span class="pill grn">＝</span>'
+       + '积末尾的 0 可以去掉：<b style="color:var(--green)">'+full+' = '+trimmed+'</b>（但小数位要先按 '+prod.dec+' 位数）</div>';
+  }
+  els.tally.innerHTML = t;
+}
+
+/* ===================== 面积模型（小数×小数，各1位小数） ===================== */
+function renderArea(a, b, prod){
+  // 只在两因数都恰好 1 位小数、且 int 在 1..10 时画 10×10 格
+  var svg = els.areaSvg;
+  var W = 360, pad = 30, side = W - pad*2; // 绘图区 300
+  var n = 10, cell = side / n;
+  var s = '';
+  // 背景整正方形
+  s += '<rect x="'+pad+'" y="'+pad+'" width="'+side+'" height="'+side+'" fill="#fffdf8" stroke="var(--paper-line)" stroke-width="1"/>';
+
+  var drawGrid = (a.dec===1 && b.dec===1 && a.int>=1 && a.int<=10 && b.int>=1 && b.int<=10);
+
+  if(drawGrid){
+    var cols = a.int;  // 0.3 -> 3 列
+    var rows = b.int;  // 0.4 -> 4 行
+    // 涂色小格（左下角为原点方向：这里用左上为(0,0)，但把 b 放在竖直方向从上往下取 rows 行）
+    for(var r=0;r<n;r++){
+      for(var c=0;c<n;c++){
+        var x = pad + c*cell, y = pad + r*cell;
+        var filled = (c < cols) && (r < rows);
+        if(filled){
+          s += '<rect x="'+x+'" y="'+y+'" width="'+cell+'" height="'+cell+'" fill="var(--blue-wash)" stroke="#fffdf8" stroke-width="1"/>';
+        }
+      }
+    }
+    // 细网格线
+    for(var i=0;i<=n;i++){
+      var p = pad + i*cell;
+      s += '<line x1="'+p+'" y1="'+pad+'" x2="'+p+'" y2="'+(pad+side)+'" stroke="var(--paper-line)" stroke-width="1"/>';
+      s += '<line x1="'+pad+'" y1="'+p+'" x2="'+(pad+side)+'" y2="'+p+'" stroke="var(--paper-line)" stroke-width="1"/>';
+    }
+    // 涂色区外框（蓝加粗）
+    s += '<rect x="'+pad+'" y="'+pad+'" width="'+(cols*cell)+'" height="'+(rows*cell)+'" fill="none" stroke="var(--blue)" stroke-width="3"/>';
+    // 横向标注 0.x（顶部）
+    s += '<line class="ad_line" x1="'+pad+'" y1="'+(pad-10)+'" x2="'+(pad+cols*cell)+'" y2="'+(pad-10)+'"/>';
+    s += '<text class="axnum" x="'+(pad+cols*cell/2)+'" y="'+(pad-15)+'" text-anchor="middle" font-size="17">'+fmt(a)+'</text>';
+    // 纵向标注 0.y（左侧）
+    s += '<line class="ad_line" x1="'+(pad-10)+'" y1="'+pad+'" x2="'+(pad-10)+'" y2="'+(pad+rows*cell)+'" style="stroke:var(--accent)"/>';
+    s += '<text class="aynum" x="'+(pad-15)+'" y="'+(pad+rows*cell/2)+'" text-anchor="middle" font-size="17" transform="rotate(-90 '+(pad-15)+' '+(pad+rows*cell/2)+')">'+fmt(b)+'</text>';
+    // 中央面积值
+    s += '<text x="'+(pad+cols*cell/2)+'" y="'+(pad+rows*cell/2+6)+'" text-anchor="middle" font-size="20" font-weight="900" fill="var(--green)">'+fmtTrim(prod)+'</text>';
+
+    els.areaSvg.innerHTML = s;
+    var cells = cols*rows;
+    els.areaCap.innerHTML = '大正方形是 <b>1×1</b>（切成 100 个小格，每格 0.01）。横着取 <b>'+cols+'</b> 格（'+fmt(a)+'），竖着取 <b>'+rows+'</b> 格（'+fmt(b)+'），涂色 <b>'+cells+'</b> 格。';
+    els.areaNote.innerHTML = '<b>'+cols+' × '+rows+' = '+cells+'</b> 个小格，每格 = 0.01，一共 <b>'+cells+' × 0.01 = '+fmtTrim(prod)+'</b>。看，是 '+fmtTrim(prod)+'，不是 '+ (cols*rows) +'！小数点让每格缩小了 100 倍。';
+  } else {
+    // 因数不是"各1位小数、1..10"时，用矩形比例条近似示意
+    s += '<line x1="'+pad+'" y1="'+pad+'" x2="'+(pad+side)+'" y2="'+pad+'" stroke="var(--paper-line)" stroke-width="1"/>';
+    var av = a.int / Math.pow(10,a.dec);
+    var bv = b.int / Math.pow(10,b.dec);
+    var wFrac = Math.min(av, 3)/3;   // 以 3 为满格粗略示意
+    var hFrac = Math.min(bv, 3)/3;
+    var rw = side*wFrac, rh = side*hFrac;
+    s += '<rect x="'+pad+'" y="'+pad+'" width="'+rw+'" height="'+rh+'" fill="var(--blue-wash)" stroke="var(--blue)" stroke-width="3"/>';
+    s += '<text class="axnum" x="'+(pad+rw/2)+'" y="'+(pad-8)+'" text-anchor="middle" font-size="16">'+fmt(a)+'</text>';
+    s += '<text class="aynum" x="'+(pad-12)+'" y="'+(pad+rh/2)+'" text-anchor="middle" font-size="16" transform="rotate(-90 '+(pad-12)+' '+(pad+rh/2)+')">'+fmt(b)+'</text>';
+    s += '<text x="'+(pad+rw/2)+'" y="'+(pad+rh/2+6)+'" text-anchor="middle" font-size="18" font-weight="900" fill="var(--green)">'+fmtTrim(prod)+'</text>';
+    els.areaSvg.innerHTML = s;
+    els.areaCap.innerHTML = '长 <b>'+fmt(a)+'</b>、宽 <b>'+fmt(b)+'</b> 的长方形，面积就是 <b>'+fmt(a)+' × '+fmt(b)+'</b>。（这组数太大画不下小格，看比例即可。）';
+    els.areaNote.innerHTML = '面积 = 长 × 宽 = <b>'+fmtTrim(prod)+'</b>。因数小数位 '+a.dec+' + '+b.dec+' = '+prod.dec+' 位。';
+  }
+}
+
+/* ===================== 累加条 + 数轴（小数×整数） ===================== */
+function renderAdd(a, b, prod){
+  var n = b.int; // b 是整数 (b.dec 应为 0)
+  var aStr = fmt(a);
+  var html = '';
+  var cap = 12; // 最多显示 12 项
+  var shown = Math.min(n, cap);
+  for(var i=0;i<shown;i++){
+    if(i>0) html += '<span class="plus">+</span>';
+    html += '<span class="term" style="animation-delay:'+(i*0.05)+'s">'+aStr+'</span>';
+  }
+  if(n>cap) html += '<span class="plus">…</span>';
+  html += '<span class="sumeq">=</span><span class="sum">'+fmtTrim(prod)+'</span>';
+  els.addStrip.innerHTML = html;
+
+  els.numlineCap.innerHTML = '在数轴上，把 <b>'+aStr+'</b> 一段一段接起来，接 <b>'+n+'</b> 段，就到 <b>'+fmtTrim(prod)+'</b>。';
+
+  // 数轴 SVG
+  renderNumline(a, b, prod);
+}
+
+function renderNumline(a, b, prod){
+  var svg = els.numlineSvg;
+  var W=420, H=130, L=24, R=W-24, y=78;
+  var n = b.int;
+  var av = a.int/Math.pow(10,a.dec);
+  var total = av*n; // 数学上的终点（用有理近似仅用于画图坐标，显示值仍来自整数内核）
+  // 轴的最大刻度：向上取整到整数，至少覆盖 total
+  var maxTick = Math.max(1, Math.ceil(total - 1e-9));
+  if(maxTick < total) maxTick += 1;
+  // 若 total 恰为整数，maxTick=total
+  var span = maxTick;
+  function px(v){ return L + (R-L)*(v/span); }
+  var s = '';
+  // 主轴
+  s += '<line x1="'+L+'" y1="'+y+'" x2="'+R+'" y2="'+y+'" stroke="var(--ink-soft)" stroke-width="2"/>';
+  s += '<path d="M'+(R)+' '+y+' l -9 -5 l 0 10 z" fill="var(--ink-soft)"/>';
+  // 整数刻度
+  for(var k=0;k<=span;k++){
+    var x = px(k);
+    s += '<line x1="'+x+'" y1="'+(y-6)+'" x2="'+x+'" y2="'+(y+6)+'" stroke="var(--ink-soft)" stroke-width="2"/>';
+    s += '<text x="'+x+'" y="'+(y+22)+'" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink-soft)">'+k+'</text>';
+  }
+  // 一段一段的跳跃弧
+  var cap=12, shown=Math.min(n,cap);
+  for(var i=0;i<shown;i++){
+    var x0 = px(av*i), x1 = px(av*(i+1));
+    var mid = (x0+x1)/2, rx=(x1-x0)/2, ry=26;
+    s += '<path d="M'+x0+' '+y+' A '+rx+' '+ry+' 0 0 1 '+x1+' '+y+'" fill="none" stroke="var(--blue)" stroke-width="2.5"/>';
+    // 段号
+    s += '<text x="'+mid+'" y="'+(y-ry-4)+'" text-anchor="middle" font-size="11" font-weight="800" fill="var(--blue)">'+(i+1)+'</text>';
+  }
+  if(n>cap){
+    s += '<text x="'+((px(av*shown)+R)/2)+'" y="'+(y-30)+'" text-anchor="middle" font-size="14" font-weight="800" fill="var(--blue)">…</text>';
+  }
+  // 终点标记（绿）
+  var xe = px(total>span?span:total);
+  s += '<circle cx="'+xe+'" cy="'+y+'" r="6" fill="var(--green)"/>';
+  s += '<text x="'+xe+'" y="'+(y-40)+'" text-anchor="middle" font-size="15" font-weight="900" fill="var(--green)">'+fmtTrim(prod)+'</text>';
+  svg.innerHTML = s;
+}
+
+/* ===================== 关键提示 ===================== */
+function renderKeynote(a, b, prod){
+  var k = '';
+  if(state.mode === 'int'){
+    k += '<span class="big">小数 × 整数 = 几个几相加</span>';
+    k += fmt(a)+' × '+fmt(b)+' 就是 <b>'+fmt(b)+' 个 '+fmt(a)+' 相加</b>。'
+       + '积和因数一样有 <em>'+a.dec+'</em> 位小数。';
+  } else {
+    k += '<span class="big">积的小数位 = 两因数小数位之和</span>';
+    k += fmt(a)+'（'+a.dec+'位）× '+fmt(b)+'（'+b.dec+'位），'
+       + '积就有 <em>'+a.dec+' + '+b.dec+' = '+prod.dec+'</em> 位小数。'
+       + '别被"两个都不到 1，积怎么更小了"吓到——面积格子里，每格缩小了 100 倍。';
+  }
+  els.keynote.innerHTML = k;
+}
+
+/* ===================== 主渲染 ===================== */
+function currentA(){ return {int:state.aInt, dec:state.aDec}; }
+function currentB(){ return {int:state.bInt, dec:state.bDec}; }
+
+function renderFactorLine(a, b, prod){
+  els.factorLine.innerHTML =
+    '<span class="fa">'+fmt(a)+'</span>'
+    + '<span class="op">×</span>'
+    + '<span class="fb">'+fmt(b)+'</span>'
+    + '<span class="eq">=</span>'
+    + '<span class="res">'+fmtTrim(prod)+'</span>';
+}
+
+function render(){
+  var a = currentA(), b = currentB();
+  var prod = mul(a,b);
+
+  // 值显示
+  els.valA.textContent = fmt(a);
+  els.valB.textContent = fmt(b);
+
+  renderFactorLine(a,b,prod);
+  renderColumn(a,b,prod);
+  renderTally(a,b,prod);
+  renderKeynote(a,b,prod);
+
+  if(state.mode === 'int'){
+    els.meaningInt.style.display = '';
+    els.meaningDec.style.display = 'none';
+    renderAdd(a,b,prod);
+  } else {
+    els.meaningInt.style.display = 'none';
+    els.meaningDec.style.display = '';
+    renderArea(a,b,prod);
+  }
+}
+
+/* ===================== 模式切换 & 控件配置 ===================== */
+function configForMode(){
+  if(state.mode === 'int'){
+    // A: 0.1~3.0 步0.1 (dec=1)；B: 1~12 整数
+    els.rangeA.min=1; els.rangeA.max=30; els.rangeA.step=1; els.rangeA.value=state.aInt;
+    els.hintA.textContent='范围 0.1 ~ 3.0，每格 0.1（1 位小数）';
+    els.rangeB.min=1; els.rangeB.max=12; els.rangeB.step=1; els.rangeB.value=state.bInt;
+    els.hintB.textContent='范围 1 ~ 12 的整数';
+    renderPresets(presetsInt);
+  } else {
+    // A: 0.1~2.9 步0.1；B: 0.1~2.9 步0.1（都1位小数，保证面积格子好画）
+    els.rangeA.min=1; els.rangeA.max=29; els.rangeA.step=1; els.rangeA.value=state.aInt;
+    els.hintA.textContent='范围 0.1 ~ 2.9，每格 0.1（1 位小数）';
+    els.rangeB.min=1; els.rangeB.max=29; els.rangeB.step=1; els.rangeB.value=state.bInt;
+    els.hintB.textContent='范围 0.1 ~ 2.9，每格 0.1（1 位小数）';
+    renderPresets(presetsDec);
+  }
+}
+
+function renderPresets(list){
+  els.presets.innerHTML='';
+  list.forEach(function(p){
+    var b = document.createElement('button');
+    b.className='chip'; b.textContent=p.label;
+    b.addEventListener('click', function(){
+      state.aInt=p.aInt; state.aDec=p.aDec; state.bInt=p.bInt; state.bDec=p.bDec;
+      els.rangeA.value=p.aInt; els.rangeB.value=p.bInt;
+      render();
+    });
+    els.presets.appendChild(b);
+  });
+}
+
+function setMode(m){
+  if(state.mode===m) return;
+  state.mode=m;
+  els.modeInt.classList.toggle('on', m==='int');
+  els.modeDec.classList.toggle('on', m==='dec');
+  // 设默认因数
+  if(m==='int'){ state.aInt=3; state.aDec=1; state.bInt=4; state.bDec=0; }
+  else { state.aInt=3; state.aDec=1; state.bInt=4; state.bDec=1; }
+  configForMode();
+  render();
+}
+
+/* ===================== 事件 ===================== */
+els.modeInt.addEventListener('click', function(){ setMode('int'); });
+els.modeDec.addEventListener('click', function(){ setMode('dec'); });
+
+els.rangeA.addEventListener('input', function(e){
+  state.aInt = parseInt(e.target.value,10);
+  state.aDec = 1; // A 始终 1 位小数
+  render();
+});
+els.rangeB.addEventListener('input', function(e){
+  state.bInt = parseInt(e.target.value,10);
+  state.bDec = (state.mode==='int') ? 0 : 1;
+  render();
+});
+
+/* ===================== 启动 ===================== */
+configForMode();
+render();
+</script>
+</body>
+</html>

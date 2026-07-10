@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>表内除法(二) · 用 7、8、9 的口诀求商</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
+    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(18px,3vw,32px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.4vw,40px);width:min(820px,100%)}
+
+  /* 顶部模式切换 */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(18px,2.8vw,26px)}
+  .tabs button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.92rem;color:var(--ink-soft);padding:9px 18px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .tabs button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tabs button.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .tabs button.on:hover{background:var(--accent);border-color:var(--accent);color:#fdfaf3}
+
+  .panel{display:none}
+  .panel.on{display:block}
+
+  /* ---------- 算式 ---------- */
+  .algo{text-align:center;font-size:clamp(1.7rem,5.4vw,2.5rem);font-weight:800;letter-spacing:.02em;margin-bottom:4px}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .16em}
+  .algo .res{color:var(--green)} .algo .q{color:var(--green)}
+  .algo .qbox{display:inline-block;min-width:1.1em;border-bottom:4px solid var(--green);
+    color:var(--green);border-radius:3px}
+  .algo .qbox.blank{color:var(--ink-faint);border-bottom-color:var(--ink-faint)}
+
+  /* 求商想法：口诀填空牌 */
+  .think{text-align:center;margin:12px 0 4px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+  .think .lead{font-weight:700}
+  .koujue{text-align:center;margin:10px 0 4px}
+  .koujue .kj{display:inline-block;background:#fbf3df;border:2px solid #ecd8a6;color:var(--gold);
+    font-weight:800;font-size:clamp(1.15rem,3.8vw,1.5rem);letter-spacing:.14em;padding:7px 22px;border-radius:14px;
+    box-shadow:0 3px 10px rgba(200,150,62,.16)}
+  .koujue .kj .fill{color:var(--green)}
+  .koujue .kj .miss{display:inline-block;min-width:.9em;color:var(--gold);border-bottom:3px solid var(--gold);
+    line-height:.9}
+
+  /* ---------- 点阵：总数分成 除数 行 ---------- */
+  .array-wrap{display:flex;flex-direction:column;align-items:center;margin:clamp(16px,3vw,26px) 0 clamp(10px,2vw,16px)}
+  .array-grid{display:grid;gap:clamp(6px,1.4vw,10px);padding:clamp(10px,2vw,16px);
+    background:#efe7d6;border-radius:18px;border:2px solid var(--paper-line)}
+  .pt{width:clamp(20px,4.4vw,34px);height:clamp(20px,4.4vw,34px);border-radius:50%;
+    background:var(--blue);position:relative;transform:scale(0);
+    animation:popIn .34s cubic-bezier(.34,1.56,.64,1) forwards;
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.10)}
+  /* 高亮第一列：一竖是“一份”，共有 商 份→不，这里第一列=一份，行数=除数（份数） */
+  .pt.hl{background:var(--accent)}
+  .pt::after{content:"";position:absolute;top:16%;left:18%;width:34%;height:26%;border-radius:50%;
+    background:#ffffff;opacity:.42;transform:rotate(-22deg)}
+  @keyframes popIn{to{transform:scale(1)}}
+
+  .array-note{text-align:center;color:var(--ink-soft);font-size:1.02rem;line-height:1.6;
+    min-height:2.8em;margin:8px 0 clamp(14px,2.4vw,20px)}
+  .array-note b.blue{color:var(--blue)} .array-note b.acc{color:var(--accent)}
+  .array-note b.grn{color:var(--green)} .array-note b.gold{color:var(--gold)}
+
+  /* 互逆验证条 */
+  .addline{text-align:center;font-weight:700;color:var(--ink-soft);font-size:clamp(.95rem,3vw,1.1rem);
+    line-height:1.7;margin-bottom:clamp(14px,2.4vw,20px);word-break:keep-all}
+  .addline .term{color:var(--green)} .addline .plus{color:var(--ink-faint);margin:0 .12em}
+  .addline .sum{color:var(--blue);font-weight:800}
+  .addline .chk{color:var(--accent);font-weight:800}
+
+  /* ---------- 选择器 ---------- */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:5.4em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:1.6em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,62vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px;align-items:center}
+  .chips .lead{font-weight:700;color:var(--ink-soft);font-size:.95rem}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem;-webkit-tap-highlight-color:transparent}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .note-warn{color:var(--accent);font-weight:700;font-size:.95rem;text-align:center;min-height:1.2em}
+
+  /* ---------- 应用题 ---------- */
+  .word-head{text-align:center;color:var(--ink-soft);font-size:1rem;margin-bottom:clamp(14px,2.2vw,20px);line-height:1.55}
+  .word-head b{color:var(--accent);font-weight:800}
+  .story{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;
+    padding:clamp(16px,3vw,24px);text-align:center;font-size:clamp(1.05rem,3.4vw,1.28rem);
+    line-height:1.7;color:var(--ink);font-weight:600;margin-bottom:clamp(14px,2.4vw,20px)}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)}
+  .story .emoji-row{font-size:clamp(1.1rem,3.6vw,1.5rem);letter-spacing:.12em;line-height:1.5;margin-top:10px;word-break:break-all}
+  .steps{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto clamp(14px,2.4vw,20px)}
+  .step{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:14px;padding:12px clamp(14px,2.6vw,20px);
+    display:flex;align-items:center;gap:14px;opacity:0;transform:translateY(6px);
+    animation:slideIn .38s cubic-bezier(.22,1,.36,1) forwards}
+  .step .num{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fdfaf3;
+    font-weight:800;font-size:.95rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .step .txt{color:var(--ink-soft);font-size:1rem;line-height:1.5;text-align:left}
+  .step .txt b.blue{color:var(--blue)} .step .txt b.acc{color:var(--accent)}
+  .step .txt b.grn{color:var(--green)} .step .txt b.gold{color:var(--gold)}
+  .step .txt .kjm{display:inline-block;background:#fbf3df;border:2px solid #ecd8a6;color:var(--gold);
+    font-weight:800;letter-spacing:.08em;padding:1px 10px;border-radius:10px;margin:0 2px}
+  @keyframes slideIn{to{opacity:1;transform:translateY(0)}}
+  .answer{text-align:center;font-size:clamp(1.15rem,3.8vw,1.5rem);font-weight:800;color:var(--green);
+    margin-bottom:clamp(16px,2.6vw,22px);opacity:0;animation:slideIn .38s .32s cubic-bezier(.22,1,.36,1) forwards}
+  .answer .q{color:var(--green)}
+  .word-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .word-btns button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:10px 22px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .word-btns button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .word-btns button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .word-btns button.primary:hover{background:#c9552f;color:#fff}
+
+  /* ---------- 口诀 ⇄ 除法 对照表 ---------- */
+  .grid-head{text-align:center;color:var(--ink-soft);font-size:1rem;line-height:1.55;margin-bottom:clamp(14px,2.2vw,20px)}
+  .grid-head b.acc{color:var(--accent)} .grid-head b.grn{color:var(--green)} .grid-head b.gold{color:var(--gold)}
+  .grid-head b.blue{color:var(--blue)}
+  .nn-scroll{overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch}
+  .nn{border-collapse:separate;border-spacing:clamp(3px,.8vw,5px);margin:0 auto}
+  .nn td,.nn th{width:clamp(30px,6.6vw,46px);height:clamp(30px,6.6vw,46px);text-align:center;vertical-align:middle;
+    border-radius:10px;font-weight:800;font-size:clamp(.82rem,2.5vw,1.02rem);
+    transition:transform .16s cubic-bezier(.22,1,.36,1),background .16s,color .16s,box-shadow .16s}
+  .nn th{background:#efe7d6;color:var(--ink-soft)}
+  .nn th.corner{background:var(--ink);color:#fdfaf3;font-size:.8rem;line-height:1.05}
+  .nn th.rh{color:var(--accent)} .nn th.ch{color:var(--green)}
+  .nn td{background:#fdfaf3;color:var(--blue);border:1px solid var(--paper-line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .nn td:hover{transform:translateY(-2px);box-shadow:0 6px 14px rgba(43,58,85,.14);border-color:var(--accent-soft)}
+  .nn td.sel{background:var(--gold);color:#fff;border-color:var(--gold);box-shadow:0 5px 14px rgba(200,150,62,.32);transform:translateY(-2px)}
+  .nn th.axis-on{background:var(--gold);color:#fff}
+
+  .nn-read{text-align:center;min-height:3.4em;margin-top:clamp(14px,2.4vw,20px);color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.65}
+  .nn-read.empty{color:var(--ink-faint)}
+  .nn-read b.blue{color:var(--blue)} .nn-read b.acc{color:var(--accent)}
+  .nn-read b.grn{color:var(--green)} .nn-read b.gold{color:var(--gold)}
+  .nn-read .kjbig{display:inline-block;background:#fbf3df;border:2px solid #ecd8a6;color:var(--gold);
+    font-weight:800;letter-spacing:.12em;padding:3px 14px;border-radius:12px;margin:2px}
+
+  .legend{display:flex;gap:clamp(12px,3vw,22px);justify-content:center;flex-wrap:wrap;margin-top:14px;
+    color:var(--ink-soft);font-size:.86rem;font-weight:700}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:16px;height:16px;border-radius:5px;display:inline-block;border:1px solid var(--paper-line)}
+  .legend i.sel{background:var(--gold);border-color:var(--gold)}
+  .legend i.bdiv{background:#fdfaf3;border-color:var(--paper-line)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">二年级下册 · 表内除法（二）</div>
+    <h1>用口诀，<em>反着想商</em></h1>
+    <p class="sub">7、8、9 的乘法口诀记熟了，除法就有了钥匙。<br>算 <b>56÷7</b>，心里念“<b>七□五十六</b>”——七八五十六，商就是 <b>8</b>。</p>
+  </header>
+
+  <div class="stage">
+    <div class="tabs" id="tabs">
+      <button data-mode="quo" class="on">用口诀求商</button>
+      <button data-mode="word">除法应用题</button>
+      <button data-mode="table">口诀 ⇄ 除法表</button>
+    </div>
+
+    <!-- ============ 模式一：用口诀求商 ============ -->
+    <div class="panel on" id="panel-quo">
+      <div class="algo" id="q-algo"></div>
+      <div class="think" id="q-think"></div>
+      <div class="koujue"><span class="kj" id="q-kj"></span></div>
+
+      <div class="array-wrap">
+        <div class="array-grid" id="q-grid"></div>
+      </div>
+
+      <div class="array-note" id="q-note"></div>
+      <div class="addline" id="q-check"></div>
+
+      <div class="pick">
+        <div class="row">
+          <span class="lab">除数（7~9）</span>
+          <input type="range" class="r-b" id="s-b" min="7" max="9" value="7" step="1">
+          <span class="val b" id="v-b">7</span>
+        </div>
+        <div class="row">
+          <span class="lab">商（1~9）</span>
+          <input type="range" class="r-a" id="s-c" min="1" max="9" value="8" step="1">
+          <span class="val a" id="v-c">8</span>
+        </div>
+        <div class="note-warn">改这两个滑块，被除数会自己算好，永远除得尽。</div>
+        <div class="chips">
+          <span class="lead">试试：</span>
+          <span class="chip" data-b="7" data-c="8">56÷7</span>
+          <span class="chip" data-b="8" data-c="9">72÷8</span>
+          <span class="chip" data-b="9" data-c="7">63÷9</span>
+          <span class="chip" data-b="7" data-c="7">49÷7</span>
+          <span class="chip" data-b="9" data-c="9">81÷9</span>
+          <span class="chip" data-b="8" data-c="8">64÷8</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 模式二：除法应用题 ============ -->
+    <div class="panel" id="panel-word">
+      <div class="word-head">生活里的<b>平均分</b>，就是一道除法题。<br>读一读，跟着想口诀，把商找出来。</div>
+      <div class="story" id="w-story"></div>
+      <div class="steps" id="w-steps"></div>
+      <div class="answer" id="w-answer"></div>
+      <div class="word-btns">
+        <button class="primary" id="w-next">换一题 →</button>
+        <button id="w-again">再看一遍解法</button>
+      </div>
+    </div>
+
+    <!-- ============ 模式三：口诀 ⇄ 除法 对照表 ============ -->
+    <div class="panel" id="panel-table">
+      <div class="grid-head">这是被 <b class="acc">7、8、9</b> 除的对照表。<br>
+        点一个格子（格里是<b class="blue">被除数</b>）：一句<b class="gold">乘法口诀</b>，能管住<b class="grn">两道除法</b>。</div>
+      <div class="nn-scroll">
+        <table class="nn" id="nn"></table>
+      </div>
+      <div class="nn-read empty" id="nn-read">还没点。试试点第一行最后一个 <b>56</b>——七八五十六，56÷7=8。</div>
+      <div class="legend">
+        <span><i class="sel"></i>你点的（被除数）</span>
+        <span><i class="bdiv"></i>行头=除数，列头=商</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数学逻辑 —— 与 verify_divtable2.mjs 完全一致
+     a÷b=c ⟺ b×c=a；口诀汉字唯一真理来源。
+     ============================================================ */
+  const CN = ["零","一","二","三","四","五","六","七","八","九"];
+
+  function cnProduct(p){
+    if(p < 10) return "得" + CN[p];
+    const t = Math.floor(p/10), o = p % 10;
+    let s = (t === 1 ? "十" : CN[t] + "十");
+    if(o !== 0) s += CN[o];
+    return s;
+  }
+  // 完整口诀（小因子在前）
+  function koujue(a, b){
+    const lo = Math.min(a,b), hi = Math.max(a,b);
+    return CN[lo] + CN[hi] + cnProduct(lo*hi);
+  }
+  // 求商：a÷b=c，用 b×c=a 反查
+  function quotient(a, b){
+    for(let c = 1; c <= 9; c++) if(b*c === a) return c;
+    return null;
+  }
+
+  /* ============================================================
+     模式一：用口诀求商
+     状态用 (除数 b, 商 c)，被除数 a=b*c 保证整除。
+     ============================================================ */
+  const q = { b: 7, c: 8 };
+
+  function buildQuo(){
+    const b = q.b, c = q.c, a = b * c;
+
+    // 算式 a÷b=?  先把商画成待填框，再显示
+    $("q-algo").innerHTML =
+      `<span class="a">${a}</span><span class="op">÷</span><span class="b">${b}</span>` +
+      `<span class="op">=</span><span class="q">${c}</span>`;
+
+    // 求商想法：口诀填空 —— “七□五十六”，缺的那个数就是商
+    // 念法：小因子在前的完整口诀里，把“商”所在的那个字挖空
+    const lo = Math.min(b, c), hi = Math.max(b, c);
+    const prodCn = cnProduct(a);
+    // 汉字口诀两个因子：CN[lo]、CN[hi]；被除数 b 对应 CN[b]，商 c 对应 CN[c]
+    // 展示成“(除数汉字)□(积)”，缺口填商
+    let kjFill;
+    if(b === c){
+      kjFill = `<span class="fill">${CN[b]}</span><span class="fill">${CN[c]}</span>${prodCn}`;
+    } else if(b < c){
+      // 除数在前：如 7□五十六
+      kjFill = `<span class="fill">${CN[b]}</span><span class="miss">${CN[c]}</span>${prodCn}`;
+    } else {
+      // 商在前：如 □九六十三（除数9在后）→ 念 七九六十三，缺口是商7
+      kjFill = `<span class="miss">${CN[c]}</span><span class="fill">${CN[b]}</span>${prodCn}`;
+    }
+    $("q-think").innerHTML =
+      `<span class="lead">想：</span>${CN[b]}几${prodCn}？——找那个和 <b style="color:var(--accent)">${b}</b> 相乘得 <b style="color:var(--blue)">${a}</b> 的数。`;
+    $("q-kj").innerHTML = kjFill + ` &nbsp;➜&nbsp; 商 <span class="fill">${c}</span>`;
+
+    // 点阵：a 个点，摆成 b 行（每行=一份的份数？）
+    // 叙事：把 a 个平均分成 b 份，每份 c 个 → 画 b 行、每行 c 个；高亮第一行=“一份 c 个”
+    const grid = $("q-grid");
+    grid.style.gridTemplateColumns = `repeat(${c}, auto)`;
+    grid.innerHTML = "";
+    for(let r = 0; r < b; r++){
+      for(let col = 0; col < c; col++){
+        const d = document.createElement("div");
+        d.className = "pt";
+        if(r === 0) d.classList.add("hl"); // 第一行 = 一份
+        d.style.animationDelay = (r*0.05 + col*0.012) + "s";
+        grid.appendChild(d);
+      }
+    }
+
+    $("q-note").innerHTML =
+      `把 <b class="blue">${a}</b> 个平均分成 <b class="acc">${b}</b> 份（${b} 行），` +
+      `橙色那一份有 <b class="grn">${c}</b> 个。<br>` +
+      `每份 <b class="grn">${c}</b> 个，所以 <b class="blue">${a}</b>÷<b class="acc">${b}</b>=<b class="grn">${c}</b>。`;
+
+    // 互逆验证：商×除数==被除数
+    $("q-check").innerHTML =
+      `反过来检查：<span class="term">${c}</span><span class="plus">×</span><span class="term">${b}</span>` +
+      ` <span class="plus">=</span> <span class="sum">${a}</span> ` +
+      `<span class="chk">✓</span> 对上了，乘除是一对好朋友。`;
+  }
+
+  function renderQuoControls(){
+    $("s-b").style.setProperty("--fb", ((q.b-7)/(9-7)*100)+"%");
+    $("s-c").style.setProperty("--fa", ((q.c-1)/(9-1)*100)+"%");
+    $("v-b").textContent = q.b;
+    $("v-c").textContent = q.c;
+  }
+  function setBC(b, c){
+    q.b = Math.min(9, Math.max(7, b));
+    q.c = Math.min(9, Math.max(1, c));
+    renderQuoControls();
+    buildQuo();
+  }
+  $("s-b").addEventListener("input", e => setBC(+e.target.value, q.c));
+  $("s-c").addEventListener("input", e => setBC(q.b, +e.target.value));
+  document.querySelectorAll("#panel-quo .chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setBC(+ch.dataset.b, +ch.dataset.c));
+  });
+
+  /* ============================================================
+     模式二：除法应用题
+     每题：总数 a = 除数 b × 商 c，b∈{7,8,9}，除得尽。
+     ============================================================ */
+  const WORD = [
+    {a:56,b:7, thing:"个苹果", unit:"个", who:"7 个小朋友", each:"每人分几个", em:"🍎"},
+    {a:72,b:8, thing:"块饼干", unit:"块", who:"8 个盘子", each:"每盘放几块", em:"🍪"},
+    {a:63,b:9, thing:"颗星星贴纸", unit:"颗", who:"9 名同学", each:"每人得几颗", em:"⭐"},
+    {a:49,b:7, thing:"支铅笔", unit:"支", who:"7 个笔筒", each:"每筒插几支", em:"✏️"},
+    {a:81,b:9, thing:"本图画书", unit:"本", who:"9 个书架格", each:"每格放几本", em:"📘"},
+    {a:64,b:8, thing:"块巧克力", unit:"块", who:"8 个小袋子", each:"每袋装几块", em:"🍫"},
+    {a:40,b:8, thing:"条小鱼", unit:"条", who:"8 只小猫", each:"每只吃几条", em:"🐟"},
+    {a:54,b:9, thing:"朵小花", unit:"朵", who:"9 个花瓶", each:"每瓶插几朵", em:"🌼"}
+  ];
+  let wIdx = 0;
+
+  function buildWord(){
+    const w = WORD[wIdx];
+    const c = quotient(w.a, w.b);        // 商
+    const kj = koujue(w.b, c);           // 求商用的口诀
+
+    // 故事
+    let row = "";
+    const n = Math.min(w.a, 24);         // 表情最多摆一部分，避免太长
+    for(let i=0;i<n;i++) row += w.em;
+    if(w.a > n) row += " …";
+    $("w-story").innerHTML =
+      `有 <b class="blue">${w.a}</b> ${w.thing}，平均分给 <b class="acc">${w.who}</b>，${w.each}？` +
+      `<div class="emoji-row">${row}</div>`;
+
+    // 解题步骤
+    const steps = [
+      `平均分，就是把 <b class="blue">${w.a}</b> 平均分成 <b class="acc">${w.b}</b> 份，列式 <b class="blue">${w.a}</b>÷<b class="acc">${w.b}</b>。`,
+      `想口诀：<b class="acc">${w.b}</b> 乘几得 <b class="blue">${w.a}</b>？ 念 <span class="kjm">${kj}</span>。`,
+      `口诀告诉我们，那个数是 <b class="grn">${c}</b>，所以 <b class="blue">${w.a}</b>÷<b class="acc">${w.b}</b>=<b class="grn">${c}</b>。`,
+      `检查：<b class="grn">${c}</b>×<b class="acc">${w.b}</b>=<b class="blue">${w.a}</b>，正好分完，对！`
+    ];
+    const box = $("w-steps");
+    box.innerHTML = "";
+    steps.forEach((s,i)=>{
+      const d = document.createElement("div");
+      d.className = "step";
+      d.style.animationDelay = (i*0.09) + "s";
+      d.innerHTML = `<span class="num">${i+1}</span><span class="txt">${s}</span>`;
+      box.appendChild(d);
+    });
+
+    $("w-answer").innerHTML = `答：${w.each.replace(/几.*/, "")} <span class="q">${c}</span> ${w.unit}。`;
+  }
+
+  $("w-next").addEventListener("click", ()=>{
+    wIdx = (wIdx + 1) % WORD.length;
+    buildWord();
+  });
+  $("w-again").addEventListener("click", buildWord);
+
+  /* ============================================================
+     模式三：口诀 ⇄ 除法 对照表
+     行头 = 除数(7,8,9)，列头 = 商(1~9)，格 = 被除数 = 行×列。
+     点格子 → 一句乘法口诀 + 它管住的两道除法。
+     ============================================================ */
+  let selR = 0, selC = 0;   // selR=除数索引(7/8/9)，selC=商
+  const DIVS = [7, 8, 9];
+
+  function buildTable(){
+    const t = $("nn");
+    t.innerHTML = "";
+    // 表头行：角 + 商 1~9
+    const thead = document.createElement("tr");
+    const corner = document.createElement("th");
+    corner.className = "corner"; corner.innerHTML = "被÷除";
+    thead.appendChild(corner);
+    for(let cc=1; cc<=9; cc++){
+      const th = document.createElement("th");
+      th.className = "ch"; th.textContent = cc; th.dataset.col = cc;
+      thead.appendChild(th);
+    }
+    t.appendChild(thead);
+
+    // 三行：除数 7/8/9
+    DIVS.forEach(b=>{
+      const tr = document.createElement("tr");
+      const rh = document.createElement("th");
+      rh.className = "rh"; rh.textContent = b; rh.dataset.rowh = b;
+      tr.appendChild(rh);
+      for(let cc=1; cc<=9; cc++){
+        const td = document.createElement("td");
+        const a = b * cc;                // 被除数
+        td.textContent = a;
+        td.dataset.b = b; td.dataset.c = cc;
+        td.addEventListener("click", ()=> selectCell(b, cc));
+        tr.appendChild(td);
+      }
+      t.appendChild(tr);
+    });
+  }
+
+  function selectCell(b, c){
+    selR = b; selC = c;
+    paintTable();
+    const a = b * c;
+    const kj = koujue(b, c);
+    const readEl = $("nn-read");
+    readEl.className = "nn-read";
+    if(b === c){
+      readEl.innerHTML =
+        `被除数 <b class="blue">${a}</b>：口诀 <span class="kjbig">${kj}</span><br>` +
+        `除数和商一样大，只有一道：<b class="blue">${a}</b>÷<b class="acc">${b}</b>=<b class="grn">${c}</b>。`;
+    } else {
+      readEl.innerHTML =
+        `被除数 <b class="blue">${a}</b>：一句口诀 <span class="kjbig">${kj}</span>，管两道除法——<br>` +
+        `<b class="blue">${a}</b>÷<b class="acc">${b}</b>=<b class="grn">${c}</b> ，` +
+        `还有 <b class="blue">${a}</b>÷<b class="acc">${c}</b>=<b class="grn">${b}</b> 。`;
+    }
+  }
+
+  function paintTable(){
+    $("nn").querySelectorAll("td").forEach(td=>{
+      const b = +td.dataset.b, c = +td.dataset.c;
+      td.classList.toggle("sel", b===selR && c===selC);
+    });
+    $("nn").querySelectorAll("th.rh").forEach(th=> th.classList.toggle("axis-on", +th.dataset.rowh===selR));
+    $("nn").querySelectorAll("th.ch").forEach(th=> th.classList.toggle("axis-on", +th.dataset.col===selC));
+  }
+
+  /* ============================================================
+     模式切换
+     ============================================================ */
+  const panels = { quo:"panel-quo", word:"panel-word", table:"panel-table" };
+  function switchMode(mode){
+    $("tabs").querySelectorAll("button").forEach(b=> b.classList.toggle("on", b.dataset.mode===mode));
+    for(const k in panels) $(panels[k]).classList.toggle("on", k===mode);
+    if(mode==="quo")   buildQuo();
+    if(mode==="word")  buildWord();
+    if(mode==="table"){ buildTable(); paintTable(); }
+  }
+  $("tabs").querySelectorAll("button").forEach(btn=>{
+    btn.addEventListener("click", ()=> switchMode(btn.dataset.mode));
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  renderQuoControls();
+  buildQuo();
+  buildWord();
+  buildTable();
+})();
+</script>
+</body>
+</html>

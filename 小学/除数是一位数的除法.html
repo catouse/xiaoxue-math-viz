@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>除数是一位数的除法 · 三年级下册</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+    --mono:"DejaVu Sans Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(820px,100%)}
+
+  /* 顶部算式 */
+  .algo{text-align:center;font-size:clamp(1.5rem,4.6vw,2.2rem);font-weight:800;margin-bottom:6px;letter-spacing:.02em}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .16em}
+  .algo .res{color:var(--green)}
+  .algo .res.hidden{color:var(--ink-faint);opacity:.5}
+  .algo .rem{color:var(--gold);font-size:.7em;margin-left:.2em}
+
+  /* 两栏：左竖式 右分小棒 */
+  .panes{display:flex;gap:clamp(20px,4vw,44px);justify-content:center;align-items:flex-start;
+    flex-wrap:wrap;margin:clamp(18px,3.5vw,30px) 0 clamp(10px,2vw,18px)}
+  .pane{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .pane-title{font-weight:800;font-size:1rem;color:var(--ink-soft);letter-spacing:.04em}
+
+  /* ===== 竖式（长除法）===== */
+  .vert{font-family:var(--mono);
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:clamp(16px,3vw,26px) clamp(18px,4vw,30px);box-shadow:0 3px 12px rgba(43,58,85,.06);
+    font-size:clamp(1.5rem,5.4vw,2.3rem);line-height:1.16}
+  /* 网格：第1列=除数, 第2列=竖线丨, 其后每列=被除数一位 */
+  .vgrid{display:grid;justify-content:center}
+  .vc{width:1.15ch;text-align:center;position:relative}
+  .vdiv{color:var(--accent);font-weight:800}          /* 除数 */
+  .vbrk{color:var(--ink);font-weight:400}             /* 竖线丨与折角 */
+  .vdig{color:var(--ink);transition:color .3s,background .3s,transform .25s;border-radius:6px;display:inline-block;width:100%}
+  .vdig.dim{color:var(--ink-faint);opacity:.4}
+  .vdig.active{color:#fff;background:var(--accent);transform:translateY(-1px)}
+  .vdig.broughtdown{color:var(--accent)}              /* 刚落下来的一位 */
+  /* 商行 */
+  .vq{color:var(--green);font-weight:800}
+  .vq.pending{color:var(--ink-faint);opacity:.32}
+  .vq.blank{color:var(--ink-faint);opacity:.32}
+  .vq.justwrote{animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{0%{transform:scale(.35);opacity:0}100%{transform:scale(1);opacity:1}}
+  /* 顶横线（商与被除数之间） */
+  .qbar{border-bottom:.09em solid var(--ink)}
+  /* 减数与减法横线 */
+  .vsub{color:var(--blue);font-weight:700}
+  .subbar{border-bottom:.08em solid var(--ink-soft)}
+  .subminus{color:var(--ink-faint)}
+  /* 余数 */
+  .vrem{color:var(--gold);font-weight:800}
+  .vrem.zero{color:var(--ink-faint);opacity:.55}
+  /* 行淡入 */
+  .grow{opacity:0;transition:opacity .3s}
+  .grow.on{opacity:1}
+
+  /* ===== 分小棒 ===== */
+  .sticks{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:clamp(14px,3vw,20px) clamp(14px,3.2vw,24px);box-shadow:0 3px 12px rgba(43,58,85,.06);
+    display:flex;flex-direction:column;gap:12px;width:min(340px,86vw)}
+  .place-row{opacity:.32;transition:opacity .35s;border-radius:12px;padding:8px 10px}
+  .place-row.on{opacity:1}
+  .place-row.active{background:var(--accent-wash)}
+  .pr-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;
+    font-size:.98rem;margin-bottom:7px}
+  .pr-name{color:var(--ink)}
+  .pr-name b{color:var(--accent)}
+  .pr-calc{color:var(--ink-soft);font-weight:700;font-size:.9rem}
+  .pr-calc .qn{color:var(--green)} .pr-calc .rn{color:var(--gold)}
+  /* 小棒图形 */
+  .bundles{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;min-height:26px}
+  .bundle{display:inline-flex;gap:1.5px;padding:3px 3px;border-radius:5px;background:#efe7d6;
+    align-items:flex-end;transition:all .3s}
+  .bundle.hundreds{--stk:var(--blue)}
+  .bundle.tens{--stk:var(--accent)}
+  .bundle.ones{--stk:var(--green)}
+  .stick{width:3px;height:20px;border-radius:2px;background:var(--stk,var(--ink-soft))}
+  .bundle.single{background:transparent;padding:2px 0}
+  .bundle.leftover{outline:2px dashed var(--gold);background:#f8ecd6}
+  .bundle.given{opacity:.9}
+  .give-note{font-size:.82rem;color:var(--ink-soft);margin-top:5px;line-height:1.45}
+  .give-note b.gd{color:var(--gold)} .give-note b.gr{color:var(--green)} .give-note b.ac{color:var(--accent)}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:4em;margin:clamp(10px,2vw,16px) 0 22px;color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.65;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 步骤按钮 */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 选题 */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:24px}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:4.2em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:2.4em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,60vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink);cursor:grab}
+  .r-a::-moz-range-thumb{border-color:var(--blue)} .r-b::-moz-range-thumb{border-color:var(--accent)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;align-items:center}
+  .chips .clab{font-weight:700;color:var(--ink-soft)}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .chip.active{background:var(--ink);color:#fdfaf3}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.92rem;min-height:1.3em;margin-top:6px}
+  .foot{margin-top:26px;text-align:center;color:var(--ink-faint);font-size:.86rem;line-height:1.6;max-width:680px}
+  .foot b{font-weight:700}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">三年级下册 · 除数是一位数的除法</div>
+    <h1>从高位起，<em>一位一位地除</em></h1>
+    <p class="sub">竖式除法就是分东西：先分最高位，<b>不够分就多看一位</b>，<br>分剩的<b>合到下一位</b>接着分——余数一定比除数小。</p>
+  </header>
+
+  <div class="stage">
+    <div class="algo" id="algo"></div>
+
+    <div class="panes">
+      <div class="pane">
+        <div class="pane-title">竖式（除数在外，商在上）</div>
+        <div class="vert"><div class="vgrid" id="vgrid"></div></div>
+      </div>
+      <div class="pane">
+        <div class="pane-title">分小棒（看它到底在分什么）</div>
+        <div class="sticks" id="sticks"></div>
+      </div>
+    </div>
+
+    <div class="story" id="story"></div>
+
+    <div class="steps">
+      <button id="btn-prev">‹ 上一步</button>
+      <button id="btn-next" class="primary">下一步 ›</button>
+      <button id="btn-reset">↺ 重来</button>
+    </div>
+
+    <div class="pick">
+      <div class="row">
+        <span class="lab">被除数</span>
+        <input type="range" class="r-a" id="s-a" min="10" max="999" value="936" step="1">
+        <span class="val a" id="v-a">936</span>
+      </div>
+      <div class="row">
+        <span class="lab">除数</span>
+        <input type="range" class="r-b" id="s-b" min="2" max="9" value="4" step="1">
+        <span class="val b" id="v-b">4</span>
+      </div>
+      <div class="chips">
+        <span class="clab">试试：</span>
+        <span class="chip" data-a="936" data-b="4">936÷4</span>
+        <span class="chip" data-a="158" data-b="4">158÷4</span>
+        <span class="chip" data-a="624" data-b="3">624÷3</span>
+        <span class="chip" data-a="123" data-b="4">123÷4</span>
+        <span class="chip" data-a="100" data-b="3">100÷3</span>
+        <span class="chip" data-a="856" data-b="4">856÷4</span>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+
+    <div class="foot">
+      竖式里：<b style="color:var(--accent)">橙色</b>是当前正在除的数、<b style="color:var(--green)">绿色</b>是商、
+      <b style="color:var(--blue)">蓝色</b>是「商×除数」减去的数、<b style="color:var(--gold)">金色</b>是余数。
+      每一步都是：<b>（上次余数×10 ＋ 落下来的这一位）÷ 除数 ＝ 这一位的商 …… 余数</b>，余数再带到下一位。
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  // ---------- 状态 ----------
+  // a: 被除数(10-999)  b: 除数(2-9)  step: 0..maxStep
+  // 步数：0=起始(只摆好算式) ; 之后每个"被除数数位"一步(从最高位到个位) ; 最后1步=写出答案
+  const st = { a: 936, b: 4, step: 0 };
+
+  // ---------- 纯计算：与 verify_div1.mjs 的 divide() 完全一致 ----------
+  function compute(a, b){
+    const digs = String(a).split("").map(Number); // 高位 -> 低位
+    const steps = [];
+    let rem = 0;
+    let started = false;
+    for(let i=0;i<digs.length;i++){
+      const cur = rem*10 + digs[i];      // 余数接上当前位
+      const q = Math.floor(cur/b);       // 该位商
+      const newRem = cur % b;            // 该位余数
+      const canDivide = cur >= b;
+      if(canDivide) started = true;
+      steps.push({
+        idx:i, digit:digs[i], remIn:rem, cur, q, newRem,
+        written: started, sub: q*b
+      });
+      rem = newRem;
+    }
+    let firstWrite = steps.findIndex(s=>s.written);
+    let quotientStr;
+    if(firstWrite === -1){ quotientStr = "0"; firstWrite = digs.length-1; }
+    else { quotientStr = steps.slice(firstWrite).map(s=>s.q).join(""); }
+    const quotient = parseInt(quotientStr,10);
+    const remainder = rem;
+    return { a, b, digs, steps, quotient, remainder, firstWrite };
+  }
+
+  // step 语义：
+  //   0            : 起始
+  //   1..nDig      : 处理被除数第 (step-1) 位（其中 step-1 < firstWrite 的位是"看一眼、不够除"）
+  //   nDig+1       : 揭晓答案
+  function nDig(){ return String(st.a).length; }
+  function maxStep(){ return nDig() + 1; }
+
+  const NAMES = {1:["个"],2:["十","个"],3:["百","十","个"]};
+  function placeName(nd, idx){ return (NAMES[nd]||[])[idx] || ""; }
+
+  // ================= 竖式渲染 =================
+  // 列布局：col0=除数, col1=竖线丨, col2..= 被除数各位(高->低)
+  // 行：q(商) / qbar(横线) / a(被除数) / 然后每处理一位追加 减数行+减法横线行+余数行
+  function renderVert(){
+    const c = compute(st.a, st.b);
+    const nd = c.digs.length;
+    const step = st.step;
+    // 已处理到第几位(0-based，含正在处理)；-1 表示未开始
+    const curIdx = (step>=1 && step<=nd) ? step-1 : (step>nd ? nd-1 : -1);
+    const doneThrough = (step>=1) ? Math.min(step, nd)-1 : -1; // 已完成处理的最后一位 index
+    const revealAnswer = step > nd;
+
+    const TOTALCOL = 2 + nd;  // 除数列 + 竖线列 + nd 位
+    const colTmpl = `grid-template-columns:repeat(${TOTALCOL}, 1.15ch);`;
+
+    // 便捷：造一个占位格
+    const empty = 'class="vc"';
+
+    // ---- 商行 ----
+    // 商写在对应被除数位的正上方；firstWrite 之前的位商位留空
+    let qCells = ['<span class="vc"></span>','<span class="vc"></span>']; // 除数列、竖线列上方留空
+    for(let p=0;p<nd;p++){
+      const sp = c.steps[p];
+      let cls="vdig vq", txt="";
+      if(!sp.written){
+        // 不够除的前导位：商位空着（可显示占位淡点）
+        cls += " blank"; txt = "";
+      } else {
+        txt = String(sp.q);
+        // 是否已经"写出"这一位商：处理到该位(或之后)时写出
+        const shown = (step>=1 && p <= doneThrough) || revealAnswer;
+        if(!shown){ cls += " pending"; }
+        else if(p === curIdx && step<=nd){ cls += " justwrote"; }
+      }
+      qCells.push(`<span class="vc"><span class="${cls}">${txt}</span></span>`);
+    }
+    const qRow = qCells.join("");
+
+    // ---- 顶横线（商与被除数间）：只画在被除数那几列上方 ----
+    let barCells = ['<span class="vc"></span>','<span class="vc"></span>'];
+    for(let p=0;p<nd;p++){ barCells.push('<span class="vc qbar">&nbsp;</span>'); }
+    const barRow = barCells.join("");
+
+    // ---- 被除数行：除数 丨 d d d ----
+    let aCells = [
+      `<span class="vc vdiv">${st.b}</span>`,   // 除数
+      `<span class="vc vbrk">丨</span>`          // 竖线
+    ];
+    for(let p=0;p<nd;p++){
+      const d = c.digs[p];
+      let cls="vdig";
+      // 高亮逻辑：当前正在处理的位高亮橙；对于"多位一起看"(前导不够除)，把参与的位一起点亮
+      const sp = c.steps[p];
+      // "参与当前一步"的判断：p==curIdx 一定参与；若 curIdx 是 firstWrite 且之前有不够除的位，那些位也算被一起看
+      let inCurrent = false;
+      if(step>=1 && step<=nd){
+        if(p===curIdx) inCurrent = true;
+      }
+      if(inCurrent){ cls += " active"; }
+      else if(step>=1 && p>doneThrough && step<=nd){ cls += " dim"; } // 还没轮到的位淡
+      else if(revealAnswer){ /* 结果步全部正常色 */ }
+      aCells.push(`<span class="vc"><span class="${cls}">${d}</span></span>`);
+    }
+    const aRow = aCells.join("");
+
+    // ---- 减法阶梯：对每个已处理(written 且 已完成)的位，追加三行 ----
+    // 对某位 p：减数 = sub 写在该位下方(与被除数第p列右对齐，实为个位对齐到第p列)
+    //          减法横线；余数(remIn*10? 不——写"该位算完的余数"，并把下一位落下来)
+    // 简化教学版：每处理一位，显示 [减数 sub] 于该位列，横线，[本步余数] 于该位列；
+    //            若还有下一位，落下的数字用"余数 与 下一位"两位显示。
+    let ladderRows = "";
+    const lastDone = doneThrough; // 已完成到该 index
+    for(let p=0;p<=lastDone;p++){
+      const sp = c.steps[p];
+      if(!sp.written) continue; // 前导不够除的位不产生减法(它只是"看一眼")
+      // 该步"被除数当前值" cur 占据的列范围：cur 的个位对齐到第 p 列
+      // sub 与 cur 同宽右对齐(个位在第 p 列)
+      const curStr = String(sp.cur);
+      const subStr = String(sp.sub);
+      // rightCol(在被除数列里的下标) = p
+      // 起始列 = p - (curStr.length-1)
+      const startCol = p - (curStr.length - 1);
+
+      // 减数行： - sub （右对齐到第 p 列）
+      let subCells = new Array(2+nd).fill('<span class="vc"></span>');
+      // 减号放在 sub 最左一位再左一格
+      const subStart = p - (subStr.length - 1);
+      // 减号列
+      const minusCol = 2 + subStart - 1;
+      if(minusCol >= 0 && minusCol < 2+nd){
+        subCells[minusCol] = '<span class="vc subminus">−</span>';
+      }
+      for(let k=0;k<subStr.length;k++){
+        const col = 2 + subStart + k;
+        subCells[col] = `<span class="vc"><span class="vsub">${subStr[k]}</span></span>`;
+      }
+      ladderRows += `<div class="grow on" style="display:grid;${colTmpl}">${subCells.join("")}</div>`;
+
+      // 减法横线：盖住 cur 那几列
+      let sbarCells = new Array(2+nd).fill('<span class="vc"></span>');
+      for(let col=2+startCol; col<=2+p; col++){
+        if(col>=0 && col<2+nd) sbarCells[col] = '<span class="vc subbar">&nbsp;</span>';
+      }
+      ladderRows += `<div class="grow on" style="display:grid;${colTmpl}">${sbarCells.join("")}</div>`;
+
+      // 余数(带下一位)行
+      // 本步余数 newRem 写在第 p 列；如果有下一位(p+1<nd)，把下一位数字"落下来"放在第 p+1 列
+      const hasNext = (p+1 < nd);
+      const isFinalDone = (p === lastDone); // 只有最新完成的一步，才把"落下的下一位"显示为高亮
+      let remCells = new Array(2+nd).fill('<span class="vc"></span>');
+      // 余数(可能是多位吗? newRem<b<=9 单位数; 但若 newRem==0 显示灰0)
+      const remStr = String(sp.newRem);
+      // 余数右对齐到第 p 列
+      const remStart = p - (remStr.length-1);
+      for(let k=0;k<remStr.length;k++){
+        const col = 2 + remStart + k;
+        const zcls = sp.newRem===0 ? "vrem zero" : "vrem";
+        remCells[col] = `<span class="vc"><span class="${zcls}">${remStr[k]}</span></span>`;
+      }
+      // 落下下一位：仅当这是"最后完成的一步"且下一位还未单独成步时显示，帮助理解"合下来"
+      if(hasNext && isFinalDone && step<=nd){
+        const nextD = c.digs[p+1];
+        const col = 2 + (p+1);
+        remCells[col] = `<span class="vc"><span class="vdig broughtdown">${nextD}</span></span>`;
+      }
+      ladderRows += `<div class="grow on" style="display:grid;${colTmpl}">${remCells.join("")}</div>`;
+    }
+
+    // 拼装
+    let html = "";
+    html += `<div style="display:grid;${colTmpl}">${qRow}</div>`;
+    html += `<div style="display:grid;${colTmpl}">${barRow}</div>`;
+    html += `<div style="display:grid;${colTmpl}">${aRow}</div>`;
+    html += ladderRows;
+    $("vgrid").innerHTML = html;
+  }
+
+  // ================= 分小棒渲染 =================
+  // 摆三行(百/十/个，按被除数位数)，每行显示"有几捆/根、分给b人、每人几、余几、余的合到下一位"
+  function renderSticks(){
+    const c = compute(st.a, st.b);
+    const nd = c.digs.length;
+    const step = st.step;
+    const doneThrough = (step>=1) ? Math.min(step,nd)-1 : -1;
+    const curIdx = (step>=1 && step<=nd) ? step-1 : (step>nd? nd-1 : -1);
+    const placeCls = nd===3 ? ["hundreds","tens","ones"] : nd===2 ? ["tens","ones"] : ["ones"];
+    const unitWord = nd===3 ? ["捆(百)","捆(十)","根"] : nd===2 ? ["捆(十)","根"] : ["根"];
+
+    // 生成一行小棒 html
+    function bundlesHtml(count, cls, single, leftover){
+      if(count<=0) return '<span class="give-note" style="opacity:.6">（没有）</span>';
+      let s='';
+      const cap = Math.min(count, 12); // 最多画12个，避免过宽
+      for(let i=0;i<cap;i++){
+        const lo = leftover ? " leftover" : "";
+        if(single){
+          s += `<span class="bundle ${cls} single${lo}"><span class="stick"></span></span>`;
+        }else{
+          // 一捆=10根
+          let inner='';
+          for(let k=0;k<10;k++) inner += '<span class="stick"></span>';
+          s += `<span class="bundle ${cls}${lo}">${inner}</span>`;
+        }
+      }
+      if(count>cap) s += `<span class="give-note" style="align-self:center">…共${count}${single?'根':'捆'}</span>`;
+      return s;
+    }
+
+    let html="";
+    for(let p=0;p<nd;p++){
+      const sp = c.steps[p];
+      const on = (p<=doneThrough) || step>nd;
+      const isActive = (p===curIdx && step>=1 && step<=nd);
+      const single = (p===nd-1); // 个位是"根"(散的)，其余是"捆"
+      const name = unitWord[p];
+      const nm2 = placeName(nd,p);
+
+      // 该位"手上有多少"= cur（余数×10 落下 + 本位）——用 cur 表达更贴近竖式
+      const have = sp.cur;
+      const per = sp.q;      // 每人分到
+      const left = sp.newRem; // 分剩
+
+      let head = `<div class="pr-head"><span class="pr-name">${nm2}位 · <b>${name}</b></span>`;
+      if(on && sp.written){
+        head += `<span class="pr-calc">${have} ÷ ${st.b} = <span class="qn">${per}</span>`;
+        head += left>0 ? ` 余 <span class="rn">${left}</span>` : ``;
+        head += `</span>`;
+      } else if(on && !sp.written){
+        head += `<span class="pr-calc">${have} 不够分给 ${st.b} 人</span>`;
+      } else {
+        head += `<span class="pr-calc">&nbsp;</span>`;
+      }
+      head += `</div>`;
+
+      // 小棒图：显示"手上有的"，分剩的用金色虚线框标出
+      let bods = `<div class="bundles">`;
+      if(on){
+        // 已分掉的(per*b)正常，剩下的 left 标 leftover
+        const given = per*st.b;
+        bods += bundlesHtml(given, placeCls[p], single, false);
+        if(left>0) bods += bundlesHtml(left, placeCls[p], single, true);
+        if(given===0 && left===0) bods += '<span class="give-note" style="opacity:.6">（0）</span>';
+      } else {
+        bods += `<span class="give-note" style="opacity:.5">…待分</span>`;
+      }
+      bods += `</div>`;
+
+      // 说明
+      let note='';
+      if(on && sp.written){
+        note = `<div class="give-note">分给 <b class="ac">${st.b}</b> 人，每人 <b class="gr">${per}</b> ${single?'根':'捆'}`;
+        if(left>0){
+          if(!single){
+            note += `，还剩 <b class="gd">${left}</b> 捆 → 拆成 <b class="gd">${left*10}</b> 个${nd===3&&p===0?'十':'一'}，合到下一位。`;
+          } else {
+            note += `，最后剩 <b class="gd">${left}</b> 根，这就是<b class="gd">余数</b>。`;
+          }
+        } else {
+          note += `，正好分完。`;
+        }
+        note += `</div>`;
+      } else if(on && !sp.written){
+        note = `<div class="give-note">这一位只有 ${sp.digit} ${single?'根':'捆'}，不够分给 ${st.b} 人，先跟下一位<b class="ac">合起来</b>看。</div>`;
+      }
+
+      html += `<div class="place-row ${on?'on':''} ${isActive?'active':''}">${head}${bods}${note}</div>`;
+    }
+    $("sticks").innerHTML = html;
+  }
+
+  // ================= 顶部算式 =================
+  function renderAlgo(){
+    const c = compute(st.a, st.b);
+    const reveal = st.step > c.digs.length;
+    let res;
+    if(reveal){
+      res = `<span class="res">${c.quotient}</span>`;
+      if(c.remainder>0) res += `<span class="rem">…… 余 ${c.remainder}</span>`;
+    } else {
+      res = `<span class="res hidden">?</span>`;
+    }
+    $("algo").innerHTML =
+      `<span class="a">${st.a}</span><span class="op">÷</span><span class="b">${st.b}</span><span class="op">=</span>${res}`;
+  }
+
+  // ================= 说明条 =================
+  function renderStory(){
+    const c = compute(st.a, st.b);
+    const nd = c.digs.length;
+    const step = st.step;
+    let html;
+    if(step===0){
+      html = `要算 <b class="blue">${st.a}</b> ÷ <b class="acc">${st.b}</b>。<br>`
+           + `除法从<b class="gold">最高位</b>开始：先看最高位够不够分给 <b class="acc">${st.b}</b> 个人。`;
+    } else if(step<=nd){
+      const sp = c.steps[step-1];
+      const nm = placeName(nd, step-1);
+      if(!sp.written){
+        // 前导不够除
+        const nextNm = placeName(nd, step); // 下一位名
+        html = `<b class="gold">${nm}位</b>上是 ${sp.digit}，`
+             + `${sp.digit} ÷ ${st.b} 不够商 1（${sp.digit} < ${st.b}）。<br>`
+             + `所以要把 ${nm}位 和 ${nextNm||'下一'}位 <b class="acc">合起来</b>一起看。`;
+      } else {
+        // 正常除这一位
+        let line = `<b class="gold">${nm}位</b>：`;
+        if(sp.remIn>0){
+          line += `上一位余下 <b class="gold">${sp.remIn}</b>，合上这一位是 <b class="acc">${sp.cur}</b>。`;
+        } else if(String(sp.cur).length>1){
+          line += `前两位合起来是 <b class="acc">${sp.cur}</b>。`;
+        } else {
+          line += `这一位是 <b class="acc">${sp.cur}</b>。`;
+        }
+        line += `<br>${sp.cur} ÷ ${st.b} = <b class="grn">${sp.q}</b>`;
+        line += `（商写在${nm}位上）`;
+        if(sp.newRem>0){
+          line += `，减去 ${sp.q}×${st.b}=<b class="blue">${sp.sub}</b>，还余 <b class="gold">${sp.newRem}</b>`;
+          if(step<nd) line += `，带到下一位。`;
+          else line += `，除到底了，这就是<b class="gold">余数</b>。`;
+        } else {
+          line += `，减去 <b class="blue">${sp.sub}</b>，正好<b class="grn">没有余数</b>。`;
+        }
+        html = line;
+      }
+    } else {
+      // 揭晓
+      html = `除完啦：<b class="blue">${st.a}</b> ÷ <b class="acc">${st.b}</b> = <b class="grn">${c.quotient}</b>`;
+      if(c.remainder>0) html += ` 余 <b class="gold">${c.remainder}</b>`;
+      html += `。<br>验算：<b class="grn">${c.quotient}</b> × <b class="acc">${st.b}</b>`;
+      html += c.remainder>0 ? ` + <b class="gold">${c.remainder}</b>` : ``;
+      html += ` = <b class="blue">${c.quotient*st.b + c.remainder}</b>，正好是被除数 ✓`;
+    }
+    $("story").innerHTML = html;
+  }
+
+  // ================= 按钮 =================
+  function renderButtons(){
+    const mx = maxStep();
+    $("btn-prev").disabled = st.step===0;
+    $("btn-next").disabled = st.step>=mx;
+    $("btn-next").textContent = (st.step===mx-1) ? "看答案 ›" : "下一步 ›";
+  }
+
+  // ================= 选题控件 =================
+  function renderPick(){
+    $("s-a").style.setProperty("--fa", ((st.a-10)/(999-10)*100)+"%");
+    $("s-b").style.setProperty("--fb", ((st.b-2)/(9-2)*100)+"%");
+    $("v-a").textContent = st.a;
+    $("v-b").textContent = st.b;
+    document.querySelectorAll(".chip").forEach(ch=>{
+      ch.classList.toggle("active", (+ch.dataset.a===st.a && +ch.dataset.b===st.b));
+    });
+    const c = compute(st.a, st.b);
+    let msg = "";
+    if(c.remainder>0) msg = `${st.a}÷${st.b} 除不尽，会剩下余数 ${c.remainder}——正好看清「有余数」的样子。`;
+    else if(c.firstWrite>0) msg = `${st.a}÷${st.b} 最高位不够除，要先看前两位——注意商的位数。`;
+    else if(c.steps.some(s=>s.written && s.q===0)) msg = `${st.a}÷${st.b} 商中间有个 0，别漏写！`;
+    $("note").textContent = msg;
+  }
+
+  // ================= 总渲染 =================
+  function render(){
+    renderAlgo();
+    renderVert();
+    renderSticks();
+    renderStory();
+    renderButtons();
+    renderPick();
+  }
+
+  // ================= 事件 =================
+  $("btn-next").addEventListener("click", ()=>{ if(st.step<maxStep()){ st.step++; render(); } });
+  $("btn-prev").addEventListener("click", ()=>{ if(st.step>0){ st.step--; render(); } });
+  $("btn-reset").addEventListener("click", ()=>{ st.step=0; render(); });
+
+  function setAB(a,b){ st.a=a; st.b=b; st.step=0; render(); }
+  $("s-a").addEventListener("input", e=> setAB(+e.target.value, st.b));
+  $("s-b").addEventListener("input", e=> setAB(st.a, +e.target.value));
+  document.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setAB(+ch.dataset.a, +ch.dataset.b));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

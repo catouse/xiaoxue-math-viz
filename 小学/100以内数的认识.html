@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100以内数的认识 · 几个十和几个一</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:700px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  /* 画面切换开关 */
+  .switch{display:flex;gap:6px;background:#efe7d6;border-radius:999px;padding:5px;margin:clamp(4px,2vw,10px) 0 clamp(18px,3vw,26px)}
+  .switch button{border:none;background:transparent;font-family:inherit;font-weight:700;font-size:1rem;
+    color:var(--ink-soft);padding:9px 22px;border-radius:999px;cursor:pointer;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .switch button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 3px 9px rgba(43,58,85,.14)}
+  .switch button:not(.on):hover{color:var(--ink)}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(760px,100%)}
+
+  .view{display:none}
+  .view.active{display:block;animation:fade .3s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ============ 画面 A：小棒 / 位值 ============ */
+  .bignum{text-align:center;margin-bottom:6px}
+  .bignum .n{font-size:clamp(3rem,11vw,4.8rem);font-weight:800;line-height:1;letter-spacing:.02em;color:var(--ink)}
+
+  .yard{display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,3vw,32px);
+    margin:clamp(12px,2.5vw,22px) 0 clamp(14px,2.5vw,20px);flex-wrap:wrap}
+  .group{display:flex;flex-direction:column;align-items:center;gap:12px;flex:1 1 auto;min-width:0}
+  .group-label{font-weight:700;font-size:.9rem;color:var(--ink-soft);white-space:nowrap}
+  .group-label .cnt{font-weight:800;font-size:1.1rem}
+  .bundles .cnt{color:var(--blue)} .loose .cnt{color:var(--accent)}
+
+  /* 捆区允许换行（最多10捆） */
+  .row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(7px,1.6vw,13px);
+    padding:12px clamp(9px,1.8vw,16px);border-radius:18px;transition:background .3s,border-color .3s;
+    justify-content:center;min-height:112px;align-content:flex-start}
+  .bundles .row{background:var(--blue-wash);border:2px dashed transparent;max-width:100%}
+  .loose .row{background:#efe7d6;border:2px dashed transparent}
+  .row.empty{opacity:.55}
+
+  /* 一捆：10 根蓝棒 + 捆绳标签 */
+  .bundle{position:relative;display:flex;gap:2px;padding:8px 6px 8px;border-radius:9px;
+    background:rgba(63,120,181,.10);border:2px solid var(--blue);
+    box-shadow:0 4px 10px rgba(63,120,181,.20);margin-bottom:16px;
+    animation:pop .32s cubic-bezier(.34,1.56,.64,1)}
+  .bundle::after{content:"10";position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);
+    font-size:.66rem;font-weight:800;color:var(--blue);white-space:nowrap;letter-spacing:.02em}
+  .stick{width:clamp(5px,1.1vw,8px);height:clamp(58px,13vw,80px);border-radius:5px;
+    background:var(--accent);box-shadow:inset -2px 0 0 rgba(0,0,0,.10);
+    animation:grow .26s cubic-bezier(.34,1.56,.64,1)}
+  .stick.blue{background:var(--blue)}
+  .bundle .stick{height:clamp(50px,11vw,68px);width:clamp(4px,.9vw,6px)}
+
+  @keyframes grow{from{transform:scaleY(.05);opacity:0}to{transform:scaleY(1);opacity:1}}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .row .hint{color:var(--ink-faint);font-weight:700;font-size:.9rem;align-self:center;padding:20px 4px}
+
+  /* 满百徽章 */
+  .hundred-badge{display:inline-flex;align-items:center;gap:8px;margin:2px auto 0;
+    background:var(--accent-wash);color:var(--accent);font-weight:800;font-size:.95rem;
+    padding:7px 16px;border-radius:999px;border:1.5px solid var(--accent-soft)}
+
+  /* 读数句 */
+  .readout{text-align:center;font-size:clamp(1.15rem,4.2vw,1.6rem);font-weight:800;
+    margin:clamp(16px,2.5vw,24px) 0 4px;line-height:1.4;letter-spacing:.01em}
+  .readout .eq{color:var(--ink-faint);margin:0 .16em}
+  .readout .ten{color:var(--blue)} .readout .one{color:var(--accent)}
+  .readout .plus{color:var(--ink-faint);margin:0 .12em;font-weight:700}
+  .readout .zero{color:var(--ink-faint)}
+
+  /* 数位计数器 */
+  .place{display:flex;justify-content:center;gap:14px;margin:clamp(12px,2.2vw,18px) 0 6px}
+  .col{width:clamp(84px,26vw,116px);border-radius:16px;overflow:hidden;border:2px solid var(--paper-line);
+    background:#fdfaf3}
+  .col .head{font-weight:700;font-size:.88rem;padding:7px 0;text-align:center;color:#fff}
+  .col.tens .head{background:var(--blue)} .col.ones .head{background:var(--accent)}
+  .col .digit{font-size:clamp(2rem,8vw,3rem);font-weight:800;text-align:center;padding:10px 0 12px;line-height:1}
+  .col.tens .digit{color:var(--blue)} .col.ones .digit{color:var(--accent)}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:2.7em;margin:clamp(14px,2.2vw,20px) 0 clamp(16px,2.5vw,22px);
+    color:var(--ink-soft);font-size:1.04rem;line-height:1.6;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 控制区 */
+  .controls{display:flex;flex-direction:column;gap:16px;align-items:center;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(16px,2.5vw,22px)}
+  .stepper{display:flex;align-items:center;gap:16px}
+  .rbtn{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:#fdfaf3;
+    color:var(--ink);font-size:1.7rem;font-weight:800;cursor:pointer;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+    transition:all .2s cubic-bezier(.22,1,.36,1);box-shadow:0 3px 8px rgba(43,58,85,.16)}
+  .rbtn:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:#fdfaf3;transform:translateY(-2px)}
+  .rbtn:active:not(:disabled){transform:translateY(0)}
+  .rbtn:disabled{opacity:.35;cursor:not-allowed}
+  .rbtn.ten{font-size:.95rem;font-weight:800}
+  .cur{font-size:2.2rem;font-weight:800;min-width:2.4em;text-align:center;color:var(--ink)}
+
+  .slider-row{display:flex;align-items:center;gap:14px;width:100%;max-width:440px;justify-content:center}
+  .slider-row .end{font-weight:700;color:var(--ink-faint);font-size:.95rem;min-width:1.8em;text-align:center}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(320px,70vw);height:8px;border-radius:999px;
+    background:linear-gradient(90deg,var(--gold) var(--fill,50%),var(--paper-line) var(--fill,50%));
+    outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--gold);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--gold);cursor:grab}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px;align-items:center}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .chip.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+
+  /* ============ 画面 B：百数表 ============ */
+  .table-lead{text-align:center;color:var(--ink-soft);font-size:1.02rem;line-height:1.6;margin-bottom:clamp(14px,2.4vw,20px)}
+  .table-lead b.blue{color:var(--blue)} .table-lead b.grn{color:var(--green)} .table-lead b.gold{color:var(--gold)}
+
+  .hundred{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(3px,.8vw,6px);
+    max-width:560px;margin:0 auto}
+  .cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+    background:#fdfaf3;border:1.5px solid var(--paper-line);border-radius:9px;
+    font-weight:700;font-size:clamp(.72rem,2.6vw,1.05rem);color:var(--ink-soft);cursor:pointer;
+    transition:transform .14s cubic-bezier(.22,1,.36,1),background .18s,color .18s,border-color .18s;user-select:none}
+  .cell:hover{border-color:var(--gold);color:var(--ink);transform:scale(1.06);z-index:1}
+  /* 同十位（整行）——绿色淡底 */
+  .cell.same-row{background:#e5f0e7;color:var(--green);border-color:#bcd9c1}
+  /* 同个位（整列）——蓝色淡底 */
+  .cell.same-col{background:var(--blue-wash);color:var(--blue);border-color:#b6cee5}
+  /* 行列交叉但不是选中数——保留主导色，这里让"列"覆盖"行"的视觉，选中数最强 */
+  .cell.same-row.same-col{background:linear-gradient(135deg,#e5f0e7 50%,var(--blue-wash) 50%);color:var(--ink)}
+  /* 选中的数——金色实心 */
+  .cell.picked{background:var(--gold);color:#fff;border-color:var(--gold);transform:scale(1.12);
+    box-shadow:0 5px 14px rgba(200,150,62,.4);z-index:2;font-weight:800}
+
+  .table-readout{text-align:center;margin:clamp(16px,2.8vw,24px) 0 clamp(6px,1.5vw,10px);
+    min-height:3.4em}
+  .tr-num{font-size:clamp(2.2rem,9vw,3.4rem);font-weight:800;color:var(--gold);line-height:1}
+  .tr-eq{font-size:clamp(1.05rem,3.8vw,1.4rem);font-weight:800;margin-top:8px;letter-spacing:.01em}
+  .tr-eq .ten{color:var(--blue)} .tr-eq .one{color:var(--accent)} .tr-eq .plus,.tr-eq .eq{color:var(--ink-faint);margin:0 .12em}
+  .tr-hint{color:var(--ink-soft);font-size:.98rem;margin-top:10px;line-height:1.5}
+  .tr-hint b.grn{color:var(--green)} .tr-hint b.blue{color:var(--blue)}
+  .tr-placeholder{color:var(--ink-faint);font-size:1.05rem;font-weight:700;padding-top:1em}
+
+  /* 图例 */
+  .legend{display:flex;gap:clamp(10px,3vw,22px);justify-content:center;flex-wrap:wrap;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(14px,2.4vw,20px);margin-top:clamp(12px,2vw,16px);
+    font-size:.92rem;color:var(--ink-soft);font-weight:600}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(0,0,0,.08)}
+  .sw.g{background:#e5f0e7;border-color:#bcd9c1} .sw.b{background:var(--blue-wash);border-color:#b6cee5}
+  .sw.y{background:var(--gold);border-color:var(--gold)}
+
+  @media (max-width:420px){
+    .yard{gap:10px}
+    .place .col{width:clamp(76px,32vw,100px)}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">一年级下册 · 100以内数的认识</div>
+    <h1>几十几，就是<em>几个十和几个一</em></h1>
+    <p class="sub">还记得捆小棒吗？满 <b>10</b> 根捆一捆。<br>几捆就是"几个十"，散着的是"几个一"，一直数到 <b>100</b>。</p>
+  </header>
+
+  <div class="switch">
+    <button id="tab-sticks" class="on">🥢 捆小棒</button>
+    <button id="tab-table">🔢 百数表</button>
+  </div>
+
+  <div class="stage">
+
+    <!-- ============ 画面 A：小棒 ============ -->
+    <section class="view active" id="view-sticks">
+      <div class="bignum"><span class="n" id="bignum">46</span></div>
+
+      <div class="yard">
+        <div class="group bundles">
+          <div class="group-label">一捆的：<span class="cnt" id="cnt-bundles">4</span> 个十</div>
+          <div class="row" id="row-bundles"></div>
+        </div>
+        <div class="group loose">
+          <div class="group-label">散着的：<span class="cnt" id="cnt-loose">6</span> 个一</div>
+          <div class="row" id="row-loose"></div>
+        </div>
+      </div>
+
+      <div class="readout" id="readout"></div>
+
+      <div class="place">
+        <div class="col tens"><div class="head">十位</div><div class="digit" id="d-tens">4</div></div>
+        <div class="col ones"><div class="head">个位</div><div class="digit" id="d-ones">6</div></div>
+      </div>
+
+      <div class="story" id="story"></div>
+
+      <div class="controls">
+        <div class="stepper">
+          <button class="rbtn ten" id="btn-minus10" aria-label="减十">−10</button>
+          <button class="rbtn" id="btn-minus" aria-label="减一">−</button>
+          <span class="cur" id="cur">46</span>
+          <button class="rbtn" id="btn-plus" aria-label="加一">+</button>
+          <button class="rbtn ten" id="btn-plus10" aria-label="加十">+10</button>
+        </div>
+        <div class="slider-row">
+          <span class="end">0</span>
+          <input type="range" id="slider" min="0" max="100" value="46" step="1" aria-label="小棒总数">
+          <span class="end">100</span>
+        </div>
+        <div class="chips">
+          试试：
+          <span class="chip" data-n="9">9</span>
+          <span class="chip" data-n="10">10</span>
+          <span class="chip" data-n="46">46</span>
+          <span class="chip" data-n="80">80</span>
+          <span class="chip" data-n="99">99</span>
+          <span class="chip" data-n="100">100</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 画面 B：百数表 ============ -->
+    <section class="view" id="view-table">
+      <p class="table-lead">这是 <b>1</b> 到 <b>100</b> 的百数表。点一个数看看——<br>
+        <b class="grn">同一行</b>的数十位相同，<b class="blue">同一列</b>的数个位相同。</p>
+
+      <div class="hundred" id="hundred"></div>
+
+      <div class="table-readout" id="table-readout">
+        <div class="tr-placeholder">👆 点一个格子，看看它藏着几个十、几个一</div>
+      </div>
+
+      <div class="legend">
+        <span><i class="sw y"></i>你点的数</span>
+        <span><i class="sw g"></i>同一行 · 十位相同</span>
+        <span><i class="sw b"></i>同一列 · 个位相同</span>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* =======================================================
+     位值分解（与 verify_100.mjs 逐字一致）
+     tens = floor(n/10) 捆数；ones = n%10 散数；tens*10+ones===n
+     n=100 => 10捆(10个十=1个百), 散0
+  ======================================================= */
+  const clamp = n => Math.max(0, Math.min(100, n));
+  const tensOf = n => Math.floor(n / 10);   // 捆数 / 十位
+  const onesOf = n => n % 10;               // 散数 / 个位
+
+  /* ------------- 画面 A：小棒 ------------- */
+  const stA = { n: 46 };
+
+  function makeBundle(){
+    const b = document.createElement("div");
+    b.className = "bundle";
+    for(let i=0;i<10;i++){
+      const s = document.createElement("div");
+      s.className = "stick blue";
+      b.appendChild(s);
+    }
+    return b;
+  }
+  function makeLoose(){
+    const s = document.createElement("div");
+    s.className = "stick";
+    return s;
+  }
+
+  function paintSticks(){
+    const n = stA.n, nb = tensOf(n), nl = onesOf(n);
+    const rowB = $("row-bundles"), rowL = $("row-loose");
+
+    // 捆区（0~10 捆）
+    rowB.innerHTML = "";
+    for(let i=0;i<nb;i++) rowB.appendChild(makeBundle());
+    if(nb === 0){ rowB.classList.add("empty"); rowB.innerHTML = '<span class="hint">还没满十，捆不起来</span>'; }
+    else rowB.classList.remove("empty");
+    // 满百徽章
+    if(n === 100){
+      const badge = document.createElement("div");
+      badge.className = "hundred-badge";
+      badge.textContent = "🎉 10 个十 = 1 个百 = 100";
+      // 放在捆区下方，用 group-label 之外单独一行
+    }
+
+    // 散区（0~9 根；n=100 时为 0）
+    rowL.innerHTML = "";
+    for(let i=0;i<nl;i++) rowL.appendChild(makeLoose());
+    if(nl === 0){ rowL.classList.add("empty"); rowL.innerHTML = '<span class="hint">没有散棒</span>'; }
+    else rowL.classList.remove("empty");
+  }
+
+  function paintReadout(){
+    const n = stA.n, nb = tensOf(n), nl = onesOf(n);
+    const el = $("readout");
+    if(n === 0){
+      el.innerHTML = `<span class="zero">0</span> <span class="eq">：</span> 一根都没有`;
+    } else if(n === 100){
+      el.innerHTML =
+        `<span>100</span><span class="eq">=</span>` +
+        `<span class="ten">10 个十</span>` +
+        `<span class="plus">=</span>` +
+        `<span class="ten">1 个百</span>`;
+    } else if(nb === 0){
+      // 1~9
+      el.innerHTML =
+        `<span class="one">${n}</span><span class="eq">=</span><span class="one">${nl} 个一</span>`;
+    } else if(nl === 0){
+      // 整十数 10/20/.../90
+      el.innerHTML =
+        `<span>${n}</span><span class="eq">=</span><span class="ten">${nb} 个十</span>`;
+    } else {
+      el.innerHTML =
+        `<span>${n}</span><span class="eq">=</span>` +
+        `<span class="ten">${nb} 个十</span>` +
+        `<span class="plus">+</span>` +
+        `<span class="one">${nl} 个一</span>`;
+    }
+  }
+
+  function paintPlace(){
+    // n=100：十位显示"10"（即 10 个十）；个位 0
+    $("d-tens").textContent = tensOf(stA.n);
+    $("d-ones").textContent = onesOf(stA.n);
+  }
+
+  function paintStory(){
+    const n = stA.n, nb = tensOf(n), nl = onesOf(n);
+    let html;
+    if(n === 0){
+      html = `一根小棒都没有。点 <b class="acc">+</b> 或拖动滑条，看数量怎么变。`;
+    } else if(n < 10){
+      const left = 10 - n;
+      html = `现在 <b class="acc">${n}</b> 根，都散着——再来 <b class="gold">${left}</b> 根就满十，能捆一捆！`;
+    } else if(nl === 0 && n < 100){
+      html = `正好 <b class="blue">${nb}</b> 捆，就是 <b class="blue">${nb} 个十</b>，一根散棒都没有，读作 <b class="grn">${n}</b>。`;
+    } else if(n < 100){
+      html = `<b class="blue">${nb}</b> 捆（${nb} 个十）加 <b class="acc">${nl}</b> 根散棒（${nl} 个一），合起来是 <b class="grn">${n}</b>。`;
+    } else { // 100
+      html = `满 <b class="gold">10</b> 捆啦！<b class="blue">10 个十</b> 就是 <b class="blue">1 个百</b>，也就是 <b class="grn">100</b>。`;
+    }
+    $("story").innerHTML = html;
+  }
+
+  function paintControlsA(){
+    const n = stA.n;
+    $("bignum").textContent = n;
+    $("cur").textContent = n;
+    $("cnt-bundles").textContent = tensOf(n);
+    $("cnt-loose").textContent = onesOf(n);
+    $("slider").value = n;
+    $("slider").style.setProperty("--fill", (n/100*100) + "%");
+    $("btn-minus").disabled  = n === 0;
+    $("btn-minus10").disabled = n < 10;
+    $("btn-plus").disabled   = n === 100;
+    $("btn-plus10").disabled = n > 90;
+    document.querySelectorAll("#view-sticks .chip").forEach(c=>{
+      c.classList.toggle("on", +c.dataset.n === n);
+    });
+  }
+
+  function renderA(){
+    paintSticks();
+    paintReadout();
+    paintPlace();
+    paintStory();
+    paintControlsA();
+  }
+  function setN(n){ stA.n = clamp(n); renderA(); }
+
+  /* ------------- 画面 B：百数表 ------------- */
+  const stB = { picked: null };
+
+  function buildTable(){
+    const grid = $("hundred");
+    grid.innerHTML = "";
+    // 第 r 行 c 列 = (r-1)*10 + c
+    for(let r=1;r<=10;r++){
+      for(let c=1;c<=10;c++){
+        const v = (r - 1) * 10 + c;
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = v;
+        cell.dataset.v = v;
+        cell.dataset.r = r;
+        cell.dataset.c = c;
+        cell.addEventListener("click", ()=> pick(v));
+        grid.appendChild(cell);
+      }
+    }
+  }
+
+  // 数 v 在表中的行列：row=ceil(v/10)，col=((v-1)%10)+1
+  function rowOf(v){ return Math.ceil(v / 10); }
+  function colOf(v){ return ((v - 1) % 10) + 1; }
+
+  function pick(v){
+    stB.picked = v;
+    const pr = rowOf(v), pc = colOf(v);
+    document.querySelectorAll("#hundred .cell").forEach(cell=>{
+      cell.classList.remove("picked","same-row","same-col");
+      const cr = +cell.dataset.r, cc = +cell.dataset.c, cv = +cell.dataset.v;
+      if(cv === v){ cell.classList.add("picked"); return; }
+      if(cr === pr) cell.classList.add("same-row");   // 同一行 => 十位相同
+      if(cc === pc) cell.classList.add("same-col");   // 同一列 => 个位相同
+    });
+    paintTableReadout(v);
+  }
+
+  function paintTableReadout(v){
+    const nb = tensOf(v), nl = onesOf(v);
+    const el = $("table-readout");
+    let eq, hint;
+    if(v === 100){
+      eq = `<span class="tr-eq"><span class="ten">10 个十</span><span class="eq">=</span><span class="ten">1 个百</span></span>`;
+      hint = `<div class="tr-hint"><b class="grn">100</b> 是百数表里最大的数，满 10 个十就是 1 个百。</div>`;
+    } else if(nl === 0){
+      // 整十数
+      eq = `<span class="tr-eq"><span class="ten">${nb} 个十</span><span class="plus">+</span><span class="one">0 个一</span></span>`;
+      hint = `<div class="tr-hint">它在第 <b class="grn">${rowOf(v)}</b> 行、第 <b class="blue">10</b> 列，是个整十数。</div>`;
+    } else if(nb === 0){
+      // 1~9
+      eq = `<span class="tr-eq"><span class="one">${nl} 个一</span></span>`;
+      hint = `<div class="tr-hint">它在第 <b class="grn">1</b> 行、第 <b class="blue">${colOf(v)}</b> 列，还不到一个十。</div>`;
+    } else {
+      eq = `<span class="tr-eq"><span class="ten">${nb} 个十</span><span class="plus">+</span><span class="one">${nl} 个一</span></span>`;
+      hint = `<div class="tr-hint">同一行的数都是 <b class="grn">${nb} 个十</b> 开头，同一列的数个位都是 <b class="blue">${nl}</b>。</div>`;
+    }
+    el.innerHTML = `<div class="tr-num">${v}</div>${eq}${hint}`;
+  }
+
+  function buildTableAndReset(){
+    buildTable();
+    stB.picked = null;
+    $("table-readout").innerHTML = '<div class="tr-placeholder">👆 点一个格子，看看它藏着几个十、几个一</div>';
+  }
+
+  /* ------------- 画面切换 ------------- */
+  function showView(which){
+    const isSticks = which === "sticks";
+    $("view-sticks").classList.toggle("active", isSticks);
+    $("view-table").classList.toggle("active", !isSticks);
+    $("tab-sticks").classList.toggle("on", isSticks);
+    $("tab-table").classList.toggle("on", !isSticks);
+  }
+
+  /* ------------- 事件 ------------- */
+  $("btn-minus").addEventListener("click",  ()=> setN(stA.n - 1));
+  $("btn-plus").addEventListener("click",   ()=> setN(stA.n + 1));
+  $("btn-minus10").addEventListener("click",()=> setN(stA.n - 10));
+  $("btn-plus10").addEventListener("click", ()=> setN(stA.n + 10));
+  $("slider").addEventListener("input", e=> setN(+e.target.value));
+  document.querySelectorAll("#view-sticks .chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setN(+ch.dataset.n));
+  });
+  window.addEventListener("keydown", e=>{
+    // 只有小棒画面激活时，方向键才加减
+    if(!$("view-sticks").classList.contains("active")) return;
+    if(e.key === "ArrowRight" || e.key === "ArrowUp"){ setN(stA.n + 1); e.preventDefault(); }
+    if(e.key === "ArrowLeft"  || e.key === "ArrowDown"){ setN(stA.n - 1); e.preventDefault(); }
+  });
+
+  $("tab-sticks").addEventListener("click", ()=> showView("sticks"));
+  $("tab-table").addEventListener("click",  ()=> showView("table"));
+
+  /* ------------- 启动 ------------- */
+  renderA();
+  buildTableAndReset();
+})();
+</script>
+</body>
+</html>

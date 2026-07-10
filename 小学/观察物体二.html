@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>观察物体(二) · 画三视图</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+
+    /* 小正方体三面（等距明暗）—— 柔和暖色，非霓虹 */
+    --cube-top:#f6ddc9; --cube-left:#eec3a6; --cube-right:#e3a884; --cube-line:#b9704a;
+    /* 高亮（当前观察方向那一面）的方块 —— 轻微提亮 */
+    --cube-top-lit:#fbe9d6; --cube-left-lit:#f4d2ba; --cube-right-lit:#edb999;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:820px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+  .sub b.front{color:var(--accent)} .sub b.top{color:var(--blue)} .sub b.left{color:var(--green)}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(980px,100%)}
+
+  /* ---- 顶部两模式切换 ---- */
+  .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:clamp(16px,2.6vw,24px)}
+  .tab{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .tab:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(217,97,59,.25)}
+  .tab .t-sub{font-weight:600;font-size:.8rem;opacity:.85;margin-left:5px}
+
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 动态提示条 */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+    text-align:center;min-height:2.6em;margin:2px 0 clamp(16px,2.5vw,24px);
+    color:var(--ink-soft);font-size:1.04rem;line-height:1.5;transition:color .2s}
+  .hint b.front{color:var(--accent)} .hint b.top{color:var(--blue)} .hint b.left{color:var(--green)}
+  .hint b.acc{color:var(--accent)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  .sectitle{font-weight:700;color:var(--ink-soft);font-size:.95rem;margin:0 0 10px;
+    display:flex;align-items:center;gap:8px;justify-content:center;text-align:center}
+  .sectitle .dotmark{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+
+  /* ===== 立体选择托盘 ===== */
+  .solids{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.4vw,14px);
+    background:#efe7d6;border:2px dashed #d7c9ac;border-radius:20px;
+    padding:clamp(12px,2vw,18px);margin-bottom:clamp(16px,2.6vw,22px)}
+  .solid{position:relative;background:#fdfaf3;border:2px solid var(--paper-line);border-radius:16px;
+    padding:10px 6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  .solid:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(43,58,85,.12);border-color:var(--accent-soft)}
+  .solid.active{border-color:var(--accent);background:#fdf2ec;box-shadow:0 6px 16px rgba(217,97,59,.18)}
+  .solid svg{width:clamp(60px,14vw,86px);height:clamp(60px,14vw,86px);display:block;overflow:visible}
+  .solid .s-name{font-size:.9rem;font-weight:700;color:var(--ink-soft)}
+  .solid .s-cubes{font-size:.72rem;color:var(--ink-faint)}
+
+  /* ===== 主观察区：左立体 + 右三视图 ===== */
+  .lookwrap{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(14px,2.4vw,22px);align-items:stretch}
+  @media(max-width:660px){.lookwrap{grid-template-columns:1fr}}
+
+  .scene{background:linear-gradient(180deg,#fffdf7,#f7f1e5);
+    border:1px solid var(--paper-line);border-radius:20px;position:relative;overflow:hidden;
+    min-height:clamp(250px,42vw,320px);display:flex;align-items:center;justify-content:center;padding:10px}
+  .scene svg{width:100%;height:100%;overflow:visible}
+  .scene .scene-tag{position:absolute;left:14px;top:12px;font-size:.82rem;font-weight:700;color:var(--ink-faint)}
+  /* 观察者小眼睛标记（从哪个方向看） */
+  .eye{position:absolute;font-size:1.1rem;font-weight:800;pointer-events:none;white-space:nowrap;
+    opacity:0;transform:scale(.5);transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+  .eye.show{opacity:1;transform:scale(1)}
+  .eye.front{color:var(--accent);left:50%;bottom:10px}
+  .eye.front.show{transform:translateX(-50%) scale(1)}
+  .eye.top{color:var(--blue);left:50%;top:10px}
+  .eye.top.show{transform:translateX(-50%) scale(1)}
+  .eye.left{color:var(--green);left:10px;top:50%}
+  .eye.left.show{transform:translateY(-50%) scale(1)}
+
+  /* 右侧三视图三连 */
+  .views{display:flex;flex-direction:column;gap:clamp(9px,1.6vw,12px)}
+  .viewcard{background:#fdfaf3;border:1.5px solid var(--paper-line);border-radius:16px;
+    padding:9px 12px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;cursor:pointer;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .viewcard:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(43,58,85,.1)}
+  .viewcard .vc-grid{width:clamp(54px,13vw,68px);height:clamp(54px,13vw,68px);flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .viewcard .vc-grid svg{width:100%;height:100%;display:block;overflow:visible}
+  .viewcard .vc-meta{min-width:0}
+  .viewcard .vc-dir{font-weight:800;font-size:1.02rem;display:flex;align-items:center;gap:7px}
+  .viewcard .vc-dir .dir-dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .viewcard .vc-desc{font-size:.82rem;color:var(--ink-soft);margin-top:2px;line-height:1.4}
+  .viewcard .vc-cells{font-size:.78rem;color:var(--ink-faint);margin-top:1px}
+  /* 方向配色 */
+  .viewcard[data-dir="front"] .vc-dir{color:var(--accent)} .viewcard[data-dir="front"] .dir-dot{background:var(--accent)}
+  .viewcard[data-dir="top"]   .vc-dir{color:var(--blue)}   .viewcard[data-dir="top"]   .dir-dot{background:var(--blue)}
+  .viewcard[data-dir="left"]  .vc-dir{color:var(--green)}  .viewcard[data-dir="left"]  .dir-dot{background:var(--green)}
+  /* 选中高亮 */
+  .viewcard.lit{box-shadow:0 0 0 3px var(--accent-soft),0 8px 18px rgba(217,97,59,.16);border-color:var(--accent)}
+  .viewcard[data-dir="top"].lit{box-shadow:0 0 0 3px var(--blue-wash),0 8px 18px rgba(63,120,181,.16);border-color:var(--blue)}
+  .viewcard[data-dir="left"].lit{box-shadow:0 0 0 3px #cfe6d4,0 8px 18px rgba(92,154,106,.16);border-color:var(--green)}
+
+  /* 方向按钮组 */
+  .dirbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:clamp(14px,2.4vw,20px) 0 0}
+  .dirbtn{border:1.5px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:9px 18px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent;
+    display:inline-flex;align-items:center;gap:7px}
+  .dirbtn .db-dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .dirbtn[data-dir="front"] .db-dot{background:var(--accent)}
+  .dirbtn[data-dir="top"] .db-dot{background:var(--blue)}
+  .dirbtn[data-dir="left"] .db-dot{background:var(--green)}
+  .dirbtn:hover{transform:translateY(-1px)}
+  .dirbtn[data-dir="front"]:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .dirbtn[data-dir="top"]:hover{border-color:#a9c6e2;color:var(--blue)}
+  .dirbtn[data-dir="left"]:hover{border-color:#a7cdae;color:var(--green)}
+  .dirbtn.active[data-dir="front"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .dirbtn.active[data-dir="top"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .dirbtn.active[data-dir="left"]{background:var(--green);border-color:var(--green);color:#fff}
+  .dirbtn.active .db-dot{background:#fff}
+
+  /* 高度矩阵小图例（帮助理解 H[r][c]） */
+  .matnote{margin-top:clamp(14px,2.2vw,18px);background:#fbf5e8;border:1px dashed #ddccab;border-radius:14px;
+    padding:10px 14px;color:var(--ink-soft);font-size:.86rem;line-height:1.5;text-align:center}
+  .matnote b{color:var(--accent)}
+
+  /* ===== 模式 B：比一比（同一视图，不同立体） ===== */
+  .compare-top{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2.2vw,20px);align-items:stretch}
+  @media(max-width:640px){.compare-top{grid-template-columns:1fr}}
+  .cmp-cell{background:#fdfaf3;border:1.5px solid var(--paper-line);border-radius:18px;padding:clamp(12px,2vw,16px);
+    display:flex;flex-direction:column;align-items:center;gap:8px}
+  .cmp-cell .cmp-name{font-weight:800;color:var(--ink);font-size:1.02rem}
+  .cmp-cell .cmp-scene{width:100%;min-height:clamp(150px,30vw,200px);display:flex;align-items:center;justify-content:center}
+  .cmp-cell .cmp-scene svg{width:100%;height:100%;overflow:visible;max-height:clamp(180px,32vw,220px)}
+  .cmp-vs{display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--ink-faint);font-size:1.1rem}
+
+  .cmp-question{margin:clamp(16px,2.6vw,22px) 0 clamp(12px,2vw,16px);text-align:center;
+    font-weight:700;color:var(--ink-soft);font-size:1.02rem}
+  .cmp-dirs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+  /* 判定后展示的三视图并排对比 */
+  .cmp-views{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:clamp(14px,2.4vw,20px)}
+  @media(max-width:560px){.cmp-views{grid-template-columns:1fr}}
+  .cmp-viewbox{background:#fdfaf3;border:1.5px solid var(--paper-line);border-radius:14px;padding:12px 10px;text-align:center}
+  .cmp-viewbox .cvb-title{font-weight:800;font-size:.92rem;margin-bottom:8px;display:flex;align-items:center;gap:6px;justify-content:center}
+  .cmp-viewbox .cvb-title .d{width:10px;height:10px;border-radius:50%}
+  .cmp-viewbox[data-dir="front"] .cvb-title{color:var(--accent)} .cmp-viewbox[data-dir="front"] .cvb-title .d{background:var(--accent)}
+  .cmp-viewbox[data-dir="top"]   .cvb-title{color:var(--blue)}   .cmp-viewbox[data-dir="top"]   .cvb-title .d{background:var(--blue)}
+  .cmp-viewbox[data-dir="left"]  .cvb-title{color:var(--green)}  .cmp-viewbox[data-dir="left"]  .cvb-title .d{background:var(--green)}
+  .cmp-viewbox .cvb-pair{display:flex;gap:10px;justify-content:center;align-items:flex-end}
+  .cmp-viewbox .cvb-pair .cvb-one{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .cmp-viewbox .cvb-pair .cvb-one small{color:var(--ink-faint);font-size:.72rem}
+  .cmp-viewbox .cvb-grid{width:clamp(48px,13vw,60px);height:clamp(48px,13vw,60px);display:flex;align-items:center;justify-content:center}
+  .cmp-viewbox .cvb-grid svg{width:100%;height:100%;overflow:visible}
+  .cmp-viewbox .cvb-verdict{margin-top:8px;font-weight:800;font-size:.86rem}
+  .cmp-viewbox.same{background:#eef6ee;border-color:var(--green)}
+  .cmp-viewbox.same .cvb-verdict{color:var(--green)}
+  .cmp-viewbox.diff .cvb-verdict{color:var(--accent)}
+
+  /* 完成 / 结论横幅 */
+  .banner{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1)}
+  .banner.show{grid-template-rows:1fr;margin-top:clamp(16px,2.5vw,22px)}
+  .banner-inner{min-height:0}
+  .banner .card{background:linear-gradient(180deg,#eef6ee,#e2efe4);border:1px solid #c4dcc8;
+    border-radius:18px;padding:16px 20px;text-align:center;color:var(--ink)}
+  .banner .card .big{font-size:1.15rem;font-weight:800;color:var(--green)}
+  .banner .card .small{margin-top:6px;color:var(--ink-soft);font-size:.96rem;line-height:1.55}
+  .banner .card b.front{color:var(--accent)}.banner .card b.top{color:var(--blue)}.banner .card b.left{color:var(--green)}
+
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2.6vw,22px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .controls button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .controls button.primary:hover{background:#c9542f;color:#fff}
+
+  /* 小结注脚 */
+  .footnote{max-width:980px;margin-top:clamp(16px,2.6vw,22px);text-align:center;
+    color:var(--ink-soft);font-size:.95rem;line-height:1.7}
+  .footnote b.front{color:var(--accent)}.footnote b.top{color:var(--blue)}.footnote b.left{color:var(--green)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">四年级下册 · 观察物体(二)</div>
+    <h1>由小正方体搭成的立体，怎么<em>画三视图</em></h1>
+    <p class="sub">同一堆小正方体，从<b class="front">前面</b>、<b class="top">上面</b>、<b class="left">左侧</b>看，
+      得到三个平面图形。<br>更妙的是：<b>换个搭法，某个方向看到的样子可能一模一样</b>——来比一比。</p>
+  </header>
+
+  <div class="stage">
+    <div class="tabs">
+      <button class="tab active" id="tab-a" type="button">📐 画三视图<span class="t-sub">看每个方向的样子</span></button>
+      <button class="tab" id="tab-b" type="button">🔍 比一比<span class="t-sub">不同立体，同一个面</span></button>
+    </div>
+
+    <!-- ============ 模式A：画三视图 ============ -->
+    <section class="panel active" id="panel-a">
+      <div class="hint" id="hintA"></div>
+
+      <div class="sectitle"><span class="dotmark"></span><span>先选一个搭好的立体：</span></div>
+      <div class="solids" id="solidsA"></div>
+
+      <div class="lookwrap">
+        <div class="scene" id="sceneA">
+          <span class="scene-tag" id="sceneTagA">立体的样子</span>
+          <span class="eye front" id="eyeFront">👁 前面看</span>
+          <span class="eye top"   id="eyeTop">👁 上面看</span>
+          <span class="eye left"  id="eyeLeft">👁 左侧看</span>
+        </div>
+        <div class="views" id="viewsA"></div>
+      </div>
+
+      <div class="dirbtns" id="dirbtns">
+        <button class="dirbtn" data-dir="front" type="button"><span class="db-dot"></span>从前面看</button>
+        <button class="dirbtn" data-dir="top"   type="button"><span class="db-dot"></span>从上面看</button>
+        <button class="dirbtn" data-dir="left"  type="button"><span class="db-dot"></span>从左侧看</button>
+      </div>
+
+      <div class="matnote" id="matnoteA"></div>
+    </section>
+
+    <!-- ============ 模式B：比一比 ============ -->
+    <section class="panel" id="panel-b">
+      <div class="hint" id="hintB"></div>
+
+      <div class="compare-top" id="compareTop">
+        <div class="cmp-cell">
+          <div class="cmp-name" id="cmpNameL">甲</div>
+          <div class="cmp-scene" id="cmpSceneL"></div>
+        </div>
+        <div class="cmp-cell">
+          <div class="cmp-name" id="cmpNameR">乙</div>
+          <div class="cmp-scene" id="cmpSceneR"></div>
+        </div>
+      </div>
+
+      <div class="cmp-question" id="cmpQuestion">这两个立体不一样。猜猜看：从哪个方向看，它俩的样子<b>完全相同</b>？</div>
+      <div class="cmp-dirs" id="cmpDirs">
+        <button class="dirbtn" data-dir="front" type="button"><span class="db-dot"></span>从前面看</button>
+        <button class="dirbtn" data-dir="top"   type="button"><span class="db-dot"></span>从上面看</button>
+        <button class="dirbtn" data-dir="left"  type="button"><span class="db-dot"></span>从左侧看</button>
+      </div>
+
+      <!-- 判定后：三视图并排，标注同/不同 -->
+      <div class="cmp-views" id="cmpViews" style="display:none"></div>
+
+      <div class="controls" style="margin-top:clamp(14px,2.4vw,20px)">
+        <button id="cmpNext" type="button" class="primary">换一组 →</button>
+      </div>
+    </section>
+
+    <!-- 结论横幅 -->
+    <div class="banner" id="banner">
+      <div class="banner-inner"><div class="card">
+        <div class="big" id="banner-big">真棒！🎉</div>
+        <div class="small" id="banner-text"></div>
+      </div></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-reset">↺ 全部从头再来</button>
+    </div>
+  </div>
+
+  <p class="footnote">
+    要点：<b class="front">前视</b>看的是<b>每一列最高</b>的轮廓，<b class="top">俯视</b>看的是<b>底面哪些格有方块</b>，
+    <b class="left">左视</b>看的是<b>每一行最高</b>的轮廓。<br>
+    所以——只知道一个方向的图，还原不出唯一的立体；要三个方向一起看，才看得准。
+  </p>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数据模型：立体用「高度矩阵」H[r][c]
+       r = 行(进深, r=0 后排, r 增大越靠近观察者)
+       c = 列(左→右)
+       H[r][c] = 该底格上叠的小正方体个数(0 表示空)
+     三视图(与 verify_view2.mjs 逐字一致，node 断言 22 条全过)：
+       前视 front : 每列取所有行的最大高度 → 轮廓；grid[z][c] 填充 iff z < colMax[c]
+       上视 top   : grid[r][c] 填充 iff H[r][c] > 0
+       左视 left  : 每行取所有列的最大高度 → 轮廓；grid[z][r] 填充 iff z < rowMax[r]
+     ============================================================ */
+  const SOLIDS = [
+    { id:"stair",  name:"小台阶", H:[[1,2,3]] },
+    { id:"corner", name:"L角楼",  H:[[3,1,1],[1,0,0]] },
+    { id:"tower",  name:"双塔",   H:[[1,0,3],[1,0,1]] },
+  ];
+  // 隐藏立体：仅用于“比一比”里的对照(与上面构成“同一视图不同立体”)
+  const SOLID_STAIR2 = { id:"stair2", name:"台阶+靠背", H:[[1,2,3],[1,1,1]] };
+
+  const DIRS = ["front","top","left"];
+  const DIR_LABEL_FULL = { front:"从前面看", top:"从上面看", left:"从左侧看" };
+  const DIR_NOUN = { front:"前视图", top:"俯视图", left:"左视图" };
+  const DIR_DESC = {
+    front:"每一列，取最高的方块作轮廓。",
+    top:"底面上，哪些格有方块就画哪格。",
+    left:"每一行，取最高的方块作轮廓。",
+  };
+  const DIR_COLOR = {
+    front:{c:"var(--accent)", w:"var(--accent-wash)"},
+    top:  {c:"var(--blue)",   w:"var(--blue-wash)"},
+    left: {c:"var(--green)",  w:"#d9ecdd"},
+  };
+
+  /* ---------- 投影(与 node 脚本同一套函数) ---------- */
+  function frontView(H){
+    const R=H.length, C=H[0].length, colMax=[];
+    for(let c=0;c<C;c++){let m=0;for(let r=0;r<R;r++)m=Math.max(m,H[r][c]);colMax.push(m);}
+    const maxH=Math.max(0,...colMax), g=[];
+    for(let z=0;z<maxH;z++){const row=[];for(let c=0;c<C;c++)row.push(z<colMax[c]?1:0);g.push(row);}
+    return g;
+  }
+  function leftView(H){
+    const R=H.length, C=H[0].length, rowMax=[];
+    for(let r=0;r<R;r++){let m=0;for(let c=0;c<C;c++)m=Math.max(m,H[r][c]);rowMax.push(m);}
+    const maxH=Math.max(0,...rowMax), g=[];
+    for(let z=0;z<maxH;z++){const row=[];for(let r=0;r<R;r++)row.push(z<rowMax[r]?1:0);g.push(row);}
+    return g;
+  }
+  function topView(H){ return H.map(row=>row.map(v=>v>0?1:0)); }
+  function view(H,dir){ return dir==="front"?frontView(H):dir==="left"?leftView(H):topView(H); }
+  function viewKey(g){ return JSON.stringify(g); }
+  function countCells(g){ let n=0; for(const row of g) for(const v of row) n+=v; return n; }
+  // 判定：平面图 g 属于立体 H 的哪些方向
+  function classify(H,g){ const k=viewKey(g); return DIRS.filter(d=>viewKey(view(H,d))===k); }
+
+  /* ---------- H → 小正方体列表 [x,y,z]（x=列, y=行/进深, z=高） ---------- */
+  function cubesOf(H){
+    const out=[];
+    for(let r=0;r<H.length;r++) for(let c=0;c<H[0].length;c++){
+      const h=H[r][c];
+      for(let z=0;z<h;z++) out.push([c,r,z]);   // x=c, y=r, z
+    }
+    return out;
+  }
+
+  /* ============================================================
+     等距立体图：把 [x,y,z] 画成带三面明暗的立方体
+       等距投影 sx=(x-y)*ISO_X ; sy=(x+y)*ISO_Y - z*CUBE_H
+       深度排序：x+y 小者先画(靠后)，同则 z 小者先画 → 遮挡正确
+     ============================================================ */
+  const ISO_X=26, ISO_Y=15, CUBE_H=30;
+  function isoPoint(x,y,z){ return [ (x-y)*ISO_X, (x+y)*ISO_Y - z*CUBE_H ]; }
+  function cubeFaces(x,y,z){
+    const p=(dx,dy,dz)=>isoPoint(x+dx,y+dy,z+dz);
+    const top   =[p(0,0,1),p(1,0,1),p(1,1,1),p(0,1,1)];  // 顶面
+    const left  =[p(0,0,1),p(0,1,1),p(0,1,0),p(0,0,0)];  // 左侧面(x=常数)
+    const right =[p(0,0,1),p(0,0,0),p(1,0,0),p(1,0,1)];  // 前面(y=0 那面)
+    const path=pts=>"M"+pts.map(pt=>pt[0].toFixed(2)+","+pt[1].toFixed(2)).join(" L")+" Z";
+    return { top:path(top), left:path(left), right:path(right) };
+  }
+  // litDir: 若指定方向，则把“朝那个方向的面”提亮，帮助看清正投影从哪来
+  function solidSVG(H, opts){
+    opts=opts||{};
+    const cubes=cubesOf(H);
+    if(cubes.length===0) return `<svg viewBox="0 0 10 10" aria-hidden="true"></svg>`;
+    const order=cubes.slice().sort((a,b)=>{
+      const da=a[0]+a[1], db=b[0]+b[1];
+      if(da!==db) return da-db;
+      return a[2]-b[2];
+    });
+    let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+    for(const [x,y,z] of cubes){
+      for(const [dx,dy,dz] of [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]]){
+        const [sx,sy]=isoPoint(x+dx,y+dy,z+dz);
+        minx=Math.min(minx,sx);maxx=Math.max(maxx,sx);
+        miny=Math.min(miny,sy);maxy=Math.max(maxy,sy);
+      }
+    }
+    const pad=16, vbx=minx-pad, vby=miny-pad, vbw=(maxx-minx)+pad*2, vbh=(maxy-miny)+pad*2;
+    const lit=opts.litDir||null;
+    let body="";
+    for(const [x,y,z] of order){
+      const f=cubeFaces(x,y,z);
+      // 面色：默认普通；若高亮方向，则对应面用提亮色
+      let tCol="var(--cube-top)", lCol="var(--cube-left)", rCol="var(--cube-right)";
+      if(lit==="top")   tCol="var(--cube-top-lit)";
+      if(lit==="left")  lCol="var(--cube-left-lit)";
+      if(lit==="front") rCol="var(--cube-right-lit)";
+      body+=`<g stroke="var(--cube-line)" stroke-width="1.4" stroke-linejoin="round">
+        <path d="${f.left}"  fill="${lCol}"/>
+        <path d="${f.right}" fill="${rCol}"/>
+        <path d="${f.top}"   fill="${tCol}"/>
+      </g>`;
+    }
+    return `<svg viewBox="${vbx.toFixed(1)} ${vby.toFixed(1)} ${vbw.toFixed(1)} ${vbh.toFixed(1)}" aria-hidden="true">${body}</svg>`;
+  }
+
+  /* ============================================================
+     平面视图网格：把 0/1 矩阵 grid 画成实心方格
+       grid 行 0 = 最底层(front/left) 或 后排(top)；绘制时纵向翻转，
+       让“高/里”在屏幕上方，符合课本视图习惯。
+     ============================================================ */
+  function gridSVG(grid, opts){
+    opts=opts||{};
+    const color=opts.color||"var(--accent)", wash=opts.wash||"var(--accent-wash)";
+    const rows=grid.length, cols=grid[0]?grid[0].length:0;
+    if(rows===0||cols===0) return `<svg viewBox="0 0 10 10" aria-hidden="true"></svg>`;
+    const cell=26, gap=3, pad=6;
+    const W=cols*cell+(cols-1)*gap+pad*2, H=rows*cell+(rows-1)*gap+pad*2;
+    let rects="";
+    for(let rr=0;rr<rows;rr++){
+      for(let cc=0;cc<cols;cc++){
+        const filled=grid[rr][cc]===1;
+        const px=pad+cc*(cell+gap);
+        const py=pad+(rows-1-rr)*(cell+gap);   // 纵向翻转：行 0 画在最下
+        if(filled){
+          rects+=`<rect x="${px}" y="${py}" width="${cell}" height="${cell}" rx="4"
+                   fill="${wash}" stroke="${color}" stroke-width="2.2"/>`;
+        } else if(opts.showEmpty){
+          rects+=`<rect x="${px+3}" y="${py+3}" width="${cell-6}" height="${cell-6}" rx="3"
+                   fill="none" stroke="var(--paper-line)" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+        }
+      }
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${rects}</svg>`;
+  }
+
+  /* ============================================================
+     ============  模式 A：画三视图  ============
+     ============================================================ */
+  const stateA={ solid:SOLIDS[0], dir:null, seen:{} };
+
+  function buildSolidsA(){
+    const box=$("solidsA"); box.innerHTML="";
+    SOLIDS.forEach(s=>{
+      const cubeN=cubesOf(s.H).length;
+      const el=document.createElement("button");
+      el.type="button";
+      el.className="solid"+(s.id===stateA.solid.id?" active":"");
+      el.dataset.id=s.id;
+      el.innerHTML=`${solidSVG(s.H)}<span class="s-name">${s.name}</span><span class="s-cubes">${cubeN} 个方块</span>`;
+      el.addEventListener("click",()=>selectSolidA(s));
+      box.appendChild(el);
+    });
+  }
+  function selectSolidA(s){
+    stateA.solid=s; stateA.dir=null;
+    $("solidsA").querySelectorAll(".solid").forEach(b=>b.classList.toggle("active",b.dataset.id===s.id));
+    renderSceneA(); renderViewsA(); setDirButtons(null); hideEyes();
+    updateMatnote();
+    setHint("A", `这是<b class="acc">${s.name}</b>，用 <b>${cubesOf(s.H).length}</b> 个小正方体搭成。点下面 <b class="front">前面</b> / <b class="top">上面</b> / <b class="left">左侧</b>，看看三视图怎么来。`);
+  }
+  function renderSceneA(){
+    const sc=$("sceneA");
+    const old=sc.querySelector("svg"); if(old) old.remove();
+    sc.insertAdjacentHTML("afterbegin", solidSVG(stateA.solid.H, {litDir:stateA.dir}));
+    $("sceneTagA").textContent=stateA.solid.name+" · 立体的样子";
+  }
+  function renderViewsA(){
+    const box=$("viewsA"); box.innerHTML="";
+    DIRS.forEach(dir=>{
+      const col=DIR_COLOR[dir];
+      const g=view(stateA.solid.H,dir);
+      const n=countCells(g);
+      const el=document.createElement("button");
+      el.type="button"; el.className="viewcard"; el.dataset.dir=dir;
+      el.innerHTML=`
+        <div class="vc-grid">${gridSVG(g,{color:col.c,wash:col.w,showEmpty:true})}</div>
+        <div class="vc-meta">
+          <div class="vc-dir"><span class="dir-dot"></span>${DIR_NOUN[dir]}</div>
+          <div class="vc-desc">${DIR_DESC[dir]}</div>
+          <div class="vc-cells">${DIR_LABEL_FULL[dir]}，共 ${n} 个小方格</div>
+        </div>`;
+      el.addEventListener("click",()=>pickDirA(dir));
+      box.appendChild(el);
+    });
+    litView(stateA.dir);
+  }
+  function pickDirA(dir){
+    stateA.dir=dir;
+    stateA.seen[stateA.solid.id]=stateA.seen[stateA.solid.id]||{};
+    stateA.seen[stateA.solid.id][dir]=true;
+    setDirButtons(dir); litView(dir); showEye(dir);
+    renderSceneA();   // 重画立体，高亮该方向的面
+    const g=view(stateA.solid.H,dir), n=countCells(g);
+    let how;
+    if(dir==="front") how=`把<b class="front">每一列最高</b>的方块，压平成一个轮廓`;
+    else if(dir==="top") how=`看底面，<b class="top">哪一格有方块</b>就涂哪一格`;
+    else how=`把<b class="left">每一行最高</b>的方块，压平成一个轮廓`;
+    setHint("A", `<b class="${dir}">${DIR_NOUN[dir]}</b>：${how}，得到右边这个图，占 <b class="${dir}">${n}</b> 个小方格。`, "good");
+    checkSeenAll();
+  }
+  function litView(dir){ $("viewsA").querySelectorAll(".viewcard").forEach(c=>c.classList.toggle("lit",c.dataset.dir===dir)); }
+  function setDirButtons(dir){ $("dirbtns").querySelectorAll(".dirbtn").forEach(b=>b.classList.toggle("active",b.dataset.dir===dir)); }
+  function hideEyes(){ ["eyeFront","eyeTop","eyeLeft"].forEach(id=>$(id).classList.remove("show")); }
+  function showEye(dir){ hideEyes(); const m={front:"eyeFront",top:"eyeTop",left:"eyeLeft"}; $(m[dir]).classList.add("show"); }
+  function updateMatnote(){
+    const H=stateA.solid.H, R=H.length, C=H[0].length;
+    const rowsTxt=H.map(row=>"["+row.join(" ")+"]").join(" ");
+    $("matnoteA").innerHTML=`这个立体的<b>高度表</b>是 ${R} 行 ${C} 列：${rowsTxt}。表里的数字就是那一格叠了几个方块。`;
+  }
+  function checkSeenAll(){
+    const seen=stateA.seen[stateA.solid.id]||{};
+    if(DIRS.every(d=>seen[d])){
+      const f=countCells(frontView(stateA.solid.H));
+      const t=countCells(topView(stateA.solid.H));
+      const l=countCells(leftView(stateA.solid.H));
+      showBanner(`${stateA.solid.name}：三视图都画出来啦！🎉`,
+        `<b class="front">前视 ${f} 格</b>、<b class="top">俯视 ${t} 格</b>、<b class="left">左视 ${l} 格</b>——` +
+        `三个方向形状<b>各不相同</b>。换个立体，或去「<b>比一比</b>」看看不同立体也能有相同的面。`);
+    }
+  }
+  $("dirbtns").querySelectorAll(".dirbtn").forEach(b=>b.addEventListener("click",()=>pickDirA(b.dataset.dir)));
+
+  /* ============================================================
+     ============  模式 B：比一比（同一视图，不同立体）  ============
+     每组：两个不同立体 + 它们“相同的那个方向”。
+     由 node 断言保证：same 方向视图相等，其余两方向不等。
+     ============================================================ */
+  const PAIRS=[
+    { left:SOLIDS[0], right:SOLID_STAIR2, same:"front",
+      note:`都是从前面看成 <b class="front">1-2-3 的台阶</b>！可是<b class="left">左侧</b>一看就露馅：一个薄薄一层，一个后面还带着靠背。` },
+    { left:SOLIDS[1], right:SOLIDS[2],   same:"left",
+      note:`从左侧看都是 <b class="left">高3矮1</b> 的样子，完全一样！但<b class="front">前面</b>看，一个靠左高、一个靠右高，立刻不同。` },
+  ];
+  const stateB={ i:0, answered:false, solvedCount:0 };
+
+  function loadPair(){
+    const p=PAIRS[stateB.i];
+    stateB.answered=false;
+    $("cmpNameL").textContent="立体甲 · "+p.left.name;
+    $("cmpNameR").textContent="立体乙 · "+p.right.name;
+    $("cmpSceneL").innerHTML=solidSVG(p.left.H);
+    $("cmpSceneR").innerHTML=solidSVG(p.right.H);
+    $("cmpQuestion").innerHTML=`这两个立体<b>不一样</b>。想一想：从<b>哪个方向</b>看，它俩会长得<b>完全相同</b>？`;
+    $("cmpDirs").querySelectorAll(".dirbtn").forEach(b=>{ b.classList.remove("active"); b.disabled=false; });
+    $("cmpViews").style.display="none";
+    $("cmpViews").innerHTML="";
+    $("cmpNext").textContent=(stateB.i===PAIRS.length-1)?"从头再比 ↺":"换一组 →";
+    setHint("B", `第 <b class="acc">${stateB.i+1}</b> 组，共 ${PAIRS.length} 组。点下面三个方向猜一猜。`);
+    $("banner").classList.remove("show");
+  }
+  function answerPair(dir){
+    if(stateB.answered) return;
+    const p=PAIRS[stateB.i];
+    // 真判定：逐方向比较甲乙两立体的该方向视图是否相等
+    const isSame=d=>viewKey(view(p.left.H,d))===viewKey(view(p.right.H,d));
+    const correct=isSame(dir);
+    stateB.answered=true;
+    $("cmpDirs").querySelectorAll(".dirbtn").forEach(b=>b.disabled=true);
+    $("cmpDirs").querySelector(`.dirbtn[data-dir="${dir}"]`).classList.add("active");
+
+    // 展示三视图并排对比，逐个标注“相同/不同”
+    const box=$("cmpViews"); box.innerHTML=""; box.style.display="grid";
+    DIRS.forEach(d=>{
+      const col=DIR_COLOR[d];
+      const gL=view(p.left.H,d), gR=view(p.right.H,d);
+      const same=viewKey(gL)===viewKey(gR);
+      const el=document.createElement("div");
+      el.className="cmp-viewbox "+(same?"same":"diff");
+      el.dataset.dir=d;
+      el.innerHTML=`
+        <div class="cvb-title"><span class="d"></span>${DIR_NOUN[d]}</div>
+        <div class="cvb-pair">
+          <div class="cvb-one"><div class="cvb-grid">${gridSVG(gL,{color:col.c,wash:col.w})}</div><small>甲</small></div>
+          <div class="cvb-one"><div class="cvb-grid">${gridSVG(gR,{color:col.c,wash:col.w})}</div><small>乙</small></div>
+        </div>
+        <div class="cvb-verdict">${same?"✓ 完全相同":"✗ 不一样"}</div>`;
+      box.appendChild(el);
+    });
+
+    if(correct){
+      stateB.solvedCount++;
+      setHint("B", `答对了！从 <b class="${dir}">${DIR_LABEL_FULL[dir]}</b>，甲和乙<b>完全相同</b>。`, "good");
+      showBanner(`就是「${DIR_NOUN[dir]}」！🎉`, p.note+`<br>这说明：<b>只看一个方向的图，猜不出唯一的立体</b>。`);
+    } else {
+      setHint("B", `再看看下面～从 <b class="${dir}">${DIR_LABEL_FULL[dir]}</b> 其实<b>不一样</b>。相同的是标了绿框的那个方向。`, "warn");
+      const rightBox=box.querySelector(`.cmp-viewbox[data-dir="${p.same}"]`);
+      if(rightBox) rightBox.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+  }
+  function nextPair(){
+    if(stateB.i<PAIRS.length-1){ stateB.i++; }
+    else { stateB.i=0; }
+    loadPair();
+  }
+  $("cmpDirs").querySelectorAll(".dirbtn").forEach(b=>b.addEventListener("click",()=>answerPair(b.dataset.dir)));
+  $("cmpNext").addEventListener("click", nextPair);
+
+  /* ============================================================
+     共用：提示、横幅、切换、重置
+     ============================================================ */
+  function setHint(which, html, tone){
+    const h=which==="A"?$("hintA"):$("hintB");
+    h.className="hint"+(tone?" "+tone:"");
+    h.innerHTML=html;
+  }
+  function showBanner(big, textHTML){
+    $("banner-big").textContent=big;
+    $("banner-text").innerHTML=textHTML;
+    $("banner").classList.add("show");
+  }
+  function switchTab(which){
+    const aOn=which==="A";
+    $("tab-a").classList.toggle("active",aOn);
+    $("tab-b").classList.toggle("active",!aOn);
+    $("panel-a").classList.toggle("active",aOn);
+    $("panel-b").classList.toggle("active",!aOn);
+    $("banner").classList.remove("show");
+    if(!aOn && $("cmpSceneL").querySelector("svg")===null){ loadPair(); }
+  }
+  $("tab-a").addEventListener("click",()=>switchTab("A"));
+  $("tab-b").addEventListener("click",()=>switchTab("B"));
+
+  function resetAll(){
+    stateA.solid=SOLIDS[0]; stateA.dir=null; stateA.seen={};
+    buildSolidsA(); renderSceneA(); renderViewsA(); setDirButtons(null); hideEyes(); updateMatnote();
+    setHint("A", `这是<b class="acc">${SOLIDS[0].name}</b>，用 <b>${cubesOf(SOLIDS[0].H).length}</b> 个小正方体搭成。点下面 <b class="front">前面</b> / <b class="top">上面</b> / <b class="left">左侧</b>，看看三视图怎么来。`);
+    stateB.i=0; stateB.answered=false; stateB.solvedCount=0;
+    loadPair();
+    $("banner").classList.remove("show");
+  }
+  $("btn-reset").addEventListener("click", resetAll);
+
+  /* ============================================================
+     启动前自检（浏览器控制台）：页面投影 == 预期（与 node 同源）
+     ============================================================ */
+  (function selfCheck(){
+    const expect={
+      stair:  { front:'[[1,1,1],[0,1,1],[0,0,1]]', top:'[[1,1,1]]',            left:'[[1],[1],[1]]' },
+      corner: { front:'[[1,1,1],[1,0,0],[1,0,0]]', top:'[[1,1,1],[1,0,0]]',    left:'[[1,1],[1,0],[1,0]]' },
+      tower:  { front:'[[1,0,1],[0,0,1],[0,0,1]]', top:'[[1,0,1],[1,0,1]]',    left:'[[1,1],[1,0],[1,0]]' },
+    };
+    let ok=true;
+    for(const s of SOLIDS){
+      for(const d of DIRS){
+        const got=viewKey(view(s.H,d));
+        if(got!==expect[s.id][d]){ ok=false; console.error("视图不一致",s.id,d,got); }
+      }
+    }
+    // 比一比：每组“同一方向”确实相同，其余方向不同
+    for(const p of PAIRS){
+      for(const d of DIRS){
+        const same=viewKey(view(p.left.H,d))===viewKey(view(p.right.H,d));
+        if(d===p.same && !same){ ok=false; console.error("应相同却不同",p.left.id,p.right.id,d); }
+        if(d!==p.same && same){ ok=false; console.error("应不同却相同",p.left.id,p.right.id,d); }
+      }
+    }
+    console.log(ok?"[观察物体二] 页面视图自检通过 ✅（与 node 断言一致）":"[观察物体二] 页面视图自检失败 ❌");
+  })();
+
+  /* 初始化 */
+  buildSolidsA();
+  renderSceneA();
+  renderViewsA();
+  updateMatnote();
+  setHint("A", `这是<b class="acc">${SOLIDS[0].name}</b>，用 <b>${cubesOf(SOLIDS[0].H).length}</b> 个小正方体搭成。点下面 <b class="front">前面</b> / <b class="top">上面</b> / <b class="left">左侧</b>，看看三视图怎么来。`);
+  setHint("B", `准备好就开始比一比！`);
+})();
+</script>
+</body>
+</html>

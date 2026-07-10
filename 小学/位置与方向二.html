@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>位置与方向（二）· 方向和距离</title>
+  <style>
+    :root {
+      --paper: #f5efe3;
+      --paper-line: #e7ddc9;
+      --ink: #2b3a55;
+      --ink-soft: #5a6b86;
+      --ink-faint: #9aa6bb;
+      --accent: #d9613b;
+      --accent-soft: #e89a7f;
+      --accent-wash: #f4d9cd;
+      --blue: #3f78b5;
+      --blue-wash: #d3e2f0;
+      --green: #5c9a6a;
+      --gold: #c8963e;
+      --shadow: 20px 20px 40px rgba(43, 58, 85, .10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%),
+        var(--paper);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .back-link {
+      position: fixed;
+      left: clamp(14px, 2.5vw, 28px);
+      top: clamp(14px, 2.5vw, 28px);
+      z-index: 10;
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-weight: 700;
+      font-size: .92rem;
+      background: #fdfaf3;
+      border: 1px solid var(--paper-line);
+      border-radius: 999px;
+      padding: 8px 16px;
+      box-shadow: 0 3px 10px rgba(43, 58, 85, .10);
+      transition: all .22s cubic-bezier(.22, 1, .36, 1);
+    }
+    .back-link:hover {
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      transform: translateX(-2px);
+    }
+
+    header {
+      width: min(1120px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 4.6rem 0 1rem;
+      text-align: center;
+    }
+
+    .kicker {
+      color: var(--accent);
+      font-size: .95rem;
+      font-weight: 900;
+      letter-spacing: .2em;
+    }
+
+    h1 {
+      margin: .7rem 0 .6rem;
+      font-size: clamp(2.4rem, 6vw, 4.6rem);
+      line-height: 1.04;
+      letter-spacing: 0;
+    }
+    h1 em {
+      color: var(--accent);
+      font-style: normal;
+      text-decoration: underline;
+      text-decoration-thickness: .16em;
+      text-decoration-color: var(--accent-wash);
+      text-underline-offset: -.02em;
+    }
+
+    .sub {
+      margin: 0 auto;
+      max-width: 780px;
+      color: var(--ink-soft);
+      font-size: clamp(1.02rem, 2.1vw, 1.26rem);
+      font-weight: 600;
+      line-height: 1.65;
+    }
+
+    main {
+      width: min(1240px, calc(100% - 2rem));
+      margin: 1.5rem auto 3.5rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      border: 1px solid var(--paper-line);
+      border-radius: 22px;
+      background: #fdfaf3;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .map-panel {
+      min-width: 0;
+      padding: clamp(1rem, 2.5vw, 1.6rem);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: .9rem;
+      flex-wrap: wrap;
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-size: clamp(1.3rem, 3vw, 1.9rem);
+      line-height: 1.2;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      padding: 3px;
+      gap: 3px;
+      border: 1px solid var(--paper-line);
+      border-radius: 999px;
+      background: #f3ecdd;
+    }
+    .mode-toggle button {
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-weight: 800;
+      font-size: .84rem;
+      padding: .42rem .8rem;
+      cursor: pointer;
+      transition: all .18s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .mode-toggle button.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(217, 97, 59, .3);
+    }
+
+    .map-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      min-height: 340px;
+      border: 1px solid var(--paper-line);
+      border-radius: 18px;
+      background: #fffdf8;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    svg { display: block; width: 100%; height: 100%; }
+
+    /* 同心圆(距离) */
+    .ring { fill: none; stroke: var(--paper-line); stroke-width: 1.4; }
+    .ring-label {
+      fill: var(--ink-faint);
+      font-size: 13px;
+      font-weight: 800;
+      paint-order: stroke;
+      stroke: #fffdf8;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+
+    /* 方向轴 N/E/S/W */
+    .dir-axis { stroke: var(--ink-soft); stroke-width: 2; opacity: .55; }
+    .dir-axis-45 { stroke: var(--ink-faint); stroke-width: 1.2; stroke-dasharray: 4 5; opacity: .7; }
+    .dir-cap {
+      font-size: 20px;
+      font-weight: 900;
+      fill: var(--ink-soft);
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke;
+      stroke: #fffdf8;
+      stroke-width: 5px;
+      stroke-linejoin: round;
+    }
+    .dir-cap.N { fill: var(--accent); }
+
+    /* 从O到目标的方位角弧(金) + 半径线 */
+    .angle-arc { fill: none; stroke: var(--gold); stroke-width: 3; }
+    .angle-arc-fill { fill: var(--gold); opacity: .13; stroke: none; }
+    .base-ray { stroke: var(--ink-soft); stroke-width: 2.4; stroke-dasharray: 5 4; opacity: .8; }
+    .target-ray { stroke: var(--accent); stroke-width: 3; }
+    .angle-text {
+      fill: var(--gold);
+      font-size: 17px;
+      font-weight: 900;
+      paint-order: stroke;
+      stroke: #fffdf8;
+      stroke-width: 4.5px;
+      stroke-linejoin: round;
+    }
+
+    /* 观测点O(蓝) */
+    .origin-dot { fill: var(--blue); stroke: #fffdf8; stroke-width: 3; }
+    .origin-label {
+      fill: var(--blue);
+      font-size: 17px;
+      font-weight: 900;
+      paint-order: stroke;
+      stroke: #fffdf8;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+
+    /* 目标点(橙) */
+    .target-dot {
+      fill: var(--accent);
+      stroke: #fffdf8;
+      stroke-width: 3;
+      cursor: grab;
+      transition: r .12s ease;
+    }
+    .target-dot.dragging { cursor: grabbing; }
+    .target-halo { fill: var(--accent); opacity: .16; }
+    .target-tag-bg { fill: var(--accent); rx: 9; }
+    .target-tag-text {
+      fill: #fff;
+      font-size: 14px;
+      font-weight: 900;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .drag-hit { fill: transparent; cursor: grab; }
+
+    /* 全图透明命中层(读点模式点任意处) */
+    .map-hit { fill: transparent; }
+    .map-panel.read-mode .map-wrap { cursor: crosshair; }
+
+    /* ===== 右侧控制面板 ===== */
+    .control-panel {
+      padding: clamp(1rem, 2.5vw, 1.4rem);
+      border-left: 1px dashed var(--paper-line);
+      background: rgba(243, 236, 221, .5);
+    }
+    .control-panel h2 {
+      margin: 0 0 .2rem;
+      font-size: clamp(1.25rem, 3vw, 1.7rem);
+    }
+    .control-panel .hint {
+      margin: 0 0 1rem;
+      color: var(--ink-soft);
+      font-weight: 600;
+      font-size: .92rem;
+      line-height: 1.5;
+    }
+
+    .readout {
+      padding: 1.1rem 1rem 1.15rem;
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      background: #fffdf8;
+      text-align: center;
+    }
+    .readout .desc {
+      font-size: clamp(1.5rem, 3.6vw, 2.15rem);
+      font-weight: 1000;
+      line-height: 1.15;
+      letter-spacing: .01em;
+    }
+    .readout .desc .base { color: var(--ink); }
+    .readout .desc .side { color: var(--accent); }
+    .readout .desc .ang { color: var(--gold); }
+    .readout .desc .dist { color: var(--blue); }
+    .readout .desc .sep { color: var(--ink-faint); font-weight: 800; padding: 0 .12em; }
+    .readout .coord {
+      margin: .6rem 0 0;
+      color: var(--ink-soft);
+      font-weight: 700;
+      font-size: .9rem;
+    }
+    .readout .coord b { color: var(--ink); }
+
+    .explain {
+      margin: 1rem 0 0;
+      padding: .9rem 1rem;
+      border-radius: 14px;
+      background: var(--accent-wash);
+      color: #9c4526;
+      font-weight: 700;
+      line-height: 1.55;
+      font-size: .93rem;
+    }
+    .explain b { color: var(--accent); }
+
+    /* 设定器(基准/偏向/角度/距离) */
+    .setter { margin: 1rem 0 0; display: grid; gap: .85rem; }
+    .seg-row { display: grid; gap: .5rem; }
+    .seg-row > .lab {
+      font-weight: 800;
+      font-size: .86rem;
+      color: var(--ink-soft);
+    }
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      gap: 3px;
+      border: 1px solid var(--paper-line);
+      border-radius: 12px;
+      background: #f3ecdd;
+    }
+    .seg button {
+      flex: 1;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-weight: 900;
+      font-size: 1rem;
+      padding: .5rem 0;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .16s ease;
+    }
+    .seg button.active { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(217,97,59,.28); }
+
+    .slider-row { display: grid; gap: .4rem; }
+    .slider-row .top {
+      display: flex; align-items: baseline; justify-content: space-between;
+      font-weight: 800; font-size: .86rem; color: var(--ink-soft);
+    }
+    .slider-row .val { font-size: 1.15rem; font-weight: 1000; }
+    .slider-row.ang .val { color: var(--gold); }
+    .slider-row.dist .val { color: var(--blue); }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 8px; border-radius: 999px;
+      background: #ece2cf; outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); border: 3px solid #fffdf8;
+      box-shadow: 0 2px 6px rgba(43,58,85,.25); cursor: grab;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--accent); border: 3px solid #fffdf8;
+      box-shadow: 0 2px 6px rgba(43,58,85,.25); cursor: grab;
+    }
+    .slider-row.ang input[type="range"]::-webkit-slider-thumb { background: var(--gold); }
+    .slider-row.ang input[type="range"]::-moz-range-thumb { background: var(--gold); }
+    .slider-row.dist input[type="range"]::-webkit-slider-thumb { background: var(--blue); }
+    .slider-row.dist input[type="range"]::-moz-range-thumb { background: var(--blue); }
+
+    /* 等价描述卡 */
+    .equiv {
+      margin: 1rem 0 0;
+      padding: .85rem 1rem;
+      border-radius: 14px;
+      background: var(--blue-wash);
+      color: #2e567e;
+      font-weight: 700;
+      line-height: 1.55;
+      font-size: .92rem;
+    }
+    .equiv b { color: var(--blue); }
+    .equiv .eq-mark { color: var(--ink-faint); font-weight: 900; padding: 0 .2em; }
+
+    .actions {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .6rem;
+    }
+    .actions button {
+      min-height: 2.7rem;
+      border: 1px solid var(--paper-line);
+      border-radius: 999px;
+      background: #fffdf8;
+      color: var(--ink-soft);
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: .92rem;
+      transition: all .16s ease;
+    }
+    .actions button:hover { border-color: var(--accent-soft); color: var(--accent); }
+
+    /* 两地相对位置(第三种模式) */
+    .relation .who-row { display: grid; gap: .5rem; margin-bottom: 1rem; }
+    .relation .who-row .lab { font-weight: 800; font-size: .86rem; color: var(--ink-soft); }
+    .relation .swap {
+      margin: .2rem 0 0;
+      width: 100%;
+      min-height: 2.6rem;
+      border: 1px solid var(--paper-line);
+      border-radius: 999px;
+      background: #fffdf8;
+      color: var(--ink-soft);
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: .92rem;
+      transition: all .16s ease;
+    }
+    .relation .swap:hover { border-color: var(--accent-soft); color: var(--accent); }
+
+    /* 底部要点 */
+    .tips {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .tip {
+      padding: 1.1rem 1.2rem;
+      border: 1px solid var(--paper-line);
+      border-radius: 16px;
+      background: #fdfaf3;
+      color: var(--ink-soft);
+      font-weight: 600;
+      line-height: 1.6;
+      font-size: .95rem;
+    }
+    .tip strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: .3rem;
+      font-size: 1.06rem;
+    }
+    .tip .k-ang { color: var(--gold); font-weight: 900; }
+    .tip .k-dist { color: var(--blue); font-weight: 900; }
+    .tip .k-acc { color: var(--accent); font-weight: 900; }
+
+    @media (max-width: 920px) {
+      .back-link { position: static; display: inline-block; margin: 1rem 0 -1rem 1rem; }
+      header { padding-top: 1.4rem; }
+      .workspace { grid-template-columns: 1fr; }
+      .tips { grid-template-columns: 1fr; }
+      .control-panel { border-left: none; border-top: 1px dashed var(--paper-line); }
+    }
+    @media (max-width: 520px) {
+      main { width: min(100% - 1rem, 1240px); }
+      .panel-head { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">六年级上册 · 位置与方向（二）</div>
+    <h1>用<em>方向和距离</em>，精确锁定一个点</h1>
+    <p class="sub">以观测点 <b style="color:var(--blue)">O</b> 为中心，先说方向——像<b style="color:var(--accent)">北偏东 30°</b>（从正北向东转 30°），再说<b style="color:var(--blue)">距离</b>，两样合起来就能不多不少地指到唯一的一个位置。</p>
+  </header>
+
+  <main>
+    <section class="workspace">
+      <div class="map-panel" id="mapPanel">
+        <div class="panel-head">
+          <h2>方位图</h2>
+          <div class="mode-toggle" id="modeToggle">
+            <button data-mode="set" class="active">设方向距离 → 标点</button>
+            <button data-mode="read">点一个点 → 读方向</button>
+            <button data-mode="relation">两地相对位置</button>
+          </div>
+        </div>
+
+        <div class="map-wrap" id="mapWrap">
+          <svg id="rose" viewBox="0 0 560 560" role="img" aria-label="以观测点O为中心的方位图，用方向和距离确定位置">
+            <g id="ringLayer"></g>
+            <g id="axisLayer"></g>
+            <g id="angleLayer"></g>
+            <g id="pointLayer"></g>
+          </svg>
+        </div>
+      </div>
+
+      <aside class="control-panel" id="controlPanel">
+        <!-- 模式一:设方向距离,标点 -->
+        <div id="setPanel">
+          <h2>说清方向和距离</h2>
+          <p class="hint">先选方向的“基准”（正北还是正南），再选往东还是往西偏，然后转多少度、离 O 多远。图上橙点会跟着走。</p>
+
+          <div class="readout">
+            <div class="desc" id="setDesc"></div>
+            <div class="coord" id="setCoord"></div>
+          </div>
+
+          <div class="setter">
+            <div class="seg-row">
+              <span class="lab">① 方向基准（离得更近的那条轴）</span>
+              <div class="seg" id="baseSeg">
+                <button data-base="N" class="active">正北 N</button>
+                <button data-base="S">正南 S</button>
+              </div>
+            </div>
+            <div class="seg-row">
+              <span class="lab">② 往哪边偏</span>
+              <div class="seg" id="sideSeg">
+                <button data-side="E" class="active">偏东 E</button>
+                <button data-side="W">偏西 W</button>
+              </div>
+            </div>
+            <div class="slider-row ang">
+              <div class="top"><span>③ 偏转角度</span><span class="val"><span id="angVal">30</span>°</span></div>
+              <input type="range" id="angRange" min="0" max="90" step="1" value="30">
+            </div>
+            <div class="slider-row dist">
+              <div class="top"><span>④ 距离 O</span><span class="val"><span id="distVal">5</span> km</span></div>
+              <input type="range" id="distRange" min="1" max="8" step="0.5" value="5">
+            </div>
+          </div>
+
+          <div class="explain" id="setExplain"></div>
+
+          <div class="equiv" id="setEquiv"></div>
+        </div>
+
+        <!-- 模式二:点一个点,读方向 -->
+        <div id="readPanel" style="display:none">
+          <h2>这个点在 O 的哪个方向</h2>
+          <p class="hint">在图上任意位置点一下（或直接拖动橙点），右边就把它相对 O 的方向和距离读出来。</p>
+
+          <div class="readout">
+            <div class="desc" id="readDesc"></div>
+            <div class="coord" id="readCoord"></div>
+          </div>
+
+          <div class="explain" id="readExplain"></div>
+
+          <div class="equiv" id="readEquiv"></div>
+
+          <div class="actions">
+            <button id="randPoint">随机放一个点</button>
+            <button id="snapNE">放到北偏东45°</button>
+          </div>
+        </div>
+
+        <!-- 模式三:两地相对位置 -->
+        <div id="relationPanel" style="display:none">
+          <h2>甲地看乙地 / 乙地看甲地</h2>
+          <p class="hint">同一对地方，从谁的角度看，方向正好相反、距离一样。拖动图上两个点，或换一组例子。</p>
+
+          <div class="relation">
+            <div class="who-row">
+              <span class="lab">选一组地点</span>
+              <div class="seg" id="exampleSeg">
+                <button data-ex="0" class="active">例① 学校·医院</button>
+                <button data-ex="1">例② 灯塔·渔船</button>
+              </div>
+            </div>
+
+            <div class="readout">
+              <div class="desc" id="relDescA"></div>
+              <div class="coord" id="relCoordA" style="margin-top:.35rem"></div>
+            </div>
+            <div class="readout" style="margin-top:.7rem">
+              <div class="desc" id="relDescB"></div>
+              <div class="coord" id="relCoordB" style="margin-top:.35rem"></div>
+            </div>
+
+            <div class="explain" id="relExplain"></div>
+            <button class="swap" id="swapBtn">↕ 交换“谁看谁”</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="tips">
+      <div class="tip"><strong>方向 + 距离，缺一不可</strong>只说<span class="k-ang">北偏东 30°</span>，能走到的地方有一整条线；再加上<span class="k-dist">距离 5km</span>，才唯一钉住那一个点。</div>
+      <div class="tip"><strong>“北偏东 30°”怎么读</strong>以<b>正北</b>为起点，向<b>东</b>转 <span class="k-ang">30°</span>。写的时候基准（北/南）在前，偏向（东/西）在后，最后是角度。</div>
+      <div class="tip"><strong>同一个点，两种说法</strong><span class="k-acc">北偏东 60°</span> 和 <span class="k-acc">东偏北 30°</span> 指的是同一个方向——换了起点，角度就变成 <b>90° 减一下</b>。</div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    /* =====================================================================
+       与 verify_direction.mjs 完全一致的方位角 ↔ 坐标 公式
+       约定：数学系 x 向东为正、y 向北为正；角度用度。
+       北偏东θ：从正北顺时针转 θ → (r·sinθ, r·cosθ)
+       ===================================================================== */
+    const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+
+    // 基准/偏向/角度 → 方位角 az（从正北顺时针 0..360）
+    function bearingToAz(base, side, angle) {
+      if (base === "N" && side === "E") return angle;
+      if (base === "N" && side === "W") return (360 - angle) % 360;
+      if (base === "S" && side === "E") return 180 - angle;
+      if (base === "S" && side === "W") return 180 + angle;
+      return angle;
+    }
+    // 基准/偏向/角度/距离 → 世界坐标(东为x+,北为y+)
+    function bearingToXY(base, side, angle, r) {
+      const a = bearingToAz(base, side, angle) * D2R;
+      return { x: r * Math.sin(a), y: r * Math.cos(a) };
+    }
+    // 世界坐标 → { base, side, angle(0..90), r, az }
+    function xyToBearing(x, y) {
+      const r = Math.hypot(x, y);
+      if (r < 1e-9) return { base: "N", side: "E", angle: 0, r: 0, az: 0 };
+      let az = Math.atan2(x, y) * R2D;
+      if (az < 0) az += 360;
+      let base, side, angle;
+      if (az <= 90)       { base = "N"; side = "E"; angle = az; }
+      else if (az < 180)  { base = "S"; side = "E"; angle = 180 - az; }
+      else if (az <= 270) { base = "S"; side = "W"; angle = az - 180; }
+      else                { base = "N"; side = "W"; angle = 360 - az; }
+      return { base, side, angle, r, az };
+    }
+
+    /* ===================== SVG 世界 ↔ 像素 ===================== */
+    const CENTER = { x: 280, y: 280 };  // O 的像素位置
+    const PX_PER_KM = 27;               // 每 km 对应像素半径
+    const MAX_KM = 8;                    // 最外圈
+    // 世界(km,东x北y) → 像素(y 向下)
+    function worldToPx(wx, wy) {
+      return { x: CENTER.x + wx * PX_PER_KM, y: CENTER.y - wy * PX_PER_KM };
+    }
+    // 像素 → 世界(km)
+    function pxToWorld(px, py) {
+      return { x: (px - CENTER.x) / PX_PER_KM, y: (CENTER.y - py) / PX_PER_KM };
+    }
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    const CN = { N: "北", S: "南", E: "东", W: "西" };
+
+    // 展示时把角度取整到 0.5°，避免读数抖动
+    const rAng = a => Math.round(a * 2) / 2;
+    const rDist = d => Math.round(d * 10) / 10;
+
+    /* ===================== 状态 ===================== */
+    const state = {
+      mode: "set",
+      set:  { base: "N", side: "E", angle: 30, dist: 5 },
+      read: { x: 0, y: 0 },         // 世界坐标(km)
+      relation: {
+        ex: 0,
+        who: 0, // 0: 甲看乙(A为观测点); 1: 乙看甲
+        examples: [
+          { aName: "学校", bName: "医院", a: { x: 0, y: 0 }, b: bearingToXY("N", "E", 30, 5) },
+          { aName: "灯塔", bName: "渔船", a: { x: 0, y: 0 }, b: bearingToXY("S", "E", 50, 6) },
+        ],
+      },
+      dragging: false,
+    };
+    // 读点模式初始点：北偏东30°,5km
+    state.read = bearingToXY("N", "E", 30, 5);
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const $ = id => document.getElementById(id);
+    function make(tag, attrs) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      return el;
+    }
+
+    const els = {
+      rose: $("rose"), wrap: $("mapWrap"), mapPanel: $("mapPanel"),
+      ringLayer: $("ringLayer"), axisLayer: $("axisLayer"),
+      angleLayer: $("angleLayer"), pointLayer: $("pointLayer"),
+      modeToggle: $("modeToggle"),
+      setPanel: $("setPanel"), readPanel: $("readPanel"), relationPanel: $("relationPanel"),
+      // set
+      baseSeg: $("baseSeg"), sideSeg: $("sideSeg"),
+      angRange: $("angRange"), distRange: $("distRange"),
+      angVal: $("angVal"), distVal: $("distVal"),
+      setDesc: $("setDesc"), setCoord: $("setCoord"),
+      setExplain: $("setExplain"), setEquiv: $("setEquiv"),
+      // read
+      readDesc: $("readDesc"), readCoord: $("readCoord"),
+      readExplain: $("readExplain"), readEquiv: $("readEquiv"),
+      randPoint: $("randPoint"), snapNE: $("snapNE"),
+      // relation
+      exampleSeg: $("exampleSeg"), swapBtn: $("swapBtn"),
+      relDescA: $("relDescA"), relCoordA: $("relCoordA"),
+      relDescB: $("relDescB"), relCoordB: $("relCoordB"),
+      relExplain: $("relExplain"),
+    };
+
+    /* ===================== 画静态背景：同心圆 + 方向轴 ===================== */
+    function drawRings() {
+      const g = els.ringLayer; g.innerHTML = "";
+      for (let km = 2; km <= MAX_KM; km += 2) {
+        const rr = km * PX_PER_KM;
+        g.appendChild(make("circle", { cx: CENTER.x, cy: CENTER.y, r: rr, class: "ring" }));
+        // 距离标签放在东北方向斜线上一点,避免压住轴
+        const lx = CENTER.x + rr * Math.cos(-45 * D2R) * 0.72 + rr * 0.28;
+        const t = make("text", { x: CENTER.x + rr - 4, y: CENTER.y - 6, class: "ring-label", "text-anchor": "end" });
+        t.textContent = km + "km";
+        g.appendChild(t);
+      }
+    }
+
+    function drawAxes() {
+      const g = els.axisLayer; g.innerHTML = "";
+      const R = MAX_KM * PX_PER_KM + 6;
+      // 45°辅助虚线(四条对角)
+      [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx, sy]) => {
+        const len = R * Math.SQRT1_2;
+        g.appendChild(make("line", {
+          x1: CENTER.x, y1: CENTER.y,
+          x2: CENTER.x + sx * len, y2: CENTER.y - sy * len, class: "dir-axis-45" }));
+      });
+      // 主轴 N/S/E/W
+      g.appendChild(make("line", { x1: CENTER.x, y1: CENTER.y - R, x2: CENTER.x, y2: CENTER.y + R, class: "dir-axis" }));
+      g.appendChild(make("line", { x1: CENTER.x - R, y1: CENTER.y, x2: CENTER.x + R, y2: CENTER.y, class: "dir-axis" }));
+      // 端点字母
+      const cap = MAX_KM * PX_PER_KM + 22;
+      const N = make("text", { x: CENTER.x, y: CENTER.y - cap, class: "dir-cap N" }); N.textContent = "北 N";
+      const S = make("text", { x: CENTER.x, y: CENTER.y + cap, class: "dir-cap" }); S.textContent = "南 S";
+      const E = make("text", { x: CENTER.x + cap, y: CENTER.y, class: "dir-cap" }); E.textContent = "东 E";
+      const W = make("text", { x: CENTER.x - cap, y: CENTER.y, class: "dir-cap" }); W.textContent = "西 W";
+      g.append(N, S, E, W);
+    }
+
+    /* ===================== 画方位角弧 + 半径线 + 目标点 =====================
+       origin: 观测点世界坐标; targetW: 目标世界坐标; opts.tag 标签文字; opts.drag 是否可拖
+    */
+    function drawShot(originW, targetW, opts = {}) {
+      const aLayer = els.angleLayer;
+      const pLayer = els.pointLayer;
+
+      const oP = worldToPx(originW.x, originW.y);
+      const tP = worldToPx(targetW.x, targetW.y);
+      const rel = { x: targetW.x - originW.x, y: targetW.y - originW.y };
+      const b = xyToBearing(rel.x, rel.y);
+      const dist = b.r;
+
+      // 半径像素长度(用于弧半径)
+      const arcR = Math.min(58, dist * PX_PER_KM * 0.55);
+
+      if (dist > 1e-6 && opts.showAngle !== false) {
+        // 基准射线:从O出发,指向正北或正南(取决于 base)
+        const baseDirY = (b.base === "N") ? 1 : -1; // 世界北=+y
+        const baseEndW = { x: originW.x, y: originW.y + baseDirY * dist };
+        const baseEndP = worldToPx(baseEndW.x, baseEndW.y);
+        aLayer.appendChild(make("line", { x1: oP.x, y1: oP.y, x2: baseEndP.x, y2: baseEndP.y, class: "base-ray" }));
+
+        // 目标射线(橙)
+        aLayer.appendChild(make("line", { x1: oP.x, y1: oP.y, x2: tP.x, y2: tP.y, class: "target-ray" }));
+
+        // 方位角弧:从基准方向转到目标方向
+        // 基准方向的“朝上角”:北=正上, 南=正下
+        const baseAngPx = (b.base === "N") ? -90 : 90; // SVG 角度(x右,y下),正北在 -90°
+        // 目标方向的 SVG 角度
+        const tgtAngPx = Math.atan2(tP.y - oP.y, tP.x - oP.x) * R2D;
+        const arc = arcPath(oP, arcR, baseAngPx, tgtAngPx);
+        if (arc) {
+          const fillPath = arcPath(oP, arcR, baseAngPx, tgtAngPx, true);
+          if (fillPath) aLayer.appendChild(make("path", { d: fillPath, class: "angle-arc-fill" }));
+          aLayer.appendChild(make("path", { d: arc, class: "angle-arc" }));
+        }
+
+        // 角度文字放在弧中间偏外
+        const midPx = midAnglePx(baseAngPx, tgtAngPx);
+        const lr = arcR + 16;
+        const lx = oP.x + lr * Math.cos(midPx * D2R);
+        const ly = oP.y + lr * Math.sin(midPx * D2R);
+        const at = make("text", { x: lx, y: ly, class: "angle-text", "text-anchor": "middle", "dominant-baseline": "central" });
+        at.textContent = rAng(b.angle) + "°";
+        aLayer.appendChild(at);
+      }
+
+      // 观测点 O
+      pLayer.appendChild(make("circle", { cx: oP.x, cy: oP.y, r: 7, class: "origin-dot" }));
+      const oLab = make("text", { x: oP.x - 12, y: oP.y - 12, class: "origin-label", "text-anchor": "end" });
+      oLab.textContent = opts.originName || "O";
+      pLayer.appendChild(oLab);
+
+      // 目标点(橙)
+      if (dist > 1e-6 || opts.alwaysDot) {
+        pLayer.appendChild(make("circle", { cx: tP.x, cy: tP.y, r: 15, class: "target-halo" }));
+        pLayer.appendChild(make("circle", { cx: tP.x, cy: tP.y, r: 8, class: "target-dot" + (state.dragging && opts.drag ? " dragging" : "") }));
+        // 标签
+        const tagTxt = opts.tag || (rAng(b.angle) + "° / " + rDist(dist) + "km");
+        const tw = tagTxt.length * 8.4 + 14;
+        // 标签避免超出:放在点上方,若太靠上则放下方
+        let ty = tP.y - 22;
+        if (ty < 16) ty = tP.y + 24;
+        pLayer.appendChild(make("rect", { x: tP.x - tw / 2, y: ty - 12, width: tw, height: 22, class: "target-tag-bg" }));
+        const tt = make("text", { x: tP.x, y: ty - 1, class: "target-tag-text" });
+        tt.textContent = tagTxt;
+        pLayer.appendChild(tt);
+        // 拖动命中区
+        if (opts.drag) {
+          const hit = make("circle", { cx: tP.x, cy: tP.y, r: 24, class: "drag-hit", "data-drag": "1" });
+          pLayer.appendChild(hit);
+        }
+      }
+      return b;
+    }
+
+    // 生成一段圆弧路径(SVG),从 a0 到 a1(度,SVG系),走最短方向
+    function arcPath(c, r, a0, a1, asSector = false) {
+      let d = a1 - a0;
+      while (d <= -180) d += 360;
+      while (d > 180) d -= 360;
+      if (Math.abs(d) < 0.5) return null;
+      const start = { x: c.x + r * Math.cos(a0 * D2R), y: c.y + r * Math.sin(a0 * D2R) };
+      const end   = { x: c.x + r * Math.cos(a1 * D2R), y: c.y + r * Math.sin(a1 * D2R) };
+      const large = Math.abs(d) > 180 ? 1 : 0;
+      const sweep = d > 0 ? 1 : 0;
+      if (asSector) {
+        return `M ${c.x} ${c.y} L ${start.x} ${start.y} A ${r} ${r} 0 ${large} ${sweep} ${end.x} ${end.y} Z`;
+      }
+      return `M ${start.x} ${start.y} A ${r} ${r} 0 ${large} ${sweep} ${end.x} ${end.y}`;
+    }
+    function midAnglePx(a0, a1) {
+      let d = a1 - a0;
+      while (d <= -180) d += 360;
+      while (d > 180) d -= 360;
+      return a0 + d / 2;
+    }
+
+    /* ===================== 文案构造 ===================== */
+    function descHTML(b) {
+      // b: {base, side, angle}
+      if (b.r !== undefined && b.r < 1e-6) return `<span class="base">就在 O 点上</span>`;
+      return `<span class="base">${CN[b.base]}</span><span class="side">偏${CN[b.side]}</span> <span class="ang">${rAng(b.angle)}°</span>`;
+    }
+    function descHTMLwithDist(b) {
+      if (b.r !== undefined && b.r < 1e-6) return `<span class="base">就在 O 点上</span>`;
+      return `${descHTML(b)}<span class="sep">，</span><span class="dist">${rDist(b.r)} km</span>`;
+    }
+    function coordHTML(x, y) {
+      return `相对 O：向${x>=0?"东":"西"} <b>${Math.abs(x).toFixed(1)}</b> km，向${y>=0?"北":"南"} <b>${Math.abs(y).toFixed(1)}</b> km`;
+    }
+    // 等价说法:北偏东θ ⟺ 东偏北(90-θ)
+    function equivHTML(b) {
+      if (b.r !== undefined && b.r < 1e-6) return "";
+      const other = 90 - b.angle;
+      // 边界:θ=0(正南北)或 θ=90(正东西)时等价说法退化,给整方向名
+      if (rAng(b.angle) === 0) {
+        return `<b>${CN[b.base]}</b> 就是正${CN[b.base]}方向，不用再偏。`;
+      }
+      if (rAng(b.angle) === 90) {
+        return `偏了满 90°，其实就是正<b>${CN[b.side]}</b>方向。`;
+      }
+      return `换个起点说也一样：<b>${CN[b.base]}偏${CN[b.side]} ${rAng(b.angle)}°</b> <span class="eq-mark">＝</span> <b>${CN[b.side]}偏${CN[b.base]} ${rAng(other)}°</b>（两个角度加起来正好 90°）。`;
+    }
+
+    /* ===================== 模式一渲染 ===================== */
+    function renderSet() {
+      const s = state.set;
+      const w = bearingToXY(s.base, s.side, s.angle, s.dist);
+      const b = { base: s.base, side: s.side, angle: s.angle, r: s.dist };
+
+      els.angVal.textContent = s.angle;
+      els.distVal.textContent = rDist(s.dist);
+      els.setDesc.innerHTML = descHTMLwithDist(b);
+      els.setCoord.innerHTML = coordHTML(w.x, w.y);
+      els.setExplain.innerHTML =
+        `从 O 出发，以正<b>${CN[s.base]}</b>为起点，向<b>${CN[s.side]}</b>转 <b>${s.angle}°</b>，再沿这个方向走 <b>${rDist(s.dist)}</b> km，就到了橙点。`;
+      els.setEquiv.innerHTML = equivHTML(b);
+
+      clearDynamic();
+      drawShot({ x: 0, y: 0 }, w, { drag: false, tag: descTag(b) });
+    }
+    function descTag(b) {
+      if (rAng(b.angle) === 0) return CN[b.base];
+      if (rAng(b.angle) === 90) return CN[b.side];
+      return CN[b.base] + "偏" + CN[b.side] + rAng(b.angle) + "°";
+    }
+
+    /* ===================== 模式二渲染 ===================== */
+    function renderRead() {
+      const p = state.read;
+      const b = xyToBearing(p.x, p.y);
+      els.readDesc.innerHTML = descHTMLwithDist(b);
+      els.readCoord.innerHTML = coordHTML(p.x, p.y);
+      if (b.r < 1e-6) {
+        els.readExplain.innerHTML = `橙点和 O 重合了，拖开一点看看它在哪个方向。`;
+      } else {
+        els.readExplain.innerHTML =
+          `看橙点：它离 O <b>${rDist(b.r)}</b> km；从正<b>${CN[b.base]}</b>朝<b>${CN[b.side]}</b>转 <b>${rAng(b.angle)}°</b> 正好对准它，所以是 <b>${descTag(b)}</b>。`;
+      }
+      els.readEquiv.innerHTML = equivHTML(b);
+
+      clearDynamic();
+      drawShot({ x: 0, y: 0 }, p, { drag: true, tag: descTag(b) });
+    }
+
+    /* ===================== 模式三渲染:两地相对位置 ===================== */
+    function renderRelation() {
+      const R = state.relation;
+      const ex = R.examples[R.ex];
+      // 观测点 = who==0 ? a : b
+      const obs = R.who === 0 ? ex.a : ex.b;
+      const tgt = R.who === 0 ? ex.b : ex.a;
+      const obsName = R.who === 0 ? ex.aName : ex.bName;
+      const tgtName = R.who === 0 ? ex.bName : ex.aName;
+
+      const relW = { x: tgt.x - obs.x, y: tgt.y - obs.y };
+      const b = xyToBearing(relW.x, relW.y);
+
+      // 反过来那句(对照)
+      const relW2 = { x: obs.x - tgt.x, y: obs.y - tgt.y };
+      const b2 = xyToBearing(relW2.x, relW2.y);
+
+      els.relDescA.innerHTML =
+        `从 <b>${obsName}</b> 看 <b>${tgtName}</b>：${descHTMLwithDist(b)}`;
+      els.relCoordA.innerHTML = `（${tgtName} 在 ${obsName} 的 ${descTag(b)} 方向，相距 ${rDist(b.r)} km）`;
+      els.relDescB.innerHTML =
+        `反过来 从 <b>${tgtName}</b> 看 <b>${obsName}</b>：${descHTMLwithDist(b2)}`;
+      els.relCoordB.innerHTML = `（方向正好相反，距离相同）`;
+
+      els.relExplain.innerHTML =
+        `<b>${CN[b.base]}偏${CN[b.side]}</b> 反过来就是 <b>${CN[b2.base]}偏${CN[b2.side]}</b>——南北对调、东西对调，角度和距离都不变。`;
+
+      clearDynamic();
+      // 画:观测点为O(蓝),目标为橙点,并把观测点名标出
+      drawShot(obs, tgt, { drag: true, dragTarget: "b", tag: tgtName, originName: obsName });
+      // 再单独把“另一个地点”名字画上(它是O)—已由 originName 处理
+    }
+
+    /* ===================== 渲染分发 ===================== */
+    function clearDynamic() {
+      els.angleLayer.innerHTML = "";
+      els.pointLayer.innerHTML = "";
+    }
+    function render() {
+      // 面板显隐
+      els.setPanel.style.display = state.mode === "set" ? "block" : "none";
+      els.readPanel.style.display = state.mode === "read" ? "block" : "none";
+      els.relationPanel.style.display = state.mode === "relation" ? "block" : "none";
+      els.mapPanel.classList.toggle("read-mode", state.mode === "read");
+
+      if (state.mode === "set") renderSet();
+      else if (state.mode === "read") renderRead();
+      else renderRelation();
+    }
+
+    /* ===================== 交互:模式切换 ===================== */
+    els.modeToggle.addEventListener("click", e => {
+      const btn = e.target.closest("button"); if (!btn) return;
+      state.mode = btn.dataset.mode;
+      [...els.modeToggle.children].forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    });
+
+    /* ===================== 交互:设定器 ===================== */
+    els.baseSeg.addEventListener("click", e => {
+      const btn = e.target.closest("button"); if (!btn) return;
+      state.set.base = btn.dataset.base;
+      [...els.baseSeg.children].forEach(b => b.classList.toggle("active", b === btn));
+      renderSet();
+    });
+    els.sideSeg.addEventListener("click", e => {
+      const btn = e.target.closest("button"); if (!btn) return;
+      state.set.side = btn.dataset.side;
+      [...els.sideSeg.children].forEach(b => b.classList.toggle("active", b === btn));
+      renderSet();
+    });
+    els.angRange.addEventListener("input", () => {
+      state.set.angle = +els.angRange.value; renderSet();
+    });
+    els.distRange.addEventListener("input", () => {
+      state.set.dist = +els.distRange.value; renderSet();
+    });
+
+    /* ===================== 交互:读点模式 点击/拖动 ===================== */
+    function svgPoint(e) {
+      const pt = els.rose.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(els.rose.getScreenCTM().inverse());
+    }
+    function setReadFromEvent(e) {
+      const p = svgPoint(e);
+      const w = pxToWorld(p.x, p.y);
+      w.x = clamp(w.x, -MAX_KM, MAX_KM);
+      w.y = clamp(w.y, -MAX_KM, MAX_KM);
+      // 距离超出最外圈则夹到 MAX_KM
+      const d = Math.hypot(w.x, w.y);
+      if (d > MAX_KM) { w.x = w.x / d * MAX_KM; w.y = w.y / d * MAX_KM; }
+      state.read = w;
+    }
+    // 读点模式:整图点击落点
+    els.rose.addEventListener("pointerdown", e => {
+      if (state.mode === "read") {
+        setReadFromEvent(e);
+        state.dragging = true;
+        try { els.rose.setPointerCapture(e.pointerId); } catch (_) {}
+        renderRead();
+      } else if (state.mode === "relation") {
+        // 拖动橙点(目标)
+        const t = e.target.closest("[data-drag]");
+        if (t) {
+          state.dragging = true;
+          try { els.rose.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+    });
+    els.rose.addEventListener("pointermove", e => {
+      if (!state.dragging) return;
+      if (state.mode === "read") {
+        setReadFromEvent(e);
+        renderRead();
+      } else if (state.mode === "relation") {
+        const p = svgPoint(e);
+        let w = pxToWorld(p.x, p.y);
+        const d = Math.hypot(w.x, w.y);
+        if (d > MAX_KM) { w.x = w.x / d * MAX_KM; w.y = w.y / d * MAX_KM; }
+        // 更新当前例子的“目标点”世界坐标
+        const R = state.relation, ex = R.examples[R.ex];
+        if (R.who === 0) ex.b = w; else ex.a = w;
+        renderRelation();
+      }
+    });
+    function endDrag(e) {
+      if (!state.dragging) return;
+      state.dragging = false;
+      try { els.rose.releasePointerCapture(e.pointerId); } catch (_) {}
+      render();
+    }
+    els.rose.addEventListener("pointerup", endDrag);
+    els.rose.addEventListener("pointercancel", endDrag);
+
+    els.randPoint.addEventListener("click", () => {
+      const bases = ["N", "S"], sides = ["E", "W"];
+      const base = bases[Math.floor(Math.random()*2)];
+      const side = sides[Math.floor(Math.random()*2)];
+      const angle = 10 + Math.floor(Math.random()*71); // 10..80
+      const dist = 2 + Math.round(Math.random()*11)/2;  // 2..7.5
+      state.read = bearingToXY(base, side, angle, dist);
+      renderRead();
+    });
+    els.snapNE.addEventListener("click", () => {
+      state.read = bearingToXY("N", "E", 45, 5);
+      renderRead();
+    });
+
+    /* ===================== 交互:两地相对位置 ===================== */
+    els.exampleSeg.addEventListener("click", e => {
+      const btn = e.target.closest("button"); if (!btn) return;
+      state.relation.ex = +btn.dataset.ex;
+      [...els.exampleSeg.children].forEach(b => b.classList.toggle("active", b === btn));
+      renderRelation();
+    });
+    els.swapBtn.addEventListener("click", () => {
+      state.relation.who = state.relation.who === 0 ? 1 : 0;
+      renderRelation();
+    });
+
+    /* ===================== 启动 ===================== */
+    drawRings();
+    drawAxes();
+    render();
+  </script>
+</body>
+</html>

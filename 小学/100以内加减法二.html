@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>100以内的加法和减法(二) · 进位加与退位减 · 竖式</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(780px,100%)}
+
+  /* 运算类型切换 */
+  .modes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(16px,3vw,24px)}
+  .mode{background:#efe7d6;border:1px solid transparent;padding:8px 18px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.98rem}
+  .mode:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .mode.on{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+
+  /* ═══ 竖式 + 小棒 并排 ═══ */
+  .board{display:flex;justify-content:center;align-items:flex-start;gap:clamp(16px,4vw,44px);
+    margin:clamp(14px,3vw,26px) 0 clamp(10px,2vw,16px);flex-wrap:wrap}
+
+  /* 竖式：用 grid 严格对齐数位（列：符号 | 十位 | 个位） */
+  .vform{display:inline-grid;grid-template-columns:auto auto auto;
+    align-items:center;justify-items:center;
+    row-gap:clamp(4px,1vw,7px);column-gap:clamp(2px,1vw,6px);
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:20px;
+    padding:clamp(16px,3vw,26px) clamp(20px,4vw,34px);box-shadow:0 6px 18px rgba(43,58,85,.08)}
+  .vform .cell{width:clamp(38px,9vw,54px);text-align:center;
+    font-size:clamp(2rem,7vw,3rem);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.05;color:var(--ink)}
+  .vform .op{font-size:clamp(1.7rem,6vw,2.5rem);font-weight:800;color:var(--ink-faint);
+    width:auto;padding-right:clamp(4px,1.4vw,10px)}
+  /* 进位/借位 小标记行（在最上面，十位/个位列上方） */
+  .vform .mark{font-size:clamp(.9rem,3vw,1.15rem);font-weight:800;color:var(--gold);
+    min-height:1.35em;line-height:1;transition:opacity .25s,transform .3s}
+  .vform .mark .car{color:var(--gold)}      /* 进位小1 */
+  .vform .mark .bor{color:var(--gold)}      /* 借位标记 */
+  .vform .mark.pop{animation:markpop .4s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes markpop{from{transform:translateY(6px) scale(.5);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+  /* 横线：跨 3 列 */
+  .vform .rule{grid-column:1 / -1;height:3px;width:100%;background:var(--ink);border-radius:3px;margin:2px 0}
+  /* 结果格 */
+  .vform .cell.res{color:var(--green)}
+  .vform .cell.res.q{color:var(--ink-faint);opacity:.45}
+  /* 当前正在算的数位列：整列高亮底纹 */
+  .vform .cell.hot,.vform .mark.hot{background:rgba(217,97,59,.10);border-radius:10px}
+  .vform .cell.hot{box-shadow:0 0 0 2px rgba(217,97,59,.22)}
+  /* 划掉（退位后被借走的十位数字改写） */
+  .vform .cell .strike{position:relative;color:var(--ink-faint)}
+  .vform .cell .strike::after{content:"";position:absolute;left:6%;right:6%;top:52%;height:3px;
+    background:var(--accent);border-radius:2px;transform:rotate(-14deg)}
+  .vform .cell .newtop{color:var(--accent);font-size:.62em;font-weight:800;vertical-align:super;margin-left:1px}
+
+  /* 数位表头（十位/个位）贴在竖式下面 */
+  .vlabels{display:grid;grid-template-columns:auto auto auto;justify-items:center;column-gap:clamp(2px,1vw,6px);
+    margin-top:8px}
+  .vlabels .op{width:auto;padding-right:clamp(4px,1.4vw,10px)}
+  .vlabels .lab{width:clamp(38px,9vw,54px);text-align:center;font-weight:700;font-size:.76rem;color:#fff;
+    padding:3px 0;border-radius:999px}
+  .vlabels .lab.tens{background:var(--blue)} .vlabels .lab.ones{background:var(--accent)}
+
+  /* 小棒场：十位（捆）一栏 + 个位（散）一栏 */
+  .yard{display:flex;flex-direction:column;gap:12px;min-width:min(300px,92vw)}
+  .yrow{display:flex;gap:clamp(8px,2vw,14px);align-items:stretch}
+  .place-box{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .place-cap{font-weight:700;font-size:.78rem;color:#fff;padding:3px 12px;border-radius:999px}
+  .place-cap.tens{background:var(--blue)} .place-cap.ones{background:var(--accent)}
+  .bin{width:100%;min-height:118px;padding:10px clamp(6px,1.4vw,12px);border-radius:16px;
+    display:flex;align-items:flex-end;justify-content:center;flex-wrap:wrap;gap:clamp(5px,1.2vw,9px);
+    border:2px dashed transparent;transition:background .3s,border-color .3s}
+  .bin.tens{background:var(--blue-wash)} .bin.ones{background:#efe7d6}
+  .bin.active{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,150,62,.18)}
+  .bin.empty{opacity:.55}
+  .bin .hint{color:var(--ink-faint);font-weight:700;font-size:.8rem;align-self:center;text-align:center;line-height:1.4}
+
+  /* 一捆：10 根框在一起（与 100以内加减法(一)/11~20 同款） */
+  .bundle{position:relative;display:flex;gap:2px;padding:7px 6px;border-radius:8px;
+    background:rgba(63,120,181,.10);border:2px solid var(--blue);
+    box-shadow:0 4px 10px rgba(63,120,181,.18);
+    animation:pop .34s cubic-bezier(.34,1.56,.64,1);transition:opacity .35s,transform .35s,border-color .3s,background .3s}
+  .stick{width:clamp(5px,1.1vw,7px);height:clamp(52px,11vw,70px);border-radius:5px;
+    background:var(--accent);box-shadow:inset -2px 0 0 rgba(0,0,0,.10);
+    animation:grow .28s cubic-bezier(.34,1.56,.64,1)}
+  .stick.blue{background:var(--blue)}
+  .bundle .stick{height:clamp(44px,9vw,60px)}
+  /* 结果里的捆/散：转绿 */
+  .bundle.res{border-color:var(--green);background:rgba(92,154,106,.12);box-shadow:0 4px 10px rgba(92,154,106,.20)}
+  .bundle.res .stick{background:var(--green)}
+  .stick.res{background:var(--green)}
+  /* 新捆成的一捆（进位）：金色高亮，示意“刚满十捆起来” */
+  .bundle.newbundle{border-color:var(--gold);background:rgba(200,150,62,.16);box-shadow:0 0 0 3px rgba(200,150,62,.22)}
+  .bundle.newbundle .stick{background:var(--gold)}
+  /* 正要拆的那一捆（退位）：橙高亮 */
+  .bundle.breaking{border-color:var(--accent);background:var(--accent-wash);box-shadow:0 0 0 3px rgba(217,97,59,.20)}
+  .bundle.breaking .stick{background:var(--accent)}
+  /* 借来的10根散（拆捆而来）：橙色，和原有散区分 */
+  .stick.fromten{background:var(--accent);box-shadow:0 0 0 2px var(--accent-wash)}
+  /* 要拿走的（减） */
+  .stick.take{background:var(--accent);box-shadow:0 0 0 2px var(--accent-wash)}
+  .bundle.take{border-color:var(--accent);background:var(--accent-wash)}
+  .bundle.take .stick{background:var(--accent)}
+  .gone{opacity:.14;transform:scale(.66)}
+
+  @keyframes grow{from{transform:scaleY(.05);opacity:0}to{transform:scaleY(1);opacity:1}}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:3.4em;margin:clamp(16px,3vw,22px) 0 clamp(14px,2.5vw,20px);
+    color:var(--ink-soft);font-size:1.06rem;line-height:1.6;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 步骤指示点 */
+  .dots{display:flex;justify-content:center;gap:7px;margin-bottom:clamp(12px,2vw,16px)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--paper-line);transition:all .25s}
+  .dot.on{background:var(--accent);transform:scale(1.25)}
+  .dot.done{background:var(--accent-soft)}
+
+  /* 步骤按钮 */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:clamp(20px,3vw,26px)}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 选数 */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:4.4em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:1.8em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(260px,60vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .r-a::-moz-range-thumb{border-color:var(--blue)} .r-b::-moz-range-thumb{border-color:var(--accent)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:2px}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:6px 14px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.96rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.9rem;min-height:1.3em;margin-top:4px}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">二年级上册 · 100以内加减法(二)</div>
+    <h1>加要<em>进位</em>，减要<em>退位</em>——列竖式，对齐数位算</h1>
+    <p class="sub">个位满十，捆成一捆“进 1”；个位不够减，拆一捆变 10 根“借 1”。<br>竖式把数位对得整整齐齐，小棒告诉你进的、借的到底是什么。</p>
+  </header>
+
+  <div class="stage">
+    <div class="modes" id="modes"></div>
+
+    <div class="board">
+      <!-- 竖式 -->
+      <div style="display:flex;flex-direction:column;align-items:center">
+        <div class="vform" id="vform">
+          <!-- 第1行：进位/借位标记 -->
+          <div class="mark" id="m-op"></div>
+          <div class="mark" id="m-tens"></div>
+          <div class="mark" id="m-ones"></div>
+          <!-- 第2行：第一个数 -->
+          <div class="cell op" id="v-op1"></div>
+          <div class="cell" id="a-tens"></div>
+          <div class="cell" id="a-ones"></div>
+          <!-- 第3行：运算符 + 第二个数 -->
+          <div class="cell op" id="v-op"></div>
+          <div class="cell" id="b-tens"></div>
+          <div class="cell" id="b-ones"></div>
+          <!-- 横线 -->
+          <div class="rule"></div>
+          <!-- 第4行：结果 -->
+          <div class="cell op"></div>
+          <div class="cell res" id="r-tens"></div>
+          <div class="cell res" id="r-ones"></div>
+        </div>
+        <div class="vlabels">
+          <div class="op"></div>
+          <div class="lab tens">十位</div>
+          <div class="lab ones">个位</div>
+        </div>
+      </div>
+
+      <!-- 小棒 -->
+      <div class="yard">
+        <div class="place-box" style="width:100%">
+          <div class="yrow">
+            <div class="place-box">
+              <div class="place-cap tens">十位（捆＝一个十）</div>
+              <div class="bin tens" id="bin-tens"></div>
+            </div>
+            <div class="place-box">
+              <div class="place-cap ones">个位（散＝一个一）</div>
+              <div class="bin ones" id="bin-ones"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="story" id="story"></div>
+
+    <div class="dots" id="dots"></div>
+
+    <div class="steps">
+      <button id="btn-prev">‹ 上一步</button>
+      <button id="btn-next" class="primary">下一步 ›</button>
+      <button id="btn-reset">↺ 重来</button>
+    </div>
+
+    <div class="pick">
+      <div class="row">
+        <span class="lab">第一个数</span>
+        <input type="range" class="r-a" id="s-a" min="10" max="99" value="38" step="1">
+        <span class="val a" id="pv-a">38</span>
+      </div>
+      <div class="row">
+        <span class="lab" id="lab-b">第二个数</span>
+        <input type="range" class="r-b" id="s-b" min="10" max="99" value="25" step="1">
+        <span class="val b" id="pv-b">25</span>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const tens = n => Math.floor(n / 10);
+  const ones = n => n % 10;
+
+  // ═══════ 与 verify_add100b.mjs 逐字一致的分位派生 ═══════
+  // 进位加：个位和 os、写下 digitOnes、进位 carry、十位和 digitTens
+  function addModel(a, b){
+    const os = ones(a) + ones(b);
+    const digitOnes = os % 10;
+    const carry = Math.floor(os / 10);
+    const digitTens = tens(a) + tens(b) + carry;   // 可能=10 → 结果100
+    return { os, digitOnes, carry, digitTens, recombine: digitTens*10 + digitOnes };
+  }
+  // 退位减：借位 borrow、个位 digitOnes、十位 digitTens
+  function subModel(a, b){
+    const borrow = ones(a) < ones(b) ? 1 : 0;
+    const digitOnes = ones(a) + 10*borrow - ones(b);
+    const digitTens = tens(a) - borrow - tens(b);
+    return { borrow, digitOnes, digitTens, recombine: digitTens*10 + digitOnes };
+  }
+
+  // ═══════ 两种模式 ═══════
+  // 只保留“会进位的加”“会退位的减”，选数时强制满足该条件（否则本页没得演示）。
+  const MODES = {
+    add: {
+      key:"add", label:"进位加法 ＋", op:"+", opCh:"＋",
+      // a,b 均两位数，a+b≤100，个位相加≥10（一定进位）
+      chips:[[38,25],[47,38],[56,27],[29,45],[68,24],[55,45]],
+      // 给定 a，b 的合法起点：确保个位和≥10 且 a+b≤100
+      snap:(a,b)=>{
+        a=Math.max(10,Math.min(99,a));
+        b=Math.max(10,Math.min(99,b));
+        // 个位和必须≥10：若不足，抬高 b 的个位
+        let need = 10 - ones(a);            // b 个位至少要有这么多
+        if(ones(b) < need){ b = tens(b)*10 + Math.min(9, Math.max(need, ones(b))); if(ones(b)<need) b = tens(b)*10 + need; }
+        // a+b 不超过100：超了就压低 b 的十位
+        while(a+b>100 && tens(b)>1){ b -= 10; }
+        while(a+b>100 && b>need + tens(b)*10 - tens(b)*10){ b -= 1; if(ones(b)<need){ b = tens(b)*10+need; break; } }
+        if(a+b>100){ // 极端兜底：拉低 a
+          a = 100 - b; if(ones(a)+ones(b)<10) a = tens(a)*10 + (10-ones(b)>=0? Math.min(9,10-ones(b)) : ones(a));
+        }
+        // 再兜底一遍进位条件
+        if(ones(a)+ones(b) < 10){ b = tens(b)*10 + (10-ones(a)); if(b<10) b=10+(10-ones(a)); }
+        if(a+b>100){ b = 100 - a; }
+        return [a, b];
+      },
+      note:"进位加：两个两位数，个位相加满十（要进 1），和不超过 100"
+    },
+    sub: {
+      key:"sub", label:"退位减法 －", op:"-", opCh:"－",
+      // a,b 均两位数，a≥b，个位不够减（a%10<b%10，一定退位）
+      chips:[[52,27],[63,28],[80,45],[71,36],[95,48],[42,25]],
+      snap:(a,b)=>{
+        a=Math.max(10,Math.min(99,a));
+        b=Math.max(10,Math.min(99,b));
+        if(b>a) b=a;
+        // 个位不够减：需要 ones(a) < ones(b)
+        if(ones(a) >= ones(b)){
+          // 抬高 b 的个位使其大于 a 的个位；若 a 个位已是9，则降低 a 个位
+          if(ones(a) < 9){ b = tens(b)*10 + Math.min(9, ones(a)+1); }
+          else { a = tens(a)*10 + 8; if(ones(b)<=8) b = tens(b)*10 + 9; }
+        }
+        // 保证 a≥b（十位够）：若十位相等且个位借位会出负，则 b 十位降一档
+        if(a < b){ b = a; }
+        if(tens(a) - 1 - tens(b) < 0){ // 借位后十位不能为负
+          b = (tens(a)-1)*10 + ones(b); if(b>a) b=a;
+          if(ones(a)>=ones(b)){ b = tens(b)*10 + Math.min(9, ones(a)+1); }
+        }
+        if(a<b) b=a;
+        return [a, b];
+      },
+      note:"退位减：两个两位数，个位不够减（要借 1 拆一捆），差不为负"
+    },
+  };
+  const MODE_ORDER = ["add","sub"];
+
+  // ═══════ 状态 ═══════
+  // step: 0 摆出 | 1 算个位(进位/借位在这里发生) | 2 算十位 | 3 出结果
+  const st = { mode:"add", a:38, b:25, step:0 };
+  const M = () => MODES[st.mode];
+  const isAdd = () => st.mode==="add";
+  const model = () => isAdd() ? addModel(st.a, st.b) : subModel(st.a, st.b);
+  const TOTAL_STEPS = 4;
+
+  // ═══════ 小棒 DOM ═══════
+  function makeBundle(cls){
+    const b=document.createElement("div"); b.className="bundle"+(cls?(" "+cls):"");
+    for(let i=0;i<10;i++){ const s=document.createElement("div"); s.className="stick blue"; b.appendChild(s); }
+    return b;
+  }
+  function makeStick(cls){ const s=document.createElement("div"); s.className="stick"+(cls?(" "+cls):""); return s; }
+  function clearBin(binId){ const bin=$(binId); bin.innerHTML=""; bin.classList.remove("empty","active"); return bin; }
+  function emptyBin(binId, kind){
+    const bin=clearBin(binId); bin.classList.add("empty");
+    bin.innerHTML='<span class="hint">'+(kind==="tens"?"没有捆<br>（0 个十）":"没有散<br>（0 个一）")+'</span>';
+  }
+
+  // ═══════ 小棒画面（进位加/退位减 分步）═══════
+  function paintYard(){
+    const a=st.a,b=st.b,step=st.step;
+    const at=tens(a),ao=ones(a),bt=tens(b),bo=ones(b);
+    const binT=clearBin("bin-tens"), binO=clearBin("bin-ones");
+
+    if(isAdd()){
+      const m=addModel(a,b);
+      // ── 个位散总数 = ao+bo；十位捆总数 = at+bt（结果的进位捆在 step≥1 之后出现）
+      if(step===0){
+        // 原样：两个数的捆都放十位栏、散都放个位栏
+        for(let i=0;i<at+bt;i++) binT.appendChild(makeBundle(""));
+        if(at+bt===0) emptyBin("bin-tens","tens");
+        for(let i=0;i<ao+bo;i++) binO.appendChild(makeStick(i<ao?"blue":"blue"));
+        if(ao+bo===0) emptyBin("bin-ones","ones");
+      } else if(step===1){
+        // 算个位：个位栏点亮，ao+bo 根散——其中满10根将“捆成一捆”
+        binO.classList.add("active");
+        // 十位保持原捆
+        for(let i=0;i<at+bt;i++) binT.appendChild(makeBundle(""));
+        if(at+bt===0) emptyBin("bin-tens","tens");
+        // 个位：满十的那10根标记为 fromten（要捆走），剩 digitOnes 根留下
+        const total=ao+bo;
+        for(let i=0;i<total;i++){
+          // 前 10 根（凑成一捆的）标 fromten 金色，其余绿色留下
+          binO.appendChild(makeStick(i<10 ? "fromten" : "res"));
+        }
+        if(total===0) emptyBin("bin-ones","ones");
+      } else if(step===2){
+        // 算十位：满十的10根已捆成“新的一捆”移到十位栏（金色 newbundle），个位只剩 digitOnes 根（绿）
+        // 十位栏点亮
+        binT.classList.add("active");
+        // 原有捆(绿) + 新捆(金)
+        for(let i=0;i<at+bt;i++) binT.appendChild(makeBundle("res"));
+        if(m.carry===1) binT.appendChild(makeBundle("newbundle"));
+        if(at+bt+m.carry===0) emptyBin("bin-tens","tens");
+        // 个位剩 digitOnes
+        for(let i=0;i<m.digitOnes;i++) binO.appendChild(makeStick("res"));
+        if(m.digitOnes===0) emptyBin("bin-ones","ones");
+      } else {
+        // 结果：十位 digitTens 捆全绿、个位 digitOnes 散全绿
+        for(let i=0;i<m.digitTens;i++) binT.appendChild(makeBundle("res"));
+        if(m.digitTens===0) emptyBin("bin-tens","tens");
+        for(let i=0;i<m.digitOnes;i++) binO.appendChild(makeStick("res"));
+        if(m.digitOnes===0) emptyBin("bin-ones","ones");
+      }
+    } else {
+      // ── 退位减：从 a 出发，拿走 b。a 的捆 at、散 ao。
+      const m=subModel(a,b);
+      if(step===0){
+        for(let i=0;i<at;i++) binT.appendChild(makeBundle(""));
+        if(at===0) emptyBin("bin-tens","tens");
+        for(let i=0;i<ao;i++) binO.appendChild(makeStick("blue"));
+        if(ao===0) emptyBin("bin-ones","ones");
+      } else if(step===1){
+        // 算个位：个位不够减 → 从十位拆一捆（breaking），个位补 10 根散（fromten）
+        binO.classList.add("active"); binT.classList.add("active");
+        // 十位：最后一捆标 breaking（正被拆），其余原样
+        for(let i=0;i<at;i++) binT.appendChild(makeBundle(i===at-1 ? "breaking" : ""));
+        if(at===0) emptyBin("bin-tens","tens");
+        // 个位：原 ao 根 + 借来的10根(fromten)，共 ao+10；其中后 bo 根标 take（要拿走）
+        const avail=ao+10;
+        for(let i=0;i<avail;i++){
+          const borrowed = i>=ao;            // 后10根是拆捆来的
+          const willTake = i>=avail-bo;       // 末尾 bo 根被拿走
+          let cls = borrowed ? "fromten" : "blue";
+          if(willTake) cls = "take";
+          binO.appendChild(makeStick(cls));
+        }
+      } else if(step===2){
+        // 个位算完：拿走 bo，剩 digitOnes（绿）。十位：拆掉的那捆没了，剩 at-1 捆，其中后 bt 捆要拿走(take)
+        binT.classList.add("active");
+        const leftT = at - 1;               // 拆走一捆后
+        for(let i=0;i<leftT;i++){
+          const willTake = i>=leftT-bt;
+          binT.appendChild(makeBundle(willTake ? "take" : "res"));
+        }
+        if(leftT===0) emptyBin("bin-tens","tens");
+        for(let i=0;i<m.digitOnes;i++) binO.appendChild(makeStick("res"));
+        if(m.digitOnes===0) emptyBin("bin-ones","ones");
+      } else {
+        // 结果：十位 digitTens 捆（绿）、个位 digitOnes 散（绿）
+        for(let i=0;i<m.digitTens;i++) binT.appendChild(makeBundle("res"));
+        if(m.digitTens===0) emptyBin("bin-tens","tens");
+        for(let i=0;i<m.digitOnes;i++) binO.appendChild(makeStick("res"));
+        if(m.digitOnes===0) emptyBin("bin-ones","ones");
+      }
+    }
+  }
+
+  // ═══════ 竖式 ═══════
+  function paintVform(){
+    const a=st.a,b=st.b,step=st.step,add=isAdd();
+    const m=model();
+    $("v-op1").textContent=""; $("v-op").textContent=M().opCh;
+    $("a-tens").textContent=tens(a); $("a-ones").textContent=ones(a);
+    $("b-tens").textContent=tens(b); $("b-ones").textContent=ones(b);
+
+    // 清高亮
+    ["a-tens","a-ones","b-tens","b-ones","r-tens","r-ones","m-tens","m-ones"].forEach(id=>$(id).classList.remove("hot"));
+    const mT=$("m-tens"), mO=$("m-ones");
+    mT.innerHTML=""; mO.innerHTML="";
+    mT.classList.remove("pop"); mO.classList.remove("pop");
+
+    // 结果格
+    const rT=$("r-tens"), rO=$("r-ones");
+    rT.classList.remove("q"); rO.classList.remove("q");
+
+    if(add){
+      // 个位标记：进位小“1”（step≥1 出现，落在十位列上方）
+      if(step>=1 && m.carry===1){ mT.innerHTML='<span class="car">'+m.carry+'</span>'; if(step===1) mT.classList.add("pop"); }
+      // 结果按步填
+      if(step<=0){ rT.innerHTML="?"; rO.innerHTML="?"; rT.classList.add("q"); rO.classList.add("q"); }
+      else if(step===1){ rO.textContent=m.digitOnes; rT.innerHTML="?"; rT.classList.add("q");
+        $("a-ones").classList.add("hot"); $("b-ones").classList.add("hot"); mO.classList.add("hot"); rO.parentElement; }
+      else if(step===2){ rO.textContent=m.digitOnes; rT.textContent=m.digitTens;
+        $("a-tens").classList.add("hot"); $("b-tens").classList.add("hot"); }
+      else { rO.textContent=m.digitOnes; rT.textContent=m.digitTens; }
+    } else {
+      // 退位：借位标记——十位数字改写。step≥1 时，a 的十位划掉、上标改写成 tens(a)-1
+      if(step>=1 && m.borrow===1){
+        $("a-tens").innerHTML='<span class="strike">'+tens(a)+'</span><span class="newtop">'+(tens(a)-1)+'</span>';
+        // 个位上方标一个小“10”提示“借来10”
+        mO.innerHTML='<span class="bor">+10</span>'; if(step===1) mO.classList.add("pop");
+      } else {
+        $("a-tens").textContent=tens(a);
+      }
+      if(step<=0){ rT.innerHTML="?"; rO.innerHTML="?"; rT.classList.add("q"); rO.classList.add("q"); }
+      else if(step===1){ rO.textContent=m.digitOnes; rT.innerHTML="?"; rT.classList.add("q");
+        $("a-ones").classList.add("hot"); $("b-ones").classList.add("hot"); mO.classList.add("hot"); }
+      else if(step===2){ rO.textContent=m.digitOnes; rT.textContent=m.digitTens;
+        $("a-tens").classList.add("hot"); $("b-tens").classList.add("hot"); }
+      else { rO.textContent=m.digitOnes; rT.textContent=m.digitTens; }
+    }
+  }
+
+  // ═══════ 说明条 ═══════
+  function paintStory(){
+    const a=st.a,b=st.b,add=isAdd(),m=model();
+    let html;
+    if(add){
+      const os=m.os;
+      if(st.step===0){
+        html=`要算 <b class="blue">${a}</b> ＋ <b class="acc">${b}</b>。<br>`+
+             `竖式要<b class="gold">个位对个位、十位对十位</b>。点「下一步」，先算个位。`;
+      } else if(st.step===1){
+        html=`<b class="gold">个位</b>：${ones(a)} ＋ ${ones(b)} ＝ <b class="grn">${os}</b>。满十了！`+
+             `把 10 根散<b class="gold">捆成一捆</b>，个位写 <b class="grn">${m.digitOnes}</b>，向十位<b class="gold">进 1</b>。`;
+      } else if(st.step===2){
+        html=`<b class="gold">十位</b>：${tens(a)} ＋ ${tens(b)}，再加上刚进来的 <b class="gold">1</b>，`+
+             `一共 <b class="grn">${m.digitTens}</b> 个十（捆）。`;
+      } else {
+        html=`合起来：<b class="grn">${m.digitTens}</b> 个十 和 <b class="grn">${m.digitOnes}</b> 个一，`+
+             `就是 <b class="grn">${m.recombine}</b>。<br>所以 <b class="blue">${a}</b> ＋ <b class="acc">${b}</b> ＝ <b class="grn">${m.recombine}</b>。`;
+      }
+    } else {
+      if(st.step===0){
+        html=`要算 <b class="blue">${a}</b> － <b class="acc">${b}</b>。<br>`+
+             `竖式对齐数位，点「下一步」，先算个位。`;
+      } else if(st.step===1){
+        html=`<b class="gold">个位</b>：${ones(a)} 不够减 ${ones(b)}。`+
+             `从十位<b class="gold">借 1</b>——拆开一捆变成 <b class="acc">10 根散</b>，`+
+             `这样个位有 ${ones(a)}＋10＝${ones(a)+10} 根，减去 ${ones(b)}，剩 <b class="grn">${m.digitOnes}</b>。`;
+      } else if(st.step===2){
+        html=`<b class="gold">十位</b>：原来 ${tens(a)} 捆，被借走 1 捆只剩 <b class="acc">${tens(a)-1}</b> 捆，`+
+             `再减去 ${tens(b)} 捆，剩 <b class="grn">${m.digitTens}</b> 个十。`;
+      } else {
+        html=`合起来：<b class="grn">${m.digitTens}</b> 个十 和 <b class="grn">${m.digitOnes}</b> 个一，`+
+             `就是 <b class="grn">${m.recombine}</b>。<br>所以 <b class="blue">${a}</b> － <b class="acc">${b}</b> ＝ <b class="grn">${m.recombine}</b>。`;
+      }
+    }
+    $("story").innerHTML=html;
+  }
+
+  // ═══════ 控件 ═══════
+  function paintModes(){
+    const box=$("modes"); box.innerHTML="";
+    MODE_ORDER.forEach(k=>{
+      const el=document.createElement("span");
+      el.className="mode"+(k===st.mode?" on":"");
+      el.textContent=MODES[k].label;
+      el.addEventListener("click",()=>switchMode(k));
+      box.appendChild(el);
+    });
+  }
+  function paintChips(){
+    const box=$("chips"); box.innerHTML="试试：";
+    M().chips.forEach(([a,b])=>{
+      const el=document.createElement("span");
+      el.className="chip";
+      el.textContent=`${a}${M().opCh}${b}`;
+      el.addEventListener("click",()=>{ st.a=a; st.b=b; st.step=0; render(); });
+      box.appendChild(el);
+    });
+  }
+  function paintPick(){
+    $("s-a").value=st.a; $("s-b").value=st.b;
+    const fa=(st.a-10)/(99-10)*100, fb=(st.b-10)/(99-10)*100;
+    $("s-a").style.setProperty("--fa",fa+"%");
+    $("s-b").style.setProperty("--fb",fb+"%");
+    $("pv-a").textContent=st.a; $("pv-b").textContent=st.b;
+    $("note").textContent=M().note;
+  }
+  function paintDots(){
+    const box=$("dots"); box.innerHTML="";
+    const labels=["摆数","算个位","算十位","出结果"];
+    for(let i=0;i<TOTAL_STEPS;i++){
+      const d=document.createElement("div");
+      d.className="dot"+(i===st.step?" on":(i<st.step?" done":""));
+      d.title=labels[i];
+      box.appendChild(d);
+    }
+  }
+  function paintSteps(){
+    $("btn-prev").disabled = st.step===0;
+    $("btn-next").disabled = st.step===TOTAL_STEPS-1;
+    $("btn-next").textContent = st.step===2 ? "出结果 ›" : "下一步 ›";
+  }
+
+  // ═══════ 合法化 ═══════
+  function normalize(){
+    const [a,b]=M().snap(st.a, st.b);
+    st.a=a; st.b=b;
+  }
+  function switchMode(k){
+    st.mode=k; st.step=0;
+    const [da,db]=MODES[k].chips[0];
+    st.a=da; st.b=db;
+    normalize();
+    render();
+  }
+
+  function render(){
+    normalize();
+    paintModes();
+    paintVform();
+    paintYard();
+    paintStory();
+    paintDots();
+    paintSteps();
+    paintPick();
+    paintChips();
+  }
+
+  // ═══════ 事件 ═══════
+  $("btn-next").addEventListener("click",()=>{ if(st.step<TOTAL_STEPS-1){st.step++; render();} });
+  $("btn-prev").addEventListener("click",()=>{ if(st.step>0){st.step--; render();} });
+  $("btn-reset").addEventListener("click",()=>{ st.step=0; render(); });
+  $("s-a").addEventListener("input",e=>{ st.a=+e.target.value; st.step=0; render(); });
+  $("s-b").addEventListener("input",e=>{ st.b=+e.target.value; st.step=0; render(); });
+  window.addEventListener("keydown",e=>{
+    if(e.key==="ArrowRight"){ if(st.step<TOTAL_STEPS-1){st.step++; render(); e.preventDefault();} }
+    if(e.key==="ArrowLeft"){ if(st.step>0){st.step--; render(); e.preventDefault();} }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

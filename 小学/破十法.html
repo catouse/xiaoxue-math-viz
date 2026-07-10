@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>破十法 · 20以内退位减法</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:680px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(720px,100%)}
+
+  .algo{text-align:center;font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;margin-bottom:8px;letter-spacing:.02em}
+  .algo .a{color:var(--blue)} .algo .b{color:var(--accent)} .algo .op{color:var(--ink-faint);margin:0 .18em}
+  .algo .res{color:var(--green)}
+  .algo .res.hidden{color:var(--ink-faint);opacity:.5}
+
+  /* 十格阵 —— 与凑十法完全同一套视觉语言 */
+  .frames{display:flex;justify-content:center;align-items:flex-start;gap:clamp(16px,4vw,42px);
+    margin:clamp(20px,4vw,34px) 0;flex-wrap:wrap}
+  .frame-col{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .frame-label{font-weight:700;font-size:.95rem;color:var(--ink-soft)}
+  .frame-label .n{font-weight:800;font-size:1.15rem}
+  .tenframe{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);
+    gap:6px;padding:8px;background:#efe7d6;border-radius:14px;border:2px solid var(--paper-line);
+    transition:border-color .3s,background .3s}
+  /* 满十的那个十格：破开前用蓝底强调它是"一个十" */
+  .tenframe.the-ten{border-color:var(--blue);background:var(--blue-wash)}
+  /* 破开瞬间：边框变橙，示意"这个十被拆了" */
+  .tenframe.breaking{border-color:var(--accent);background:var(--accent-wash)}
+  .cell{width:clamp(30px,7vw,44px);height:clamp(30px,7vw,44px);border-radius:50%;
+    background:#e4dac6;border:2px dashed #cdbfa4;display:flex;align-items:center;justify-content:center;
+    transition:background .3s,border-color .3s,transform .3s}
+  .dot{width:76%;height:76%;border-radius:50%;transform:scale(0);
+    transition:transform .32s cubic-bezier(.34,1.56,.64,1),background .3s,opacity .3s}
+  .cell.filled .dot{transform:scale(1)}
+  .cell.a-color .dot{background:var(--blue)}   /* "十"里的点：蓝 */
+  .cell.b-color .dot{background:var(--gold)}    /* 散的个位：金 */
+  /* 被从十里拿走的点：橙色高亮，然后淡出 */
+  .cell.taken .dot{background:var(--accent);box-shadow:0 0 0 3px var(--accent-wash)}
+  .cell.taken.gone .dot{opacity:.16;transform:scale(.72)}
+  .cell.taken.gone{border-color:var(--accent-soft);border-style:dashed}
+  /* 减完后十里剩下的点：绿（结果的一部分） */
+  .cell.keep .dot{background:var(--green)}
+  /* 散个位并入结果时也转绿 */
+  .cell.g-color .dot{background:var(--green)}
+
+  .minus-sign{align-self:center;font-size:2rem;font-weight:800;color:var(--ink-faint);padding-top:38px}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:3.4em;margin:6px 0 22px;color:var(--ink-soft);
+    font-size:1.06rem;line-height:1.6;transition:opacity .25s}
+  .story b.blue{color:var(--blue)} .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* 步骤按钮 */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 18px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover{background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 选题 */
+  .pick{display:flex;flex-direction:column;gap:14px;align-items:center;border-top:1px dashed var(--paper-line);padding-top:24px}
+  .pick .row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .pick .row .lab{font-weight:700;color:var(--ink-soft);min-width:3.6em;text-align:right}
+  .pick .val{font-size:1.4rem;font-weight:800;min-width:1.6em;text-align:center}
+  .pick .val.a{color:var(--blue)} .pick .val.b{color:var(--accent)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(240px,60vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--blue) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--accent) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--blue)} .r-b::-webkit-slider-thumb{border-color:var(--accent)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:5px 13px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .note{text-align:center;color:var(--gold);font-weight:700;font-size:.92rem;min-height:1.3em;margin-top:6px}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">一年级下册 · 20以内退位减法</div>
+    <h1>破十法：不够减，就<em>拆开那个十</em></h1>
+    <p class="sub">13 减 8，个位 3 不够减 8 怎么办？<br><b>把一个十破开</b>：先从 10 里减 8，剩下的再和散着的合起来。</p>
+  </header>
+
+  <div class="stage">
+    <div class="algo" id="algo"></div>
+
+    <div class="frames">
+      <div class="frame-col">
+        <div class="frame-label">一个<span class="n" style="color:var(--blue)">十</span></div>
+        <div class="tenframe" id="frame-a"></div>
+      </div>
+      <div class="minus-sign">和</div>
+      <div class="frame-col">
+        <div class="frame-label">散的 <span id="lab-ones" class="n" style="color:var(--gold)">3</span> 个</div>
+        <div class="tenframe" id="frame-b"></div>
+      </div>
+    </div>
+
+    <div class="story" id="story"></div>
+
+    <div class="steps">
+      <button id="btn-prev">‹ 上一步</button>
+      <button id="btn-next" class="primary">下一步 ›</button>
+      <button id="btn-reset">↺ 重来</button>
+    </div>
+
+    <div class="pick">
+      <div class="row">
+        <span class="lab">被减数</span>
+        <input type="range" class="r-a" id="s-a" min="11" max="18" value="13" step="1">
+        <span class="val a" id="v-a">13</span>
+      </div>
+      <div class="row">
+        <span class="lab">减&nbsp;数</span>
+        <input type="range" class="r-b" id="s-b" min="2" max="9" value="8" step="1">
+        <span class="val b" id="v-b">8</span>
+      </div>
+      <div class="chips">
+        试试：
+        <span class="chip" data-a="13" data-b="8">13-8</span>
+        <span class="chip" data-a="15" data-b="7">15-7</span>
+        <span class="chip" data-a="11" data-b="9">11-9</span>
+        <span class="chip" data-a="16" data-b="8">16-8</span>
+        <span class="chip" data-a="12" data-b="5">12-5</span>
+      </div>
+      <div class="note" id="note"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const frameA = $("frame-a"), frameB = $("frame-b");
+
+  // 状态：a = 被减数[11,18]，b = 减数[2,9]；step 0~3
+  const st = { a: 13, b: 8, step: 0 };
+  // 派生量（破十法）
+  const ones     = () => st.a - 10;          // 散着的个位数（13→3）
+  const fromTen  = () => 10 - st.b;           // 从十里减 b 后，十里剩下的（10-8=2）
+  const result   = () => fromTen() + ones();  // 结果 = 十里剩的 + 散的
+  const needBorrow = () => (st.a % 10) < st.b;// 个位是否不够减
+
+  // 建 10 个格子
+  function buildFrame(frame){
+    frame.innerHTML = "";
+    for(let i=0;i<10;i++){
+      const c = document.createElement("div");
+      c.className = "cell";
+      const d = document.createElement("div");
+      d.className = "dot";
+      c.appendChild(d);
+      frame.appendChild(c);
+    }
+  }
+  buildFrame(frameA); buildFrame(frameB);
+  const cellsA = () => [...frameA.children];
+  const cellsB = () => [...frameB.children];
+
+  // 左框（那个十）后 b 个格子代表要拿走的（从满十的末尾往前取）
+  function paint(){
+    const b = st.b, on = ones(), ft = fromTen(), step = st.step;
+
+    cellsA().forEach(c=>c.className="cell");
+    cellsB().forEach(c=>c.className="cell");
+    frameA.className = "tenframe";
+    frameB.className = "tenframe";
+
+    // 散的个位：始终显示在右框（前 on 个），并入结果后转绿
+    const onesClass = step>=3 ? "g-color" : "b-color";
+    cellsB().forEach((c,i)=>{ if(i<on){ c.classList.add("filled", onesClass); } });
+
+    if(step === 0){
+      // 原始：左框满 10 个蓝（一个完整的十）；标记"the-ten"强调它是一个十
+      frameA.classList.add("the-ten");
+      cellsA().forEach(c=> c.classList.add("filled","a-color"));
+    } else if(step === 1){
+      // 破十：边框变橙，末尾 b 个点标为将被拿走（橙、尚未淡出）
+      frameA.classList.add("breaking");
+      cellsA().forEach((c,i)=>{
+        c.classList.add("filled","a-color");
+        if(i >= 10 - b){ c.classList.remove("a-color"); c.classList.add("taken"); }
+      });
+    } else if(step === 2){
+      // 减完：拿走的 b 个淡出(gone)，十里剩下的 ft 个变绿(keep)
+      frameA.classList.add("breaking");
+      cellsA().forEach((c,i)=>{
+        if(i < ft){ c.classList.add("filled","keep"); }
+        else { c.classList.add("filled","taken","gone"); }
+      });
+    } else { // step 3：合起来。左框剩绿 ft，右框散的也转绿 on
+      cellsA().forEach((c,i)=>{
+        if(i < ft){ c.classList.add("filled","keep"); }
+        else { c.classList.add("filled","taken","gone"); }
+      });
+    }
+  }
+
+  function updateAlgo(){
+    const a=st.a,b=st.b,ft=fromTen(),on=ones(),r=result(),step=st.step;
+    let resHtml;
+    if(step>=3) resHtml = `<span class="res">${r}</span>`;
+    else resHtml = `<span class="res hidden">?</span>`;
+    // 分解显示：10-b=ft, ft+on=r
+    let mid = "";
+    if(step>=1){
+      const rightPart = step>=3
+        ? `<b style="color:var(--green)">${ft}</b>+<b style="color:var(--gold)">${on}</b>=<b style="color:var(--green)">${r}</b>`
+        : `<b style="color:var(--green)">${ft}</b>+<b style="color:var(--gold)">${on}</b>`;
+      mid = ` &nbsp;<span style="font-size:.62em;color:var(--ink-faint)">（10−${b}=${ft}，${rightPart}）</span>`;
+    }
+    $("algo").innerHTML =
+      `<span class="a">${a}</span><span class="op">−</span><span class="b">${b}</span><span class="op">=</span>${resHtml}${mid}`;
+  }
+
+  function updateStory(){
+    const a=st.a,b=st.b,on=ones(),ft=fromTen(),r=result();
+    const map = {
+      0: `<b class="blue">${a}</b> 就是「<b class="blue">一个十</b>」和「散着的 <b class="gold">${on}</b> 个」。<br>要减 <b class="acc">${b}</b>，可散的只有 <b class="gold">${on}</b> 个——不够减！`,
+      1: `不够减，就<b class="acc">把那个十破开</b>。<br>从这 <b class="blue">10</b> 个里拿走 <b class="acc">${b}</b> 个（标出来的）。`,
+      2: `拿走 <b class="acc">${b}</b> 个后，十里还剩 <b class="grn">${ft}</b> 个。<br>（也就是 10 − ${b} = <b class="grn">${ft}</b>）`,
+      3: `再把这 <b class="grn">${ft}</b> 个和散着的 <b class="gold">${on}</b> 个合起来，<br>就是 <b class="grn">${ft}</b> + <b class="gold">${on}</b> = <b class="grn">${r}</b>。这就是破十法：<b class="acc">不够减，先拆开那个十</b>。`
+    };
+    $("story").innerHTML = map[st.step];
+  }
+
+  function updateButtons(){
+    $("btn-prev").disabled = st.step===0;
+    $("btn-next").disabled = st.step===3;
+    $("btn-next").textContent = st.step===2 ? "合起来 ›" : "下一步 ›";
+  }
+
+  function render(){
+    // 滑块填充
+    $("s-a").style.setProperty("--fa", ((st.a-11)/(18-11)*100)+"%");
+    $("s-b").style.setProperty("--fb", ((st.b-2)/(9-2)*100)+"%");
+    $("v-a").textContent = st.a; $("v-b").textContent = st.b;
+    $("lab-ones").textContent = ones();
+
+    if(!needBorrow()){
+      $("note").textContent = `${st.a} 的个位 ${st.a%10} 够减 ${st.b}，直接 ${st.a%10}−${st.b} 就行，用不着破十`;
+    } else {
+      $("note").textContent = "";
+    }
+    paint(); updateAlgo(); updateStory(); updateButtons();
+  }
+
+  // 事件
+  $("btn-next").addEventListener("click", ()=>{ if(st.step<3){st.step++; render();} });
+  $("btn-prev").addEventListener("click", ()=>{ if(st.step>0){st.step--; render();} });
+  $("btn-reset").addEventListener("click", ()=>{ st.step=0; render(); });
+
+  function setAB(a,b){ st.a=a; st.b=b; st.step=0; render(); }
+  $("s-a").addEventListener("input", e=> setAB(+e.target.value, st.b));
+  $("s-b").addEventListener("input", e=> setAB(st.a, +e.target.value));
+  document.querySelectorAll(".chip").forEach(ch=>{
+    ch.addEventListener("click", ()=> setAB(+ch.dataset.a, +ch.dataset.b));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

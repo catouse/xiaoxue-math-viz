@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>认识图形(一) · 立体图形分类</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+
+    /* 四类各配一个柔和标识色（取自纸墨变量族） */
+    --c-cuboid:  var(--blue);   --cw-cuboid:  var(--blue-wash);
+    --c-cube:    var(--accent); --cw-cube:    var(--accent-wash);
+    --c-cyl:     var(--gold);   --cw-cyl:     #f1e3c4;
+    --c-ball:    var(--green);  --cw-ball:    #d9ecdd;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(860px,100%)}
+
+  /* 提示条 */
+  .hint{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;
+    text-align:center;min-height:2.6em;margin:2px 0 clamp(16px,2.5vw,24px);
+    color:var(--ink-soft);font-size:1.04rem;line-height:1.5;transition:color .2s}
+  .hint b.blue{color:var(--blue)} .hint b.acc{color:var(--accent)}
+  .hint b.grn{color:var(--green)} .hint b.gold{color:var(--gold)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  /* 物体托盘 */
+  .tray-wrap{margin-bottom:clamp(18px,3vw,26px)}
+  .tray-title{font-weight:700;color:var(--ink-soft);font-size:.95rem;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px}
+  .tray-title .dotmark{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .tray{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:clamp(8px,1.4vw,14px);
+    background:#efe7d6;border:2px dashed #d7c9ac;border-radius:20px;padding:clamp(12px,2vw,18px);
+    min-height:120px;transition:background .25s}
+  .tray.empty-done{background:#e7efe4;border-color:#bcd6c0;border-style:solid}
+
+  .obj{position:relative;background:#fdfaf3;border:2px solid var(--paper-line);border-radius:16px;
+    padding:10px 6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  .obj:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(43,58,85,.12);border-color:var(--accent-soft)}
+  .obj svg{width:clamp(50px,10vw,62px);height:clamp(50px,10vw,62px);display:block;overflow:visible}
+  .obj .name{font-size:.86rem;font-weight:700;color:var(--ink-soft)}
+  .obj.selected{border-color:var(--accent);background:#fff5ef;box-shadow:0 0 0 3px var(--accent-wash);transform:translateY(-3px)}
+  .obj.shake{animation:shake .4s cubic-bezier(.36,.07,.19,.97)}
+  .obj.placed{animation:pop-out .34s ease forwards;pointer-events:none}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}
+    30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+  @keyframes pop-out{0%{transform:scale(1);opacity:1}60%{transform:scale(1.12)}100%{transform:scale(.3);opacity:0}}
+
+  /* 四个筐 */
+  .bins{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.6vw,16px)}
+  @media(max-width:640px){.bins{grid-template-columns:repeat(2,1fr)}}
+  .bin{--c:var(--ink);--cw:var(--paper-line);
+    background:#fdfaf3;border:2px solid var(--paper-line);border-radius:18px;
+    padding:14px 12px 12px;cursor:pointer;display:flex;flex-direction:column;gap:8px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent}
+  .bin[data-cat="长方体"]{--c:var(--c-cuboid);--cw:var(--cw-cuboid)}
+  .bin[data-cat="正方体"]{--c:var(--c-cube);  --cw:var(--cw-cube)}
+  .bin[data-cat="圆柱"]  {--c:var(--c-cyl);   --cw:var(--cw-cyl)}
+  .bin[data-cat="球"]    {--c:var(--c-ball);  --cw:var(--cw-ball)}
+  .bin:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(43,58,85,.12);border-color:var(--c)}
+  .bin.aiming{border-color:var(--c);box-shadow:0 0 0 3px var(--cw);background:linear-gradient(180deg,#fff,var(--cw))}
+  .bin.flash{animation:binflash .5s ease}
+  .bin.highlight{border-color:var(--c);box-shadow:0 0 0 3px var(--cw)}
+  @keyframes binflash{0%{box-shadow:0 0 0 0 var(--c)}40%{box-shadow:0 0 0 6px var(--cw)}100%{box-shadow:0 0 0 0 transparent}}
+
+  .bin-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  .bin-name{font-weight:800;font-size:1.06rem;color:var(--c)}
+  .bin-count{font-weight:800;font-size:.92rem;color:var(--ink-faint);white-space:nowrap}
+  .bin-count b{color:var(--c)}
+  .bin-count.full b{color:var(--green)}
+  .bin-desc{font-size:.8rem;line-height:1.45;color:var(--ink-soft)}
+  /* 筐里已收物体的小图标区 */
+  .bin-slots{display:flex;flex-wrap:wrap;gap:5px;min-height:34px;align-content:flex-start;
+    padding-top:8px;border-top:1px dashed var(--paper-line)}
+  .slot{width:30px;height:30px;border-radius:9px;background:var(--cw);border:1px solid transparent;
+    display:flex;align-items:center;justify-content:center;transform:scale(0);
+    animation:slot-in .34s cubic-bezier(.34,1.56,.64,1) forwards}
+  .slot svg{width:22px;height:22px;overflow:visible}
+  @keyframes slot-in{to{transform:scale(1)}}
+  .bin-check{margin-left:2px;color:var(--green);font-weight:800;opacity:0;transition:opacity .3s}
+  .bin.done .bin-check{opacity:1}
+  .bin.done{background:linear-gradient(180deg,#fff,var(--cw))}
+
+  /* 控制条 */
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(18px,3vw,26px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+
+  /* 完成横幅 */
+  .banner{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1);margin-top:8px}
+  .banner.show{grid-template-rows:1fr;margin-top:clamp(16px,2.5vw,22px)}
+  .banner-inner{min-height:0}
+  .banner .card{background:linear-gradient(180deg,#eef6ee,#e2efe4);border:1px solid #c4dcc8;
+    border-radius:18px;padding:16px 20px;text-align:center;color:var(--ink)}
+  .banner .card .big{font-size:1.15rem;font-weight:800;color:var(--green)}
+  .banner .card .small{margin-top:6px;color:var(--ink-soft);font-size:.96rem;line-height:1.55}
+  .banner .card b.blue{color:var(--blue)}.banner .card b.acc{color:var(--accent)}
+  .banner .card b.gold{color:var(--gold)}.banner .card b.grn{color:var(--green)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">一年级上册 · 认识图形(一)</div>
+    <h1>把它们<em>按形状分一分</em></h1>
+    <p class="sub">桌上摆着好多东西。<b>先点一个物体，再点它该去的筐。</b><br>看看谁像盒子、谁四四方方、谁能滚、谁圆滚滚——一类一类归好。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 动态提示 -->
+    <div class="hint" id="hint"></div>
+
+    <!-- 物体托盘 -->
+    <div class="tray-wrap">
+      <div class="tray-title"><span class="dotmark"></span><span id="tray-label">还没归类的东西（点一个选中它）</span></div>
+      <div class="tray" id="tray"></div>
+    </div>
+
+    <!-- 四个筐 -->
+    <div class="bins" id="bins"></div>
+
+    <div class="controls">
+      <button id="btn-reset">↺ 全部倒出来，重新分</button>
+    </div>
+
+    <!-- 完成横幅 -->
+    <div class="banner" id="banner">
+      <div class="banner-inner"><div class="card">
+        <div class="big">全部分对啦！🎉</div>
+        <div class="small" id="banner-text"></div>
+      </div></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+
+  /* ============================================================
+     数据模型：与 verify_shapes.mjs 完全一致（已 node 断言全过）
+     每个物体 → 唯一正确类别 ∈ {长方体,正方体,圆柱,球}
+     ============================================================ */
+  const BINS = [
+    { cat:"长方体", desc:"像盒子。长长的、有平平的面，放着稳稳的。" },
+    { cat:"正方体", desc:"6个面一样大，方方正正，怎么摆都一个样。" },
+    { cat:"圆柱",   desc:"上下是两个圆，横着能滚，竖着能立。" },
+    { cat:"球",     desc:"圆滚滚，没有平的面，往哪儿都能滚。" },
+  ];
+  const OBJECTS = [
+    { id:"toothpaste", label:"牙膏盒", cat:"长方体", shape:"cuboid" },
+    { id:"brick",      label:"砖头",   cat:"长方体", shape:"cuboid" },
+    { id:"book",       label:"厚书",   cat:"长方体", shape:"cuboid" },
+    { id:"rubik",      label:"魔方",   cat:"正方体", shape:"cube"   },
+    { id:"dice",       label:"骰子",   cat:"正方体", shape:"cube"   },
+    { id:"gift",       label:"方礼盒", cat:"正方体", shape:"cube"   },
+    { id:"can",        label:"易拉罐", cat:"圆柱",   shape:"cyl"    },
+    { id:"cup",        label:"水杯",   cat:"圆柱",   shape:"cyl"    },
+    { id:"battery",    label:"电池",   cat:"圆柱",   shape:"cyl"    },
+    { id:"ball",       label:"皮球",   cat:"球",     shape:"ball"   },
+    { id:"globe",      label:"地球仪", cat:"球",     shape:"ball"   },
+    { id:"orange",     label:"橙子",   cat:"球",     shape:"ball"   },
+  ];
+  // 每类总数（用于计数校验，运行期不改）
+  const TOTAL = {};
+  BINS.forEach(b => TOTAL[b.cat] = OBJECTS.filter(o => o.cat === b.cat).length);
+
+  /* ============================================================
+     SVG 简笔画：立体感等距图。颜色走纸墨色系 + 少量点缀。
+     size: 'full'（托盘大图）或 'mini'（筐内小图）。
+     每个都画出立体感：正方体/长方体见三面；圆柱椭圆顶+矩形身；球带高光。
+     ============================================================ */
+  function svgFor(shape, id, size){
+    const S = size === "mini" ? 26 : 62;
+    const box = 62; // 统一坐标系，靠外层缩放
+    let inner = "";
+    // 颜色（柔和）
+    const paper = "#fdfaf3";
+    switch(shape){
+      case "cuboid": inner = cuboid(id); break;
+      case "cube":   inner = cube(id);   break;
+      case "cyl":    inner = cyl(id);    break;
+      case "ball":   inner = ball(id);   break;
+    }
+    return `<svg viewBox="0 0 ${box} ${box}" width="${S}" height="${S}" aria-hidden="true">${inner}</svg>`;
+  }
+
+  // —— 长方体（可见 顶面+正面+右侧面 三个面，扁长盒子）——
+  function cuboid(id){
+    // 各物体换个主色，仍柔和
+    const skin = {
+      toothpaste:{f:"#e7edf5",t:"#f2f5fb",s:"#cdd9ea",stripe:"#d9613b"},
+      brick:     {f:"#e2b79a",t:"#eccbb4",s:"#cf9d7d",stripe:null},
+      book:      {f:"#cfe0ef",t:"#e0ecf6",s:"#b4cbe2",stripe:"#3f78b5"}
+    }[id] || {f:"#dfe6f0",t:"#eef2f8",s:"#c7d3e4",stripe:null};
+    const stripe = skin.stripe
+      ? `<rect x="16" y="30" width="26" height="5" rx="2" fill="${skin.stripe}" opacity=".85"/>` : "";
+    const bookLines = id==="book"
+      ? `<line x1="46.5" y1="30" x2="52.5" y2="26.5" stroke="#9fb6cf" stroke-width="1"/>
+         <line x1="46.5" y1="35" x2="52.5" y2="31.5" stroke="#9fb6cf" stroke-width="1"/>
+         <line x1="46.5" y1="40" x2="52.5" y2="36.5" stroke="#9fb6cf" stroke-width="1"/>` : "";
+    return `
+      <g stroke="#2b3a55" stroke-width="1.6" stroke-linejoin="round">
+        <!-- 顶面 -->
+        <path d="M14 24 L38 18 L54 24 L30 30 Z" fill="${skin.t}"/>
+        <!-- 正面 -->
+        <path d="M14 24 L30 30 L30 46 L14 40 Z" fill="${skin.f}"/>
+        <!-- 右侧面 -->
+        <path d="M30 30 L54 24 L54 40 L30 46 Z" fill="${skin.s}"/>
+      </g>
+      ${stripe}${bookLines}`;
+  }
+
+  // —— 正方体（三面等大，真正方）——
+  function cube(id){
+    const skin = {
+      rubik:{t:"#f2f5fb",f:"#f6ded3",s:"#e3ebf5", grid:true, gt:"#e89a7f", gf:"#d9613b", gs:"#3f78b5"},
+      dice: {t:"#fbfbf7",f:"#f4efe4",s:"#e8e1d2", pips:true},
+      gift: {t:"#f7ddcf",f:"#eccbb9",s:"#e0b8a3", ribbon:true}
+    }[id] || {t:"#f2f5fb",f:"#f6ede4",s:"#e6ddce"};
+    // 顶 (16,20)(31,13)(46,20)(31,27) 正 (16,20)(31,27)(31,45)(16,38) 右 (31,27)(46,20)(46,38)(31,45)
+    let deco = "";
+    if(skin.grid){
+      deco = `
+        <line x1="21.3" y1="24.3" x2="36.3" y2="17.3" stroke="#c9b79c" stroke-width=".8"/>
+        <line x1="26.6" y1="26.6" x2="41.6" y2="19.6" stroke="#c9b79c" stroke-width=".8"/>
+        <line x1="21" y1="31.8" x2="21" y2="40" stroke="#b98a72" stroke-width=".8"/>
+        <line x1="26" y1="33.6" x2="26" y2="42" stroke="#b98a72" stroke-width=".8"/>
+        <line x1="36" y1="24" x2="36" y2="42" stroke="#9fb6cf" stroke-width=".8"/>
+        <line x1="41" y1="21.5" x2="41" y2="40" stroke="#9fb6cf" stroke-width=".8"/>`;
+    }
+    if(skin.pips){
+      deco = `
+        <circle cx="22" cy="34.5" r="1.7" fill="#2b3a55"/>
+        <circle cx="27.6" cy="40" r="1.7" fill="#2b3a55"/>
+        <circle cx="38.5" cy="30" r="1.6" fill="#d9613b"/>`;
+    }
+    if(skin.ribbon){
+      deco = `
+        <path d="M31 13 L31 45" stroke="#d9613b" stroke-width="2.4" fill="none" opacity=".9"/>
+        <path d="M16 20 L46 20" stroke="#d9613b" stroke-width="2.4" fill="none" opacity=".55"/>
+        <path d="M28 12 q3 -5 6 0 q-3 -1 -3 3 q0 -4 -3 -3Z" fill="#d9613b" opacity=".9"/>`;
+    }
+    return `
+      <g stroke="#2b3a55" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M16 20 L31 13 L46 20 L31 27 Z" fill="${skin.t}"/>
+        <path d="M16 20 L31 27 L31 45 L16 38 Z" fill="${skin.f}"/>
+        <path d="M31 27 L46 20 L46 38 L31 45 Z" fill="${skin.s}"/>
+      </g>
+      ${deco}`;
+  }
+
+  // —— 圆柱（椭圆顶 + 矩形身 + 底部弧线）——
+  function cyl(id){
+    const skin = {
+      can:    {body:"#e6ecf3",top:"#f2f5fb",edge:"#c6d3e5",label:"#d9613b"},
+      cup:    {body:"#e3edf3",top:"#f1f6f9",edge:"#c3d6e0",label:"#3f78b5", handle:true},
+      battery:{body:"#e9e0cd",top:"#f4eeda",edge:"#d3c6a8",label:"#c8963e", tip:true}
+    }[id] || {body:"#e6ecf3",top:"#f2f5fb",edge:"#c6d3e5",label:null};
+    const label = skin.label
+      ? `<rect x="20.5" y="30" width="21" height="6" rx="1" fill="${skin.label}" opacity=".8"/>` : "";
+    const handle = skin.handle
+      ? `<path d="M41 26 q9 3 0 18" fill="none" stroke="#2b3a55" stroke-width="2.4"/>` : "";
+    const tip = skin.tip
+      ? `<rect x="27" y="14" width="8" height="3.5" rx="1.2" fill="#c9c0a8" stroke="#2b3a55" stroke-width="1.2"/>` : "";
+    return `
+      <g stroke="#2b3a55" stroke-width="1.6" stroke-linejoin="round">
+        ${tip}
+        <!-- 身体 -->
+        <path d="M20 20 L20 44 A11 4 0 0 0 42 44 L42 20 Z" fill="${skin.body}"/>
+        <!-- 顶椭圆 -->
+        <ellipse cx="31" cy="20" rx="11" ry="4" fill="${skin.top}"/>
+      </g>
+      ${label}${handle}`;
+  }
+
+  // —— 球（圆 + 高光 + 表面弧线，画出体积）——
+  function ball(id){
+    const skin = {
+      ball:  {fill:"#f4d9cd", ring:"#d9613b", type:"seam"},
+      globe: {fill:"#d3e2f0", ring:"#3f78b5", type:"globe"},
+      orange:{fill:"#f4dcbf", ring:"#c8963e", type:"citrus"}
+    }[id] || {fill:"#eae1d0", ring:"#9aa6bb", type:"seam"};
+    let deco = "";
+    if(skin.type==="seam"){
+      deco = `
+        <path d="M13 31 q18 -9 36 0" fill="none" stroke="${skin.ring}" stroke-width="1.4" opacity=".7"/>
+        <path d="M13 31 q18 9 36 0" fill="none" stroke="${skin.ring}" stroke-width="1.4" opacity=".7"/>
+        <path d="M31 13 q-9 18 0 36" fill="none" stroke="${skin.ring}" stroke-width="1.4" opacity=".5"/>`;
+    } else if(skin.type==="globe"){
+      deco = `
+        <ellipse cx="31" cy="31" rx="18" ry="7" fill="none" stroke="${skin.ring}" stroke-width="1.2" opacity=".55"/>
+        <ellipse cx="31" cy="31" rx="8" ry="18" fill="none" stroke="${skin.ring}" stroke-width="1.2" opacity=".55"/>
+        <path d="M22 22 q5 3 4 8 q4 2 3 7" fill="#5c9a6a" opacity=".55"/>
+        <path d="M38 26 q-3 4 1 7" fill="#5c9a6a" opacity=".5"/>`;
+    } else {
+      deco = `
+        <circle cx="31" cy="15.5" r="2" fill="#7f9a5c" opacity=".8"/>
+        <path d="M31 15 q0 3 -1 4" stroke="#7f9a5c" stroke-width="1.2" fill="none" opacity=".7"/>
+        <circle cx="25" cy="30" r=".8" fill="${skin.ring}" opacity=".5"/>
+        <circle cx="36" cy="27" r=".8" fill="${skin.ring}" opacity=".5"/>
+        <circle cx="33" cy="37" r=".8" fill="${skin.ring}" opacity=".5"/>`;
+    }
+    return `
+      <circle cx="31" cy="31" r="18" fill="${skin.fill}" stroke="#2b3a55" stroke-width="1.6"/>
+      ${deco}
+      <ellipse cx="24.5" cy="24" rx="5.5" ry="3.6" fill="#ffffff" opacity=".55" transform="rotate(-25 24.5 24)"/>`;
+  }
+
+  /* ============================================================
+     状态
+     ============================================================ */
+  const st = {
+    selected: null,          // 当前选中的物体 id
+    placed: {},              // id -> true（已正确归类）
+    counts: {},              // cat -> 已收数量
+  };
+  BINS.forEach(b => st.counts[b.cat] = 0);
+
+  const objById = Object.fromEntries(OBJECTS.map(o => [o.id, o]));
+
+  /* ============================================================
+     构建 DOM
+     ============================================================ */
+  const tray = $("tray"), binsEl = $("bins");
+
+  function buildTray(){
+    tray.innerHTML = "";
+    OBJECTS.forEach(o => {
+      const el = document.createElement("button");
+      el.className = "obj";
+      el.dataset.id = o.id;
+      el.type = "button";
+      el.innerHTML = `${svgFor(o.shape, o.id, "full")}<span class="name">${o.label}</span>`;
+      el.addEventListener("click", () => onObjClick(o.id));
+      tray.appendChild(el);
+    });
+  }
+
+  function buildBins(){
+    binsEl.innerHTML = "";
+    BINS.forEach(b => {
+      const el = document.createElement("div");
+      el.className = "bin";
+      el.dataset.cat = b.cat;
+      el.innerHTML = `
+        <div class="bin-head">
+          <span class="bin-name">${b.cat}<span class="bin-check">✓</span></span>
+          <span class="bin-count" id="cnt-${b.cat}"><b>0</b>/${TOTAL[b.cat]}</span>
+        </div>
+        <div class="bin-desc">${b.desc}</div>
+        <div class="bin-slots" id="slots-${b.cat}"></div>`;
+      el.addEventListener("click", () => onBinClick(b.cat));
+      binsEl.appendChild(el);
+    });
+  }
+
+  const objEl = id => tray.querySelector(`.obj[data-id="${id}"]`);
+  const binEl = cat => binsEl.querySelector(`.bin[data-cat="${cat}"]`);
+
+  /* ============================================================
+     交互
+     ============================================================ */
+  function onObjClick(id){
+    if(st.placed[id]) return;
+    // 切换选中
+    if(st.selected === id){ clearSelection(); setHintForSelection(); return; }
+    clearSelection();
+    st.selected = id;
+    objEl(id).classList.add("selected");
+    updateAiming();
+    setHintForSelection();
+  }
+
+  function clearSelection(){
+    if(st.selected){ const e = objEl(st.selected); if(e) e.classList.remove("selected"); }
+    st.selected = null;
+    binsEl.querySelectorAll(".bin.aiming").forEach(b => b.classList.remove("aiming"));
+  }
+
+  function clearHighlights(){
+    binsEl.querySelectorAll(".bin.highlight").forEach(b => b.classList.remove("highlight"));
+    tray.querySelectorAll(".obj.selected").forEach(o => { /* 保留选中态另处理 */ });
+  }
+
+  // 选中一个物体时，把四个筐都轻轻标为"可投"（不泄露答案，四个都亮）
+  function updateAiming(){
+    binsEl.querySelectorAll(".bin").forEach(b => b.classList.add("aiming"));
+  }
+
+  function onBinClick(cat){
+    // 情况 A：手上有选中的物体 → 尝试归类
+    if(st.selected){
+      const o = objById[st.selected];
+      if(o.cat === cat){
+        placeCorrect(o, cat);
+      } else {
+        rejectWrong(o, cat);
+      }
+      return;
+    }
+    // 情况 B：没选物体 → 高亮该类已收的物体 + 说明
+    clearHighlights();
+    const b = binEl(cat);
+    b.classList.add("highlight");
+    setTimeout(() => b.classList.remove("highlight"), 1200);
+    const info = BINS.find(x => x.cat === cat);
+    setHint(`<b class="${colorClass(cat)}">${cat}</b>：${info.desc}
+      已经收了 <b class="${colorClass(cat)}">${st.counts[cat]}</b> / ${TOTAL[cat]} 个。`);
+  }
+
+  function placeCorrect(o, cat){
+    st.placed[o.id] = true;
+    st.counts[cat]++;
+    const oe = objEl(o.id);
+    oe.classList.add("placed");
+    // 动画后从托盘移除
+    setTimeout(() => { if(oe && oe.parentNode) oe.parentNode.removeChild(oe); refreshTrayState(); }, 320);
+
+    // 往筐里放一个小图标
+    const slot = document.createElement("span");
+    slot.className = "slot";
+    slot.innerHTML = svgFor(o.shape, o.id, "mini");
+    $(`slots-${cat}`).appendChild(slot);
+
+    // 计数 & 完成态
+    updateCount(cat);
+    const be = binEl(cat);
+    be.classList.add("flash");
+    setTimeout(() => be.classList.remove("flash"), 500);
+    if(st.counts[cat] === TOTAL[cat]) be.classList.add("done");
+
+    clearSelection();
+    setHint(`对啦！<b class="${colorClass(cat)}">${o.label}</b> 是 <b class="${colorClass(cat)}">${cat}</b>。👍`, "good");
+
+    checkAllDone();
+  }
+
+  function rejectWrong(o, wrongCat){
+    const oe = objEl(o.id);
+    oe.classList.remove("shake"); void oe.offsetWidth; oe.classList.add("shake");
+    const be = binEl(wrongCat);
+    // 温和提示：不直接给答案，引导再看看
+    setHint(`再看看～ <b class="acc">${o.label}</b> 放进 <b class="${colorClass(wrongCat)}">${wrongCat}</b> 好像不太像。
+      它是什么形状呢？`, "warn");
+  }
+
+  function updateCount(cat){
+    const el = $(`cnt-${cat}`);
+    el.innerHTML = `<b>${st.counts[cat]}</b>/${TOTAL[cat]}`;
+    if(st.counts[cat] === TOTAL[cat]) el.classList.add("full");
+    else el.classList.remove("full");
+  }
+
+  function refreshTrayState(){
+    const left = OBJECTS.filter(o => !st.placed[o.id]).length;
+    $("tray-label").textContent = left > 0
+      ? `还没归类的东西：${left} 个（点一个选中它）`
+      : `托盘空啦，全部归好了！`;
+    tray.classList.toggle("empty-done", left === 0);
+  }
+
+  function checkAllDone(){
+    const total = OBJECTS.length;
+    const done = Object.keys(st.placed).length;
+    if(done === total){
+      // 计数守恒自检（运行期再确认一次）
+      const sum = BINS.reduce((s,b) => s + st.counts[b.cat], 0);
+      const okConserve = (sum === total) && BINS.every(b => st.counts[b.cat] === TOTAL[b.cat]);
+      $("banner-text").innerHTML =
+        `一共 <b class="grn">${total}</b> 个物体，正好分成四类：` +
+        `<b class="blue">长方体 ${st.counts["长方体"]}</b>、` +
+        `<b class="acc">正方体 ${st.counts["正方体"]}</b>、` +
+        `<b class="gold">圆柱 ${st.counts["圆柱"]}</b>、` +
+        `<b class="grn">球 ${st.counts["球"]}</b>` +
+        (okConserve ? "，不多不少，刚刚好。" : "。");
+      $("banner").classList.add("show");
+      setHint(`太棒了！所有东西都按形状归好类了。🎉`, "good");
+    }
+  }
+
+  /* ============================================================
+     提示文案
+     ============================================================ */
+  function colorClass(cat){
+    return {"长方体":"blue","正方体":"acc","圆柱":"gold","球":"grn"}[cat] || "";
+  }
+  function setHint(html, tone){
+    const h = $("hint");
+    h.className = "hint" + (tone ? " " + tone : "");
+    h.innerHTML = html;
+  }
+  function setHintForSelection(){
+    if(st.selected){
+      const o = objById[st.selected];
+      setHint(`选中了 <b class="acc">${o.label}</b>。它该放进哪个筐？点下面的筐试试。`);
+    } else {
+      setDefaultHint();
+    }
+  }
+  function setDefaultHint(){
+    const left = OBJECTS.filter(o => !st.placed[o.id]).length;
+    if(left === 0){ setHint(`太棒了！所有东西都按形状归好类了。🎉`, "good"); return; }
+    setHint(`先<b class="acc">点一个物体</b>选中它，再<b class="blue">点它该去的筐</b>。
+      也可以直接点筐，看看这一类有什么特点。`);
+  }
+
+  /* ============================================================
+     重置
+     ============================================================ */
+  function reset(){
+    st.selected = null;
+    st.placed = {};
+    BINS.forEach(b => st.counts[b.cat] = 0);
+    buildTray();
+    BINS.forEach(b => {
+      $(`slots-${b.cat}`).innerHTML = "";
+      updateCount(b.cat);
+      binEl(b.cat).classList.remove("done","flash","highlight","aiming");
+    });
+    $("banner").classList.remove("show");
+    refreshTrayState();
+    setDefaultHint();
+  }
+
+  $("btn-reset").addEventListener("click", reset);
+
+  // 点击空白处取消选中（更顺手）
+  document.addEventListener("click", (e) => {
+    if(!st.selected) return;
+    if(e.target.closest(".obj") || e.target.closest(".bin")) return;
+    clearSelection();
+    setHintForSelection();
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  buildTray();
+  buildBins();
+  refreshTrayState();
+  setDefaultHint();
+})();
+</script>
+</body>
+</html>

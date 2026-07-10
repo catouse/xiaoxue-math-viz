@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>长方形和正方形 · 周长就是绕一圈的长</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:760px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+  .sub b{color:var(--ink);font-weight:700}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3.2vw,36px);width:min(820px,100%)}
+
+  /* 形状切换 */
+  .switch{display:flex;justify-content:center;gap:10px;margin-bottom:clamp(14px,2.4vw,20px)}
+  .switch button{border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1rem;color:var(--ink-soft);padding:9px 22px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .switch button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,58,85,.10)}
+  .switch button.on{border-color:var(--blue);color:var(--blue);background:var(--blue-wash);
+    box-shadow:0 0 0 3px #cfe0f0}
+
+  /* 大牌子：当前周长 */
+  .verdict{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:clamp(12px,2vw,18px)}
+  .verdict .peri{display:inline-flex;align-items:baseline;gap:10px;
+    font-size:clamp(1.25rem,4vw,1.6rem);font-weight:800;line-height:1;
+    padding:9px 22px;border-radius:999px;color:var(--green);background:#e0efe3;border:2px solid #bcd6c0}
+  .verdict .peri .num{font-size:1.5em;color:var(--green)}
+  .verdict .peri .lap-len{color:var(--accent);transition:opacity .2s}
+  .verdict .note{color:var(--ink-faint);font-size:.9rem;min-height:1.2em;text-align:center}
+  .verdict .note b{color:var(--accent)}
+
+  /* 舞台画面 */
+  .canvas-wrap{position:relative;width:100%;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:20px;overflow:hidden;touch-action:none}
+  svg.board{display:block;width:100%;height:auto;user-select:none;touch-action:none}
+  .grabhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none;
+    color:var(--ink-faint);font-size:.82rem;transition:opacity .3s}
+  .grabhint.hide{opacity:0}
+
+  /* 走一圈按钮组 */
+  .walk{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2.6vw,22px)}
+  .walk button{border:2px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:800;font-size:1rem;color:var(--ink-soft);padding:10px 22px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .walk button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(43,58,85,.10)}
+  .walk button.go{border-color:var(--accent);color:var(--accent)}
+  .walk button.go:hover{background:#fff5ef}
+  .walk button.ghost{font-size:.94rem;font-weight:700}
+  .walk button.ghost:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .walk button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+
+  /* 拖动滑杆 */
+  .controls{margin-top:clamp(16px,2.6vw,22px);display:flex;flex-direction:column;gap:14px}
+  .ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+  .ctl .lab{font-weight:800;font-size:.98rem;display:inline-flex;align-items:center;gap:8px;min-width:64px}
+  .ctl .lab .tag{width:11px;height:11px;border-radius:50%;flex:none;background:var(--gold)}
+  .ctl input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:999px;
+    background:linear-gradient(90deg,var(--gold) 0%,var(--gold) var(--fill,50%),#eadfc7 var(--fill,50%),#eadfc7 100%);
+    outline:none;cursor:pointer}
+  .ctl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;
+    border-radius:50%;background:#fdfaf3;border:3px solid var(--gold);cursor:grab;box-shadow:0 2px 6px rgba(43,58,85,.18)}
+  .ctl input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fdfaf3;
+    border:3px solid var(--gold);cursor:grab;box-shadow:0 2px 6px rgba(43,58,85,.18)}
+  .ctl .val{font-weight:800;font-size:1.02rem;color:var(--gold);min-width:56px;text-align:right}
+  .ctl.locked{opacity:.5}
+  .ctl.locked input{cursor:default}
+
+  /* 预设 */
+  .chips{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(14px,2.4vw,20px)}
+  .chips button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.92rem;color:var(--ink-soft);padding:8px 16px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .chips button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+
+  /* 公式推导小卡 */
+  .facts{margin-top:clamp(18px,3vw,26px);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:600px){.facts{grid-template-columns:1fr}}
+  .fact{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;padding:15px 17px}
+  .fact h3{font-size:.98rem;font-weight:800;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .fact h3 .tag{width:9px;height:9px;border-radius:50%;flex:none}
+  .fact p{font-size:.9rem;line-height:1.6;color:var(--ink-soft)}
+  .fact.f-rect h3 .tag{background:var(--blue)}
+  .fact.f-square h3 .tag{background:var(--green)}
+  .fact b.acc{color:var(--accent)} .fact b.blue{color:var(--blue)}
+  .fact b.grn{color:var(--green)} .fact b.gold{color:var(--gold)}
+  /* 公式行：随当前数字变化 */
+  .formula{margin-top:10px;font-size:1.02rem;font-weight:800;color:var(--ink);
+    background:#fff;border:1px dashed var(--paper-line);border-radius:12px;padding:10px 12px;
+    line-height:1.7;text-align:center}
+  .formula .len{color:var(--gold)} .formula .wid{color:var(--gold)}
+  .formula .side{color:var(--gold)} .formula .res{color:var(--green)}
+  .formula .op{color:var(--ink-faint);padding:0 3px}
+
+  /* 特征说明 */
+  .feature{margin-top:clamp(14px,2.4vw,18px);background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:16px;padding:14px 17px;font-size:.92rem;line-height:1.65;color:var(--ink-soft)}
+  .feature b.blue{color:var(--blue)} .feature b.grn{color:var(--green)} .feature b.acc{color:var(--accent)}
+  .feature b.ink{color:var(--ink)}
+
+  /* 底部一句话 */
+  .summary{margin-top:clamp(16px,2.6vw,22px);text-align:center;color:var(--ink-soft);
+    font-size:.98rem;line-height:1.65;max-width:680px;margin-left:auto;margin-right:auto}
+  .summary b.acc{color:var(--accent)} .summary b.blue{color:var(--blue)}
+  .summary b.grn{color:var(--green)} .summary b.gold{color:var(--gold)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">三年级上册 · 长方形和正方形</div>
+    <h1>周长，就是<em>绕一圈</em>的长</h1>
+    <p class="sub">让小蚂蚁沿着红色边框走一整圈，<b>它走过的路，就是这个图形的周长</b>。<br>
+      拖动长和宽，看看一圈的长怎么变；周长的公式，就藏在这一圈里。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 形状切换 -->
+    <div class="switch">
+      <button id="sw-rect" class="on" type="button">长方形</button>
+      <button id="sw-square" type="button">正方形</button>
+    </div>
+
+    <!-- 大牌子：当前周长 -->
+    <div class="verdict">
+      <span class="peri">
+        <span>周长 =</span>
+        <span class="num" id="peri-num">26</span>
+        <span>厘米</span>
+        <span class="lap-len" id="lap-len"></span>
+      </span>
+      <span class="note" id="verdict-note">点下面的「让小蚂蚁走一圈」，看看它走了多长</span>
+    </div>
+
+    <!-- 画面 -->
+    <div class="canvas-wrap">
+      <svg class="board" id="svg" viewBox="0 0 640 440" aria-label="一个可以拖动的长方形，蚂蚁沿边走一圈">
+        <defs>
+          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M30 0 L0 0 0 30" fill="none" stroke="#efe6d3" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="640" height="440" fill="url(#grid)"/>
+
+        <!-- 图形填充（淡淡蓝底，暗示"面在里面"，但主角是边） -->
+        <rect id="fillrect" fill="var(--blue-wash)" fill-opacity=".35" rx="4"/>
+
+        <!-- 底层：完整边框（浅色，蚂蚁未走的部分） -->
+        <rect id="outline" fill="none" stroke="var(--blue)" stroke-width="5"
+              stroke-opacity=".28"/>
+        <!-- 上层：蚂蚁已经走过的轨迹（橙色，逐渐画满一圈）。
+             用 path 精确控制起点=左上角、方向=顺时针，和蚂蚁完全同步 -->
+        <path id="trail" fill="none" stroke="var(--accent)" stroke-width="6"
+              stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 长、宽标注（金色） -->
+        <g id="dims" font-family="inherit" font-weight="800" font-size="20" fill="var(--gold)">
+          <text id="lab-top" text-anchor="middle">长</text>
+          <text id="lab-right" text-anchor="middle">宽</text>
+          <text id="lab-bottom" text-anchor="middle">长</text>
+          <text id="lab-left" text-anchor="middle">宽</text>
+        </g>
+
+        <!-- 四个角上的小直角记号 -->
+        <g id="corners" fill="none" stroke="var(--ink-soft)" stroke-width="2.4" stroke-opacity=".65"></g>
+
+        <!-- 小蚂蚁 -->
+        <g id="ant" style="display:none">
+          <circle r="11" fill="var(--accent)" stroke="#fff" stroke-width="2.5"/>
+          <circle r="4.5" fill="#fff" cx="0" cy="-2"/>
+          <circle r="2" fill="var(--ink)" cx="0" cy="-2"/>
+        </g>
+
+        <!-- 拖动把手：右下角 -->
+        <circle id="handle" fill="var(--gold)" stroke="#fff" stroke-width="3" r="14"
+                style="cursor:grab"/>
+      </svg>
+      <div class="grabhint" id="grabhint">↘ 抓住金色圆点，可以改变长和宽</div>
+    </div>
+
+    <!-- 走一圈 -->
+    <div class="walk">
+      <button id="btn-walk" class="go" type="button"><span>🐜</span> 让小蚂蚁走一圈</button>
+      <button id="btn-reset-walk" class="ghost" type="button" disabled>↺ 重走</button>
+    </div>
+
+    <!-- 滑杆 -->
+    <div class="controls">
+      <div class="ctl" id="ctl-w">
+        <span class="lab"><span class="tag"></span><span id="lab-w-txt">长</span></span>
+        <input type="range" id="rng-w" min="2" max="14" step="1" value="8">
+        <span class="val"><span id="val-w">8</span> cm</span>
+      </div>
+      <div class="ctl" id="ctl-h">
+        <span class="lab"><span class="tag"></span><span id="lab-h-txt">宽</span></span>
+        <input type="range" id="rng-h" min="2" max="10" step="1" value="5">
+        <span class="val"><span id="val-h">5</span> cm</span>
+      </div>
+    </div>
+
+    <!-- 预设 -->
+    <div class="chips" id="chips"></div>
+
+    <!-- 公式推导两张卡 -->
+    <div class="facts">
+      <div class="fact f-rect">
+        <h3><span class="tag"></span>长方形：为什么是 (长＋宽)×2</h3>
+        <p>走一圈要经过 <b class="gold">长、宽、长、宽</b> 四条边。
+          有 <b class="blue">两条长</b>、<b class="blue">两条宽</b>，
+          所以把「一条长加一条宽」算出来，再<b class="acc">乘 2</b> 就够了。</p>
+        <div class="formula" id="formula-rect"></div>
+      </div>
+      <div class="fact f-square">
+        <h3><span class="tag"></span>正方形：为什么是 边长×4</h3>
+        <p>正方形<b class="grn">四条边一样长</b>。走一圈就是
+          <b class="grn">边＋边＋边＋边</b>，四条相同的边，
+          直接<b class="acc">乘 4</b> 最快。</p>
+        <div class="formula" id="formula-square"></div>
+      </div>
+    </div>
+
+    <!-- 特征 -->
+    <div class="feature" id="feature"></div>
+
+    <!-- 一句话 -->
+    <p class="summary" id="summary"></p>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+
+  /* ============================================================
+     数学逻辑：与 verify_perimeter.mjs 完全一致
+     （node 断言 2798/2798 通过）
+     ------------------------------------------------------------
+       长方形周长 = (长+宽)×2 = 长×2 + 宽×2
+       正方形周长 = 边×4
+       走一圈四边之和 = 长+宽+长+宽 = 周长
+       全部用整数厘米。
+     ============================================================ */
+  const rectPerim   = (w, h) => (w + h) * 2;   // (长+宽)×2
+  const squarePerim = (s)    => s * 4;         // 边×4
+  const walkOneLap  = (w, h) => w + h + w + h; // 走一圈（长宽长宽）
+
+  /* ============================================================
+     状态
+     ============================================================ */
+  let shape = "rect";        // "rect" | "square"
+  let w = 8, h = 5;          // 长（横）、宽（竖），整数厘米
+  const W_MIN = 2, W_MAX = 14, H_MIN = 2, H_MAX = 10;
+  let dragging = false;
+  let walking  = false;      // 蚂蚁正在走
+  let rafId = null;
+
+  /* ============================================================
+     画面几何（viewBox 内的像素布局）
+     ============================================================ */
+  const VB = 640, VH = 440;
+  const PAD_X = 90, PAD_TOP = 70, PAD_BOT = 84; // 给标注/把手留边
+  // 每厘米对应的像素：按当前长宽在可用区域内自适应，但保持"格子近似正方形"
+  const AREA_W = VB - PAD_X * 2;      // 可用宽
+  const AREA_H = VH - PAD_TOP - PAD_BOT; // 可用高
+
+  // 计算当前矩形在画面中的像素矩形 {x,y,w,h}
+  function pixelRect(){
+    const cw = (shape === "square") ? w : w; // square 时 w=h 已同步
+    const ch = (shape === "square") ? w : h;
+    // 让最长边占满对应可用方向，另一边等比
+    const per = Math.min(AREA_W / cw, AREA_H / ch); // 每厘米像素
+    const pw = cw * per, ph = ch * per;
+    const x = (VB - pw) / 2;
+    const y = PAD_TOP + (AREA_H - ph) / 2;
+    return { x, y, w: pw, h: ph, per };
+  }
+
+  /* ============================================================
+     元素引用
+     ============================================================ */
+  const svg = $("svg");
+  const fillrect = $("fillrect"), outline = $("outline"), trail = $("trail");
+  const handle = $("handle"), ant = $("ant"), corners = $("corners");
+  const labTop = $("lab-top"), labRight = $("lab-right"),
+        labBottom = $("lab-bottom"), labLeft = $("lab-left");
+
+  /* ============================================================
+     绘制静态图形（不含蚂蚁动画进度）
+     ============================================================ */
+  function drawShape(){
+    const r = pixelRect();
+
+    // 填充 + 底层边框（矩形）
+    for (const el of [fillrect, outline]){
+      el.setAttribute("x", r.x.toFixed(1));
+      el.setAttribute("y", r.y.toFixed(1));
+      el.setAttribute("width",  r.w.toFixed(1));
+      el.setAttribute("height", r.h.toFixed(1));
+    }
+    // 轨迹用 path，几何单独设置（见 setTrailProgress）
+
+    // 把手放右下角
+    handle.setAttribute("cx", (r.x + r.w).toFixed(1));
+    handle.setAttribute("cy", (r.y + r.h).toFixed(1));
+
+    // 标注
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    const longTxt = (shape === "square") ? "边" : "长";
+    const shortTxt = (shape === "square") ? "边" : "宽";
+    const wVal = w, hVal = (shape === "square") ? w : h;
+    labTop.setAttribute("x", cx); labTop.setAttribute("y", r.y - 14);
+    labTop.textContent = `${longTxt} ${wVal}`;
+    labBottom.setAttribute("x", cx); labBottom.setAttribute("y", r.y + r.h + 30);
+    labBottom.textContent = `${longTxt} ${wVal}`;
+    labLeft.setAttribute("x", r.x - 34); labLeft.setAttribute("y", cy + 6);
+    labLeft.textContent = `${shortTxt} ${hVal}`;
+    labRight.setAttribute("x", r.x + r.w + 34); labRight.setAttribute("y", cy + 6);
+    labRight.textContent = `${shortTxt} ${hVal}`;
+
+    // 四角直角小记号
+    drawCorners(r);
+
+    // 若没在走，轨迹清空（进度0）、蚂蚁停在起点（左上角）
+    if (!walking){
+      setTrailProgress(0, r);
+      placeAntAt(0, r);
+    }
+  }
+
+  function drawCorners(r){
+    const s = 14; // 记号边长
+    const seg = (x1,y1,x2,y2,x3,y3)=>`M ${x1} ${y1} L ${x2} ${y2} L ${x3} ${y3}`;
+    const tl = seg(r.x, r.y+s, r.x, r.y, r.x+s, r.y);
+    const tr = seg(r.x+r.w-s, r.y, r.x+r.w, r.y, r.x+r.w, r.y+s);
+    const br = seg(r.x+r.w, r.y+r.h-s, r.x+r.w, r.y+r.h, r.x+r.w-s, r.y+r.h);
+    const bl = seg(r.x+s, r.y+r.h, r.x, r.y+r.h, r.x, r.y+r.h-s);
+    corners.innerHTML =
+      `<path d="${tl}"/><path d="${tr}"/><path d="${br}"/><path d="${bl}"/>`;
+  }
+
+  /* ============================================================
+     蚂蚁沿周长走：把周长像素总长按 0~1 的进度映射到边上一点
+     顺序：左上 → 右上（沿长）→ 右下（沿宽）→ 左下（沿长）→ 回左上（沿宽）
+     ============================================================ */
+  function perimeterPx(r){ return 2 * (r.w + r.h); }
+
+  // 进度 t(0~1) → 边上一点 {x,y}
+  function pointOnPerimeter(t, r){
+    const P = perimeterPx(r);
+    let d = t * P;
+    // 段1：上边（左上→右上），长 r.w
+    if (d <= r.w) return { x: r.x + d, y: r.y };
+    d -= r.w;
+    // 段2：右边（右上→右下），长 r.h
+    if (d <= r.h) return { x: r.x + r.w, y: r.y + d };
+    d -= r.h;
+    // 段3：下边（右下→左下），长 r.w
+    if (d <= r.w) return { x: r.x + r.w - d, y: r.y + r.h };
+    d -= r.w;
+    // 段4：左边（左下→左上），长 r.h
+    return { x: r.x, y: r.y + r.h - d };
+  }
+
+  function placeAntAt(t, r){
+    const p = pointOnPerimeter(t, r);
+    ant.setAttribute("transform", `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`);
+  }
+
+  // trail 的完整路径：起点=左上角，顺时针一圈（与 pointOnPerimeter 完全一致）
+  // 上边(→) 右边(↓) 下边(←) 左边(↑)。这样 stroke 的 0 长度处就在左上角，
+  // 用 stroke-dasharray "已走 剩余" 即可让红线从左上角顺时针精确长到蚂蚁脚下。
+  function trailPathD(r){
+    return `M ${r.x.toFixed(1)} ${r.y.toFixed(1)} `
+         + `L ${(r.x+r.w).toFixed(1)} ${r.y.toFixed(1)} `        // 上边→右上
+         + `L ${(r.x+r.w).toFixed(1)} ${(r.y+r.h).toFixed(1)} `  // 右边→右下
+         + `L ${r.x.toFixed(1)} ${(r.y+r.h).toFixed(1)} `        // 下边→左下
+         + `Z`;                                                  // 左边→左上闭合
+  }
+  function setTrailProgress(t, r){
+    const P = perimeterPx(r);              // 与真实周长成比例的像素总长
+    const shown = Math.max(0, Math.min(P, t * P));
+    trail.setAttribute("d", trailPathD(r));
+    trail.setAttribute("stroke-dasharray", `${shown.toFixed(2)} ${(P + 1).toFixed(2)}`);
+    trail.setAttribute("stroke-dashoffset", "0");
+  }
+
+  /* ============================================================
+     走一圈动画
+     ============================================================ */
+  const lapLenEl = $("lap-len");
+  function startWalk(){
+    if (walking) return;
+    const r = pixelRect();
+    walking = true;
+    ant.style.display = "";
+    $("btn-walk").disabled = true;
+    $("btn-reset-walk").disabled = false;
+    $("grabhint").classList.add("hide");
+    // 锁定滑杆，避免走一半改尺寸导致轨迹错位
+    $("ctl-w").classList.add("locked"); $("ctl-h").classList.add("locked");
+    $("rng-w").disabled = true; $("rng-h").disabled = true;
+
+    const peri = (shape === "square") ? squarePerim(w) : walkOneLap(w, h); // 真实厘米
+    const DURATION = 3200; // ms
+    const start = performance.now();
+
+    function frame(now){
+      let t = (now - start) / DURATION;
+      if (t >= 1) t = 1;
+      const rr = pixelRect(); // 尺寸此刻已锁定，稳定
+      setTrailProgress(t, rr);
+      placeAntAt(t, rr);
+      // 实时显示"已走的厘米数"，走满=周长
+      const walkedCm = Math.round(t * peri);
+      lapLenEl.textContent = `（已走 ${walkedCm} 厘米）`;
+      $("verdict-note").innerHTML = t < 1
+        ? `小蚂蚁正沿着边走…… 走过的红线就是周长`
+        : `走完一圈！它走了 <b>${peri}</b> 厘米，正好等于周长`;
+      if (t < 1){ rafId = requestAnimationFrame(frame); }
+      else { rafId = null; }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function resetWalk(){
+    if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
+    walking = false;
+    ant.style.display = "none";
+    lapLenEl.textContent = "";
+    $("btn-walk").disabled = false;
+    $("btn-reset-walk").disabled = true;
+    $("ctl-w").classList.remove("locked"); $("ctl-h").classList.remove("locked");
+    $("rng-w").disabled = false; $("rng-h").disabled = false;
+    $("verdict-note").innerHTML = `点上面的「让小蚂蚁走一圈」，看看它走了多长`;
+    drawShape();
+  }
+
+  /* ============================================================
+     数字 / 文案更新
+     ============================================================ */
+  function currentPerimeter(){
+    return (shape === "square") ? squarePerim(w) : rectPerim(w, h);
+  }
+
+  function updateNumbers(){
+    const peri = currentPerimeter();
+    $("peri-num").textContent = peri;
+
+    // 长方形公式行： (长 + 宽) × 2 = 周长
+    if (shape === "rect"){
+      $("formula-rect").innerHTML =
+        `(<span class="len">${w}</span><span class="op">＋</span><span class="wid">${h}</span>)`
+        + `<span class="op">×</span>2 <span class="op">=</span> <span class="res">${peri}</span> 厘米`;
+    } else {
+      $("formula-rect").innerHTML =
+        `正方形也是长方形，长宽都是 <span class="len">${w}</span>：`
+        + `(<span class="len">${w}</span><span class="op">＋</span><span class="wid">${w}</span>)`
+        + `<span class="op">×</span>2 <span class="op">=</span> <span class="res">${peri}</span>`;
+    }
+
+    // 正方形公式行： 边 × 4 = 周长
+    if (shape === "square"){
+      $("formula-square").innerHTML =
+        `<span class="side">${w}</span><span class="op">×</span>4 <span class="op">=</span> `
+        + `<span class="res">${peri}</span> 厘米`;
+    } else {
+      $("formula-square").innerHTML =
+        `四条边不一样长，用不了 ×4，要用左边的 (长＋宽)×2`;
+    }
+
+    // 特征
+    if (shape === "rect"){
+      $("feature").innerHTML =
+        `<b class="blue">长方形</b>：<b class="ink">对着的两条边一样长</b>——`
+        + `上下两条<b class="grn">长都是 ${w}</b>，左右两条<b class="grn">宽都是 ${h}</b>；`
+        + `四个角<b class="acc">都是直角</b>（角上的小方块）。`;
+    } else {
+      $("feature").innerHTML =
+        `<b class="grn">正方形</b>：<b class="ink">四条边全都一样长</b>——`
+        + `每条边都是 <b class="grn">${w}</b>；四个角也<b class="acc">都是直角</b>。`
+        + `正方形是特殊的长方形。`;
+    }
+
+    // 一句话总结
+    if (shape === "rect"){
+      $("summary").innerHTML =
+        `周长就是<b class="acc">绕一圈的长度</b>。长方形有两条长两条宽，`
+        + `所以 <b class="blue">(长＋宽)×2</b> ＝ <b class="grn">${peri}</b> 厘米。`;
+    } else {
+      $("summary").innerHTML =
+        `周长就是<b class="acc">绕一圈的长度</b>。正方形四条边一样，`
+        + `所以 <b class="grn">边×4</b> ＝ <b class="grn">${peri}</b> 厘米。`;
+    }
+
+    // 滑杆填充色
+    syncSlider("rng-w", w, W_MIN, W_MAX);
+    syncSlider("rng-h", (shape==="square"?w:h), H_MIN, H_MAX);
+    $("val-w").textContent = w;
+    $("val-h").textContent = (shape === "square") ? w : h;
+  }
+
+  function syncSlider(id, val, min, max){
+    const pct = ((val - min) / (max - min)) * 100;
+    $(id).style.setProperty("--fill", pct + "%");
+  }
+
+  /* ============================================================
+     统一刷新
+     ============================================================ */
+  function refresh(){
+    // square 模式下 h 跟随 w
+    if (shape === "square") h = w;
+    drawShape();
+    updateNumbers();
+  }
+
+  /* ============================================================
+     滑杆事件
+     ============================================================ */
+  $("rng-w").addEventListener("input", e => {
+    if (walking) return;
+    w = clampInt(+e.target.value, W_MIN, W_MAX);
+    if (shape === "square"){
+      // 正方形：让宽滑杆跟着（并保持 h 合法范围）
+      w = Math.min(w, H_MAX); // 保证画面里正方形不过高
+    }
+    refresh();
+  });
+  $("rng-h").addEventListener("input", e => {
+    if (walking) return;
+    if (shape === "square"){
+      // 正方形下拖"宽"= 改边长
+      w = clampInt(+e.target.value, Math.max(W_MIN,H_MIN), Math.min(W_MAX,H_MAX));
+    } else {
+      h = clampInt(+e.target.value, H_MIN, H_MAX);
+    }
+    refresh();
+  });
+
+  function clampInt(v, lo, hi){ v = Math.round(v); return Math.max(lo, Math.min(hi, v)); }
+
+  /* ============================================================
+     形状切换
+     ============================================================ */
+  $("sw-rect").addEventListener("click", () => setShape("rect"));
+  $("sw-square").addEventListener("click", () => setShape("square"));
+
+  function setShape(s){
+    if (walking) resetWalk();
+    shape = s;
+    $("sw-rect").classList.toggle("on", s === "rect");
+    $("sw-square").classList.toggle("on", s === "square");
+    // 正方形时把边长夹进两个滑杆的公共范围
+    if (s === "square"){
+      w = clampInt(w, Math.max(W_MIN,H_MIN), Math.min(W_MAX,H_MAX));
+      h = w;
+      $("lab-w-txt").textContent = "边长";
+      $("lab-h-txt").textContent = "边长";
+    } else {
+      $("lab-w-txt").textContent = "长";
+      $("lab-h-txt").textContent = "宽";
+    }
+    refresh();
+  }
+
+  /* ============================================================
+     走一圈按钮
+     ============================================================ */
+  $("btn-walk").addEventListener("click", startWalk);
+  $("btn-reset-walk").addEventListener("click", resetWalk);
+
+  /* ============================================================
+     预设
+     ============================================================ */
+  const CHIPS = [
+    { label: "正方形 边5", shape: "square", w: 5 },
+    { label: "长5 宽3",    shape: "rect", w: 5, h: 3 },
+    { label: "长8 宽2",    shape: "rect", w: 8, h: 2 },
+    { label: "长10 宽6",   shape: "rect", w: 10, h: 6 },
+  ];
+  const chipsBox = $("chips");
+  CHIPS.forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = c.label;
+    b.addEventListener("click", () => {
+      if (walking) resetWalk();
+      shape = c.shape;
+      $("sw-rect").classList.toggle("on", shape === "rect");
+      $("sw-square").classList.toggle("on", shape === "square");
+      if (shape === "square"){
+        w = clampInt(c.w, Math.max(W_MIN,H_MIN), Math.min(W_MAX,H_MAX)); h = w;
+        $("lab-w-txt").textContent = "边长"; $("lab-h-txt").textContent = "边长";
+      } else {
+        w = clampInt(c.w, W_MIN, W_MAX); h = clampInt(c.h, H_MIN, H_MAX);
+        $("lab-w-txt").textContent = "长"; $("lab-h-txt").textContent = "宽";
+      }
+      refresh();
+    });
+    chipsBox.appendChild(b);
+  });
+
+  /* ============================================================
+     拖动把手改尺寸（右下角）—— pointer 事件，file:// 可用
+     ============================================================ */
+  function clientToCm(clientX, clientY){
+    const rect = svg.getBoundingClientRect();
+    const sx = (clientX - rect.left) / rect.width  * VB;
+    const sy = (clientY - rect.top)  / rect.height * VH;
+    const r = pixelRect();
+    // 从当前左上角到指针，换算成厘米（用当前每厘米像素）
+    const cmW = (sx - r.x) / r.per;
+    const cmH = (sy - r.y) / r.per;
+    return { cmW, cmH };
+  }
+
+  function startDrag(e){
+    if (walking) return;
+    dragging = true;
+    handle.style.cursor = "grabbing";
+    $("grabhint").classList.add("hide");
+    try { svg.setPointerCapture(e.pointerId); } catch(_){}
+    moveDrag(e);
+    e.preventDefault();
+  }
+  function moveDrag(e){
+    if (!dragging) return;
+    const { cmW, cmH } = clientToCm(e.clientX, e.clientY);
+    if (shape === "square"){
+      // 取较大的一边作为边长，手感更顺
+      let s = Math.round(Math.max(cmW, cmH));
+      w = clampInt(s, Math.max(W_MIN,H_MIN), Math.min(W_MAX,H_MAX));
+      h = w;
+    } else {
+      w = clampInt(Math.round(cmW), W_MIN, W_MAX);
+      h = clampInt(Math.round(cmH), H_MIN, H_MAX);
+    }
+    refresh();
+    e.preventDefault();
+  }
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    handle.style.cursor = "grab";
+    try { svg.releasePointerCapture(e.pointerId); } catch(_){}
+  }
+
+  handle.addEventListener("pointerdown", startDrag);
+  svg.addEventListener("pointermove", moveDrag);
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("pointerleave", endDrag);
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  refresh();
+})();
+</script>
+</body>
+</html>

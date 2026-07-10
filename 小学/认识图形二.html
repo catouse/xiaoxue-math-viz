@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>认识图形(二) · 平面图形</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+
+    /* 5 种平面图形各配一个柔和标识色（全部取自纸墨色族，非霓虹） */
+    --c-rect:  var(--blue);   --cw-rect:  var(--blue-wash);   /* 长方形 —— 蓝 */
+    --c-sq:    var(--accent); --cw-sq:    var(--accent-wash); /* 正方形 —— 橙 */
+    --c-tri:   var(--green);  --cw-tri:   #d9ecdd;            /* 三角形 —— 绿 */
+    --c-cir:   var(--gold);   --cw-cir:   #f1e3c4;            /* 圆    —— 金 */
+    --c-para:  #8a6db0;       --cw-para:  #e6dcf0;            /* 平行四边形 —— 柔紫（仅此一处，低饱和） */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 72px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:760px;margin-bottom:clamp(18px,3vw,30px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(880px,100%)}
+
+  /* ---- 两块之间的切换标签 ---- */
+  .tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:clamp(16px,2.6vw,24px)}
+  .tab{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .tab:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(217,97,59,.25)}
+  .tab .t-sub{font-weight:600;font-size:.8rem;opacity:.85;margin-left:4px}
+
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 动态提示条（两块共用样式） */
+  .hint{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;
+    text-align:center;min-height:2.6em;margin:2px 0 clamp(16px,2.5vw,24px);
+    color:var(--ink-soft);font-size:1.04rem;line-height:1.5;transition:color .2s}
+  .hint b.rect{color:var(--c-rect)} .hint b.sq{color:var(--c-sq)} .hint b.tri{color:var(--c-tri)}
+  .hint b.cir{color:var(--c-cir)}  .hint b.para{color:var(--c-para)} .hint b.acc{color:var(--accent)}
+  .hint.good{color:var(--green)} .hint.warn{color:var(--accent)}
+
+  /* =======================================================
+     块A：拓印台
+     ======================================================= */
+  .sectitle{font-weight:700;color:var(--ink-soft);font-size:.95rem;margin-bottom:10px;
+    display:flex;align-items:center;gap:8px}
+  .sectitle .dotmark{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+
+  /* 立体图形托盘 */
+  .solids{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,1.4vw,14px);
+    background:#efe7d6;border:2px dashed #d7c9ac;border-radius:20px;padding:clamp(12px,2vw,18px);margin-bottom:clamp(16px,2.6vw,22px)}
+  @media(max-width:560px){.solids{grid-template-columns:repeat(2,1fr)}}
+  .solid{position:relative;background:#fdfaf3;border:2px solid var(--paper-line);border-radius:16px;
+    padding:10px 6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s,background .2s;
+    -webkit-tap-highlight-color:transparent;user-select:none}
+  .solid:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(43,58,85,.12);border-color:var(--accent-soft)}
+  .solid.done{border-color:var(--green);background:#f1f7f0}
+  .solid svg{width:clamp(52px,11vw,66px);height:clamp(52px,11vw,66px);display:block;overflow:visible}
+  .solid .s-name{font-size:.86rem;font-weight:700;color:var(--ink-soft)}
+  .solid .s-tip{font-size:.72rem;color:var(--ink-faint)}
+  .solid .badge{position:absolute;top:6px;right:7px;color:var(--green);font-weight:800;font-size:.9rem;opacity:0;transform:scale(.4);transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+  .solid.done .badge{opacity:1;transform:scale(1)}
+  /* 被点中要拓印的面：金色描边闪一下 */
+  .solid .face-lit{transition:opacity .2s}
+
+  /* 拓印纸 */
+  .press{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(14px,2.4vw,22px);align-items:stretch}
+  @media(max-width:600px){.press{grid-template-columns:1fr}}
+  .paper-card{background:
+      repeating-linear-gradient(0deg, transparent 0 28px, var(--paper-line) 28px 29px),
+      linear-gradient(180deg,#fffdf7,#fbf6ea);
+    border:1px solid var(--paper-line);border-radius:18px;min-height:230px;
+    display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+    box-shadow:inset 0 0 0 6px rgba(255,255,255,.35)}
+  .paper-card::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:2px;background:var(--accent-wash);opacity:.6}
+  .stamp-hint{color:var(--ink-faint);font-size:.98rem;text-align:center;padding:0 18px;line-height:1.6}
+  .stamp{opacity:0;transform:scale(.4) translateY(-18px);transition:all .5s cubic-bezier(.34,1.56,.64,1)}
+  .stamp.show{opacity:1;transform:none}
+  .stamp svg{width:clamp(120px,26vw,168px);height:clamp(120px,26vw,168px);display:block;overflow:visible}
+
+  .plane-info{background:#fdfaf3;border:1px solid var(--paper-line);border-radius:18px;
+    padding:clamp(14px,2.4vw,20px);display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .pi-empty{color:var(--ink-faint);font-size:.98rem;line-height:1.6;text-align:center}
+  .pi-tag{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:1.28rem}
+  .pi-swatch{width:16px;height:16px;border-radius:5px;border:1.5px solid rgba(43,58,85,.25)}
+  .pi-from{font-size:.92rem;color:var(--ink-soft);line-height:1.55}
+  .pi-from b{color:var(--accent)}
+  .pi-feat{font-size:.95rem;color:var(--ink);line-height:1.6;background:#f7f1e6;border-radius:12px;padding:10px 12px;border:1px dashed var(--paper-line)}
+
+  /* 五种图形小图例 */
+  .legend{margin-top:clamp(16px,2.6vw,22px);border-top:1px dashed var(--paper-line);padding-top:clamp(14px,2.4vw,18px)}
+  .legend-title{font-weight:700;color:var(--ink-soft);font-size:.9rem;margin-bottom:10px}
+  .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  @media(max-width:640px){.chips{grid-template-columns:repeat(2,1fr)}}
+  .chip{background:#fdfaf3;border:1.5px solid var(--paper-line);border-radius:14px;padding:10px 8px;
+    display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;
+    transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
+  .chip:hover{transform:translateY(-2px);box-shadow:0 7px 16px rgba(43,58,85,.1)}
+  .chip[data-k="rect"]:hover{border-color:var(--c-rect)}
+  .chip[data-k="sq"]:hover{border-color:var(--c-sq)}
+  .chip[data-k="tri"]:hover{border-color:var(--c-tri)}
+  .chip[data-k="cir"]:hover{border-color:var(--c-cir)}
+  .chip[data-k="para"]:hover{border-color:var(--c-para)}
+  .chip.lit{box-shadow:0 0 0 3px currentColor}
+  .chip[data-k="rect"].lit{color:var(--cw-rect)}
+  .chip[data-k="sq"].lit{color:var(--cw-sq)}
+  .chip[data-k="tri"].lit{color:var(--cw-tri)}
+  .chip[data-k="cir"].lit{color:var(--cw-cir)}
+  .chip[data-k="para"].lit{color:var(--cw-para)}
+  .chip svg{width:44px;height:40px;overflow:visible}
+  .chip .c-name{font-size:.86rem;font-weight:800}
+  .chip[data-k="rect"] .c-name{color:var(--c-rect)}
+  .chip[data-k="sq"] .c-name{color:var(--c-sq)}
+  .chip[data-k="tri"] .c-name{color:var(--c-tri)}
+  .chip[data-k="cir"] .c-name{color:var(--c-cir)}
+  .chip[data-k="para"] .c-name{color:var(--c-para)}
+
+  /* =======================================================
+     块B：拼组台
+     ======================================================= */
+  .recipes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:clamp(14px,2.4vw,20px)}
+  .recipe{border:1.5px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 14px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+  .recipe:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .recipe.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
+  .build-wrap{display:grid;grid-template-columns:1fr;gap:clamp(12px,2vw,18px)}
+  .board{position:relative;background:
+      linear-gradient(90deg, rgba(231,221,201,.6) 1px, transparent 1px) 0 0/34px 34px,
+      linear-gradient(0deg, rgba(231,221,201,.6) 1px, transparent 1px) 0 0/34px 34px,
+      linear-gradient(180deg,#fffdf7,#f9f3e7);
+    border:2px solid var(--paper-line);border-radius:18px;height:clamp(280px,46vw,340px);
+    touch-action:none;overflow:hidden}
+  /* 目标轮廓（拼成后的图形应落在这里） */
+  .target-outline{position:absolute;stroke-dasharray:7 6;fill:none;stroke:var(--ink-faint);stroke-width:2;opacity:.75}
+
+  .piece{position:absolute;cursor:grab;touch-action:none;filter:drop-shadow(0 4px 8px rgba(43,58,85,.16));
+    transition:filter .15s}
+  .piece:active{cursor:grabbing}
+  .piece.snapped{filter:drop-shadow(0 2px 4px rgba(43,58,85,.1))}
+  .piece polygon,.piece rect,.piece path{stroke:#2b3a55;stroke-width:2;stroke-linejoin:round}
+
+  .build-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .made{font-size:1rem;color:var(--ink-soft);line-height:1.5}
+  .made b{font-weight:800}
+  .made .rect{color:var(--c-rect)}.made .sq{color:var(--c-sq)}.made .para{color:var(--c-para)}
+  .btn-line{display:flex;gap:8px}
+  .mini-btn{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 16px;border-radius:999px;
+    transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .mini-btn:hover{border-color:var(--accent-soft);color:var(--accent)}
+
+  /* 完成横幅（两块共用） */
+  .banner{overflow:hidden;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.22,1,.36,1);margin-top:8px}
+  .banner.show{grid-template-rows:1fr;margin-top:clamp(16px,2.5vw,22px)}
+  .banner-inner{min-height:0}
+  .banner .card{background:linear-gradient(180deg,#eef6ee,#e2efe4);border:1px solid #c4dcc8;
+    border-radius:18px;padding:16px 20px;text-align:center;color:var(--ink)}
+  .banner .card .big{font-size:1.15rem;font-weight:800;color:var(--green)}
+  .banner .card .small{margin-top:6px;color:var(--ink-soft);font-size:.96rem;line-height:1.55}
+  .banner .card b.rect{color:var(--c-rect)}.banner .card b.sq{color:var(--c-sq)}
+  .banner .card b.tri{color:var(--c-tri)}.banner .card b.cir{color:var(--c-cir)}
+  .banner .card b.para{color:var(--c-para)}
+
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:clamp(16px,2.6vw,22px)}
+  .controls button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.95rem;color:var(--ink-soft);padding:10px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .controls button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">一年级下册 · 认识图形(二)</div>
+    <h1>认识<em>平面图形</em></h1>
+    <p class="sub">这次认的是<b>平的图形</b>：长方形、正方形、三角形、圆、平行四边形。<br>
+      先看它们是<b>怎么从立体图形上"印"下来的</b>，再动手<b>把小图形拼成新图形</b>。</p>
+  </header>
+
+  <div class="stage">
+    <div class="tabs">
+      <button class="tab active" id="tab-a" type="button">🖐 拓印台<span class="t-sub">面从体来</span></button>
+      <button class="tab" id="tab-b" type="button">🧩 拼组台<span class="t-sub">小图拼大图</span></button>
+    </div>
+
+    <!-- ============ 块A：拓印 ============ -->
+    <section class="panel active" id="panel-a">
+      <div class="hint" id="hintA"></div>
+
+      <div class="sectitle"><span class="dotmark"></span><span id="solids-label">点一个立体图形，把它的一个面"印"到纸上</span></div>
+      <div class="solids" id="solids"></div>
+
+      <div class="press">
+        <div class="paper-card">
+          <div class="stamp-hint" id="stamp-hint">纸还是空的。<br>点上面一个立体图形试试～</div>
+          <div class="stamp" id="stamp"></div>
+        </div>
+        <div class="plane-info" id="plane-info">
+          <div class="pi-empty">印下来的<b>平的图形</b>会出现在这里，<br>还会告诉你它叫什么、有什么特点。</div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-title">这一课要认识的 5 种平面图形（点一下看看长什么样）：</div>
+        <div class="chips" id="chips"></div>
+      </div>
+    </section>
+
+    <!-- ============ 块B：拼组 ============ -->
+    <section class="panel" id="panel-b">
+      <div class="hint" id="hintB"></div>
+
+      <div class="sectitle"><span class="dotmark"></span><span>选一种拼法，把小图形拖到虚线框里拼一拼</span></div>
+      <div class="recipes" id="recipes"></div>
+
+      <div class="build-wrap">
+        <div class="board" id="board"></div>
+        <div class="build-foot">
+          <div class="made" id="made">把两块拖进虚线框，看看拼成什么。</div>
+          <div class="btn-line">
+            <button class="mini-btn" id="btn-shuffle">↔ 打乱位置</button>
+            <button class="mini-btn" id="btn-restart">↺ 重新拼</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 完成横幅 -->
+    <div class="banner" id="banner">
+      <div class="banner-inner"><div class="card">
+        <div class="big" id="banner-big">真棒！🎉</div>
+        <div class="small" id="banner-text"></div>
+      </div></div>
+    </div>
+
+    <div class="controls">
+      <button id="btn-reset">↺ 全部从头再来</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  /* ============================================================
+     数据模型：与 verify_shapes2.mjs 逐字一致（已 node 断言 97 条全过）
+     ============================================================ */
+  // 权威的 5 种平面图形
+  const PLANE_SHAPES = ["长方形", "正方形", "三角形", "圆", "平行四边形"];
+
+  // 块A：立体 → 拓印出的平面图形
+  const SOLIDS = [
+    { id:"cuboid",   name:"长方体", face:"长方形", part:"一个面", key:"rect",
+      tip:"像盒子", feat:"四条边、四个角，对着的两条边一样长；相邻两条不一样长。" },
+    { id:"cube",     name:"正方体", face:"正方形", part:"一个面", key:"sq",
+      tip:"方方的",  feat:"四条边一样长，四个角都是方方正正的直角。" },
+    { id:"cylinder", name:"圆柱",   face:"圆",     part:"底面",   key:"cir",
+      tip:"能滚",    feat:"没有角、没有直边，边是圆圆的一整条弯线。" },
+    { id:"triprism", name:"三棱柱", face:"三角形", part:"底面",   key:"tri",
+      tip:"三个尖",  feat:"三条边、三个角，是最少边的平面图形。" },
+  ];
+
+  // 块B：基本图形 → 拼成新图形
+  const COMPOSES = [
+    { id:"two-rt-to-square", label:"2 个三角形", partCount:2, result:"正方形", resKey:"sq",
+      parts:[{shape:"三角形", kind:"等腰直角三角形", n:2}],
+      note:"两个一样的三角形，斜边拼一起 → 正方形" },
+    { id:"two-rt-to-rect", label:"2 个三角形（长）", partCount:2, result:"长方形", resKey:"rect",
+      parts:[{shape:"三角形", kind:"直角三角形", n:2}],
+      note:"两个一样的三角形，斜边拼一起 → 长方形" },
+    { id:"two-tri-to-para", label:"2 个三角形（斜）", partCount:2, result:"平行四边形", resKey:"para",
+      parts:[{shape:"三角形", kind:"一般三角形", n:2}],
+      note:"两个完全一样的三角形，一个倒过来拼 → 平行四边形" },
+    { id:"two-square-to-rect", label:"2 个正方形", partCount:2, result:"长方形", resKey:"rect",
+      parts:[{shape:"正方形", kind:"正方形", n:2}],
+      note:"两个一样的正方形并排 → 长方形" },
+    { id:"four-square-to-bigsquare", label:"4 个正方形", partCount:4, result:"正方形", resKey:"sq",
+      parts:[{shape:"正方形", kind:"正方形", n:4}],
+      note:"四个一样的正方形摆成 2×2 → 大正方形" },
+  ];
+
+  // 平面图形 key → 颜色 CSS 变量名（柔和标识色）
+  const FILL = {
+    rect:{c:"var(--c-rect)", w:"var(--cw-rect)"},
+    sq:  {c:"var(--c-sq)",   w:"var(--cw-sq)"},
+    tri: {c:"var(--c-tri)",  w:"var(--cw-tri)"},
+    cir: {c:"var(--c-cir)",  w:"var(--cw-cir)"},
+    para:{c:"var(--c-para)", w:"var(--cw-para)"},
+  };
+  const NAME2KEY = {"长方形":"rect","正方形":"sq","三角形":"tri","圆":"cir","平行四边形":"para"};
+
+  /* ============================================================
+     SVG：立体图形（等距，见几个面；要拓印的面用金色高亮）
+     统一 viewBox 0 0 72 72
+     ============================================================ */
+  function solidSVG(id){
+    const S = "#2b3a55"; // 描边
+    switch(id){
+      case "cuboid": return `
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <g stroke="${S}" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M14 30 L44 22 L60 28 L30 36 Z" fill="#eef2f8"/>
+            <path d="M14 30 L30 36 L30 54 L14 48 Z" fill="#dfe6f0"/>
+            <path d="M30 36 L60 28 L60 46 L30 54 Z" fill="#cad6e6"/>
+          </g>
+          <!-- 高亮"正面"= 长方形 -->
+          <path class="face-lit" data-solid="cuboid" d="M14 30 L30 36 L30 54 L14 48 Z"
+                fill="rgba(200,150,62,0)" stroke="var(--gold)" stroke-width="0" stroke-linejoin="round"/>
+        </svg>`;
+      case "cube": return `
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <g stroke="${S}" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M18 26 L36 18 L54 26 L36 34 Z" fill="#fae4d8"/>
+            <path d="M18 26 L36 34 L36 54 L18 46 Z" fill="#f2d0be"/>
+            <path d="M36 34 L54 26 L54 46 L36 54 Z" fill="#e8bda6"/>
+          </g>
+          <!-- 高亮"正面"= 正方形 -->
+          <path class="face-lit" data-solid="cube" d="M18 26 L36 34 L36 54 L18 46 Z"
+                fill="rgba(217,97,59,0)" stroke="var(--gold)" stroke-width="0" stroke-linejoin="round"/>
+        </svg>`;
+      case "cylinder": return `
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <g stroke="${S}" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M22 22 L22 48 A14 5 0 0 0 50 48 L50 22 Z" fill="#f4eeda"/>
+            <ellipse cx="36" cy="22" rx="14" ry="5" fill="#faf3de"/>
+          </g>
+          <!-- 高亮底面圆 -->
+          <ellipse class="face-lit" data-solid="cylinder" cx="36" cy="48" rx="14" ry="5"
+                   fill="rgba(200,150,62,0)" stroke="var(--gold)" stroke-width="0"/>
+        </svg>`;
+      case "triprism": return `
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <g stroke="${S}" stroke-width="1.8" stroke-linejoin="round">
+            <!-- 前三角面 -->
+            <path d="M20 50 L34 24 L48 50 Z" fill="#dfeee1"/>
+            <!-- 顶棱到后面的两条侧面 -->
+            <path d="M34 24 L44 20 L58 46 L48 50 Z" fill="#c8e0cc"/>
+            <path d="M20 50 L48 50 L58 46 L30 46 Z" fill="#bcd9c0"/>
+          </g>
+          <!-- 高亮前三角面 -->
+          <path class="face-lit" data-solid="triprism" d="M20 50 L34 24 L48 50 Z"
+                fill="rgba(92,154,106,0)" stroke="var(--gold)" stroke-width="0" stroke-linejoin="round"/>
+        </svg>`;
+    }
+    return "";
+  }
+
+  /* ============================================================
+     SVG：平面图形（大图=拓印结果 / 小图=图例）
+     viewBox 0 0 100 100，用 key 决定形状与填充色
+     ============================================================ */
+  function planeSVG(key, opts){
+    opts = opts || {};
+    const f = FILL[key];
+    const fill = f.w, stroke = f.c;
+    const sw = opts.mini ? 2.6 : 3;
+    let inner = "";
+    switch(key){
+      case "rect": // 长方形
+        inner = `<rect x="12" y="30" width="76" height="40" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      case "sq": // 正方形
+        inner = `<rect x="24" y="20" width="52" height="52" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      case "tri": // 三角形（等腰）
+        inner = `<polygon points="50,18 84,78 16,78" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+        break;
+      case "cir": // 圆
+        inner = `<circle cx="50" cy="48" r="30" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+        break;
+      case "para": // 平行四边形
+        inner = `<polygon points="30,28 88,28 62,72 4,72" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+        break;
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+  }
+
+  /* ============================================================
+     ============  块 A：拓印  ============
+     ============================================================ */
+  const stateA = { pressed:{} };
+  const solidsEl = $("solids");
+
+  function buildSolids(){
+    solidsEl.innerHTML = "";
+    SOLIDS.forEach(s => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "solid";
+      el.dataset.id = s.id;
+      el.innerHTML = `${solidSVG(s.id)}
+        <span class="s-name">${s.name}</span>
+        <span class="s-tip">${s.tip}</span>
+        <span class="badge">✓</span>`;
+      el.addEventListener("click", () => pressSolid(s));
+      solidsEl.appendChild(el);
+    });
+  }
+
+  function litFaceIn(el){ return el.querySelector(".face-lit"); }
+
+  function pressSolid(s){
+    const el = solidsEl.querySelector(`.solid[data-id="${s.id}"]`);
+    // 让被点的面金色亮一下
+    const face = litFaceIn(el);
+    if(face){
+      face.setAttribute("stroke-width","3");
+      face.style.opacity = "1";
+      setTimeout(() => { face.setAttribute("stroke-width","0"); }, 650);
+    }
+    // 拓印动画：把结果盖到纸上
+    const key = s.key;
+    $("stamp-hint").style.display = "none";
+    const stamp = $("stamp");
+    stamp.classList.remove("show");
+    stamp.innerHTML = planeSVG(key);
+    // 触发过渡
+    void stamp.offsetWidth;
+    stamp.classList.add("show");
+
+    // 右侧信息卡
+    const pi = $("plane-info");
+    pi.innerHTML = `
+      <div class="pi-tag" style="color:${FILL[key].c}">
+        <span class="pi-swatch" style="background:${FILL[key].w}"></span>${s.face}
+      </div>
+      <div class="pi-from">它是从 <b>${s.name}</b> 的「${s.part}」印下来的。</div>
+      <div class="pi-feat">${s.feat}</div>`;
+
+    // 标记完成
+    stateA.pressed[s.id] = true;
+    el.classList.add("done");
+
+    // 图例里对应那种也点亮一下
+    flashChip(key);
+
+    setHint("A", `印好啦！<b class="${key}">${s.name}</b> 的面是 <b class="${key}">${s.face}</b>。👍`, "good");
+    checkAdone();
+  }
+
+  function checkAdone(){
+    const total = SOLIDS.length;
+    const done = Object.keys(stateA.pressed).length;
+    $("solids-label").textContent = done < total
+      ? `点一个立体图形，把它的一个面"印"到纸上（还剩 ${total-done} 个没印过）`
+      : `四个立体图形都印过啦！`;
+    if(done === total){
+      showBanner("四种面都印出来啦！🎉",
+        `<b class="rect">长方体→长方形</b>、<b class="sq">正方体→正方形</b>、` +
+        `<b class="cir">圆柱→圆</b>、<b class="tri">三棱柱→三角形</b>。` +
+        `平的图形，都是从立体图形上"印"下来的。还有一种 <b class="para">平行四边形</b>，去<b>拼组台</b>拼给你看！`);
+      setHint("A", `全部印完！平的图形都是从立体图形的"面"来的。🎉`, "good");
+    }
+  }
+
+  /* ---- 5 种图形小图例 ---- */
+  const chipsEl = $("chips");
+  const CHIP_FEAT = {
+    rect:"4 条边、4 个直角；对边一样长。",
+    sq:"4 条边一样长、4 个直角。",
+    tri:"3 条边、3 个角。",
+    cir:"没有角，边是一整条圆弧。",
+    para:"对边平行又一样长；四个角斜斜的。",
+  };
+  const CHIP_NAME = {rect:"长方形",sq:"正方形",tri:"三角形",cir:"圆",para:"平行四边形"};
+  function buildChips(){
+    chipsEl.innerHTML = "";
+    ["rect","sq","tri","cir","para"].forEach(k => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "chip";
+      el.dataset.k = k;
+      el.innerHTML = `${planeSVG(k,{mini:true})}<span class="c-name">${CHIP_NAME[k]}</span>`;
+      el.addEventListener("click", () => {
+        flashChip(k);
+        setHint("A", `<b class="${k}">${CHIP_NAME[k]}</b>：${CHIP_FEAT[k]}`);
+      });
+      chipsEl.appendChild(el);
+    });
+  }
+  function flashChip(key){
+    const el = chipsEl.querySelector(`.chip[data-k="${key}"]`);
+    if(!el) return;
+    el.classList.remove("lit"); void el.offsetWidth; el.classList.add("lit");
+    setTimeout(() => el.classList.remove("lit"), 1100);
+  }
+
+  function setDefaultHintA(){
+    const done = Object.keys(stateA.pressed).length;
+    if(done === SOLIDS.length){ setHint("A", `全部印完！平的图形都是从立体图形的"面"来的。🎉`, "good"); return; }
+    setHint("A", `<b class="acc">点一个立体图形</b>，看看它的一个面印在纸上是什么<b>平的图形</b>。`);
+  }
+
+  /* ============================================================
+     ============  块 B：拼组（pointer 拖拽）  ============
+     ============================================================ */
+  const board = $("board");
+  const stateB = { recipe: COMPOSES[0], pieces: [], made:false };
+
+  const recipesEl = $("recipes");
+  function buildRecipes(){
+    recipesEl.innerHTML = "";
+    COMPOSES.forEach(c => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "recipe" + (c.id===stateB.recipe.id ? " active":"");
+      el.dataset.id = c.id;
+      el.textContent = c.label + " →?";
+      el.addEventListener("click", () => selectRecipe(c));
+      recipesEl.appendChild(el);
+    });
+  }
+  function selectRecipe(c){
+    stateB.recipe = c;
+    recipesEl.querySelectorAll(".recipe").forEach(b => b.classList.toggle("active", b.dataset.id===c.id));
+    layoutRecipe();
+  }
+
+  /* --- 每种拼法的几何定义 ---
+     单位：board 内像素坐标（左上原点）。
+     target = 目标轮廓；slots = 每块拼图的"归位"位置(x,y,rot) 与形状路径。
+     用一个中心区域摆目标，散乱起始位置在四周。
+  */
+  function recipeGeom(c, W, H){
+    const cx = W/2, cy = H/2;
+    const u = Math.min(W, H) * 0.20; // 基本尺度
+    // 返回 { targetPath, targetBox, slots:[{poly(base points), home:{x,y}, start:{x,y,rot}}] }
+    const G = { slots:[], target:null };
+
+    if(c.id === "two-rt-to-square" || c.id === "two-square-to-rect" && false){}
+
+    if(c.id === "two-rt-to-square"){
+      // 两个等腰直角三角形拼成边长 2u 的正方形
+      const s = 2*u;
+      const x0 = cx - s/2, y0 = cy - s/2;
+      G.target = {type:"rect", x:x0, y:y0, w:s, h:s};
+      // 三角形A：左下半（点：左上、左下、右下）
+      G.slots.push({
+        pts:[[x0,y0],[x0,y0+s],[x0+s,y0+s]],
+        key:"tri", start:{dx:-W*0.28, dy:-H*0.22, rot:0}
+      });
+      // 三角形B：右上半（点：左上、右上、右下）
+      G.slots.push({
+        pts:[[x0,y0],[x0+s,y0],[x0+s,y0+s]],
+        key:"tri", start:{dx:W*0.28, dy:H*0.22, rot:0}
+      });
+    }
+    else if(c.id === "two-rt-to-rect"){
+      // 两个直角三角形（直角边 2u × u）拼成 2u×u 长方形
+      const w = 2.4*u, h = 1.2*u;
+      const x0 = cx - w/2, y0 = cy - h/2;
+      G.target = {type:"rect", x:x0, y:y0, w:w, h:h};
+      // A：左下三角（左上、左下、右下）
+      G.slots.push({
+        pts:[[x0,y0],[x0,y0+h],[x0+w,y0+h]],
+        key:"tri", start:{dx:-W*0.28, dy:H*0.20, rot:0}
+      });
+      // B：右上三角（左上、右上、右下）
+      G.slots.push({
+        pts:[[x0,y0],[x0+w,y0],[x0+w,y0+h]],
+        key:"tri", start:{dx:W*0.28, dy:-H*0.22, rot:0}
+      });
+    }
+    else if(c.id === "two-tri-to-para"){
+      // 两个一般三角形拼成平行四边形
+      const w = 2.4*u, h = 1.4*u, sk = 0.7*u; // 倾斜量
+      const x0 = cx - (w+sk)/2, y0 = cy - h/2;
+      // 平行四边形四个顶点：左下(x0,y0+h) 右下(x0+w,y0+h) 右上(x0+w+sk,y0) 左上(x0+sk,y0)
+      const A=[x0,y0+h], B=[x0+w,y0+h], Cc=[x0+w+sk,y0], D=[x0+sk,y0];
+      G.target = {type:"poly", pts:[D,Cc,B,A]};
+      // 三角形1：D, C, A  ；三角形2：C, B, A （对角线 A-C 切开）
+      G.slots.push({ pts:[D,Cc,A], key:"tri", start:{dx:-W*0.26, dy:-H*0.24, rot:0} });
+      G.slots.push({ pts:[Cc,B,A], key:"tri", start:{dx:W*0.26, dy:H*0.22, rot:0} });
+    }
+    else if(c.id === "two-square-to-rect"){
+      // 两个正方形并排成长方形
+      const s = 1.7*u;
+      const x0 = cx - s, y0 = cy - s/2;
+      G.target = {type:"rect", x:x0, y:y0, w:2*s, h:s};
+      G.slots.push({ pts:[[x0,y0],[x0+s,y0],[x0+s,y0+s],[x0,y0+s]], key:"sq", start:{dx:-W*0.26, dy:-H*0.20, rot:0} });
+      G.slots.push({ pts:[[x0+s,y0],[x0+2*s,y0],[x0+2*s,y0+s],[x0+s,y0+s]], key:"sq", start:{dx:W*0.26, dy:H*0.20, rot:0} });
+    }
+    else if(c.id === "four-square-to-bigsquare"){
+      // 四个正方形 2×2 拼大正方形
+      const s = 1.5*u;
+      const x0 = cx - s, y0 = cy - s;
+      G.target = {type:"rect", x:x0, y:y0, w:2*s, h:2*s};
+      const cells = [[0,0],[1,0],[0,1],[1,1]];
+      const starts = [{dx:-W*0.30,dy:-H*0.26},{dx:W*0.30,dy:-H*0.26},{dx:-W*0.30,dy:H*0.24},{dx:W*0.30,dy:H*0.24}];
+      cells.forEach((cell,i) => {
+        const gx = x0 + cell[0]*s, gy = y0 + cell[1]*s;
+        G.slots.push({ pts:[[gx,gy],[gx+s,gy],[gx+s,gy+s],[gx,gy+s]], key:"sq", start:starts[i] });
+      });
+    }
+    return G;
+  }
+
+  function clearBoard(){
+    board.innerHTML = "";
+    stateB.pieces = [];
+    stateB.made = false;
+  }
+
+  function targetOutlineSVG(target){
+    // 覆盖整个 board 的 SVG，画虚线目标
+    let d = "";
+    if(target.type === "rect"){
+      d = `<rect x="${target.x}" y="${target.y}" width="${target.w}" height="${target.h}" rx="2" class="target-outline"/>`;
+    } else {
+      const pts = target.pts.map(p => p.join(",")).join(" ");
+      d = `<polygon points="${pts}" class="target-outline"/>`;
+    }
+    const W = board.clientWidth, H = board.clientHeight;
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;pointer-events:none">${d}</svg>`;
+  }
+
+  // 计算多边形外接框（用于生成可拖动的 svg piece）
+  function bbox(pts){
+    let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+    pts.forEach(([x,y])=>{minx=Math.min(minx,x);miny=Math.min(miny,y);maxx=Math.max(maxx,x);maxy=Math.max(maxy,y);});
+    return {minx,miny,maxx,maxy,w:maxx-minx,h:maxy-miny};
+  }
+
+  function layoutRecipe(){
+    clearBoard();
+    // banner 收起
+    $("banner").classList.remove("show");
+
+    const W = board.clientWidth, H = board.clientHeight;
+    const G = recipeGeom(stateB.recipe, W, H);
+    stateB._G = G;
+
+    // 目标虚线
+    board.insertAdjacentHTML("beforeend", targetOutlineSVG(G.target));
+
+    // 逐块生成 piece（一个绝对定位的 svg，内部画该多边形；用 transform 平移）
+    const pad = 6; // svg 内边距，避免描边被裁
+    G.slots.forEach((slot, idx) => {
+      const bb = bbox(slot.pts);
+      const w = bb.w + pad*2, h = bb.h + pad*2;
+      // 局部坐标：相对 bb.minx/miny，加 pad
+      const localPts = slot.pts.map(([x,y]) => [(x-bb.minx+pad).toFixed(2),(y-bb.miny+pad).toFixed(2)].join(",")).join(" ");
+      const fill = FILL[slot.key].w, stroke = FILL[slot.key].c;
+
+      const holder = document.createElement("div");
+      holder.className = "piece";
+      holder.dataset.idx = idx;
+      holder.style.width = w + "px";
+      holder.style.height = h + "px";
+      holder.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="overflow:visible">
+          <polygon points="${localPts}" fill="${fill}" stroke="${stroke}"/>
+        </svg>`;
+
+      // 归位坐标（home）：piece 左上应放到 bb.minx-pad, bb.miny-pad
+      const homeX = bb.minx - pad, homeY = bb.miny - pad;
+      // 起始散乱位置
+      let sx = homeX + slot.start.dx, sy = homeY + slot.start.dy;
+      // 夹在板内
+      sx = Math.max(2, Math.min(W - w - 2, sx));
+      sy = Math.max(2, Math.min(H - h - 2, sy));
+
+      holder.style.left = "0px"; holder.style.top = "0px";
+      const st = { el:holder, idx, homeX, homeY, x:sx, y:sy, w, h, snapped:false };
+      setPiecePos(st, sx, sy);
+      board.appendChild(holder);
+      stateB.pieces.push(st);
+
+      attachDrag(st);
+    });
+
+    setMade("把这几块拖进虚线框，看看拼成什么。");
+    setDefaultHintB();
+  }
+
+  function setPiecePos(st, x, y){
+    st.x = x; st.y = y;
+    st.el.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  function attachDrag(st){
+    const el = st.el;
+    let startX=0, startY=0, origX=0, origY=0, dragging=false, pid=null;
+
+    el.addEventListener("pointerdown", (e) => {
+      dragging = true; pid = e.pointerId;
+      el.setPointerCapture(pid);
+      startX = e.clientX; startY = e.clientY;
+      origX = st.x; origY = st.y;
+      st.snapped = false; el.classList.remove("snapped");
+      // 抬到最前
+      board.appendChild(el);
+      e.preventDefault();
+    });
+    el.addEventListener("pointermove", (e) => {
+      if(!dragging) return;
+      const W = board.clientWidth, H = board.clientHeight;
+      let nx = origX + (e.clientX - startX);
+      let ny = origY + (e.clientY - startY);
+      nx = Math.max(-8, Math.min(W - st.w + 8, nx));
+      ny = Math.max(-8, Math.min(H - st.h + 8, ny));
+      setPiecePos(st, nx, ny);
+    });
+    const end = (e) => {
+      if(!dragging) return;
+      dragging = false;
+      try{ el.releasePointerCapture(pid); }catch(_){}
+      // 吸附判定：离 home 足够近就归位
+      const dist = Math.hypot(st.x - st.homeX, st.y - st.homeY);
+      const thresh = Math.max(26, Math.min(st.w, st.h) * 0.5);
+      if(dist <= thresh){
+        setPiecePos(st, st.homeX, st.homeY);
+        st.snapped = true; el.classList.add("snapped");
+        onSnap();
+      } else {
+        st.snapped = false; el.classList.remove("snapped");
+      }
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+
+  function onSnap(){
+    const all = stateB.pieces.length > 0 && stateB.pieces.every(p => p.snapped);
+    if(all && !stateB.made){
+      stateB.made = true;
+      const c = stateB.recipe;
+      const rk = c.resKey;
+      setMade(`拼成啦！这是一个 <b class="${rk}">${c.result}</b>。`);
+      setHint("B", `👏 ${c.note.replace("→", "变成了")}。`, "good");
+      // 完成横幅
+      const partsDesc = c.parts.map(p => `${p.n} 个${p.shape}`).join(" + ");
+      showBanner(`拼出了 ${c.result}！🎉`,
+        `${partsDesc}，拼成了 1 个 <b class="${rk}">${c.result}</b>。<br>` +
+        `小图形拼一拼，就能变出新的平面图形。换上面的<b>拼法</b>再试试别的！`);
+    } else if(!all){
+      const left = stateB.pieces.filter(p => !p.snapped).length;
+      setMade(`还差 ${left} 块，继续拖到虚线框里～`);
+    }
+  }
+
+  function shuffleB(){
+    // 把没归位的块随机挪一挪；已归位的弹开
+    const W = board.clientWidth, H = board.clientHeight;
+    stateB.made = false;
+    $("banner").classList.remove("show");
+    stateB.pieces.forEach((st,i) => {
+      st.snapped = false; st.el.classList.remove("snapped");
+      const nx = 6 + Math.random()*(W - st.w - 12);
+      const ny = 6 + Math.random()*(H - st.h - 12);
+      setPiecePos(st, nx, ny);
+    });
+    setMade("打乱了！再拖进虚线框拼一次。");
+    setDefaultHintB();
+  }
+
+  function setMade(html){ $("made").innerHTML = html; }
+  function setDefaultHintB(){
+    const c = stateB.recipe;
+    setHint("B", `选的是「<b class="acc">${c.label}</b>」。把 ${c.partCount} 块图形拖到<b>虚线框</b>里拼一拼。`);
+  }
+
+  /* ============================================================
+     共用：提示、横幅、切换、重置
+     ============================================================ */
+  function setHint(which, html, tone){
+    const h = which === "A" ? $("hintA") : $("hintB");
+    h.className = "hint" + (tone ? " " + tone : "");
+    h.innerHTML = html;
+  }
+  function showBanner(big, textHTML){
+    $("banner-big").textContent = big;
+    $("banner-text").innerHTML = textHTML;
+    $("banner").classList.add("show");
+  }
+
+  // 标签切换
+  function switchTab(which){
+    const aOn = which === "A";
+    $("tab-a").classList.toggle("active", aOn);
+    $("tab-b").classList.toggle("active", !aOn);
+    $("panel-a").classList.toggle("active", aOn);
+    $("panel-b").classList.toggle("active", !aOn);
+    $("banner").classList.remove("show");
+    if(!aOn){
+      // 进入拼组台时按当前板尺寸重新布局
+      requestAnimationFrame(() => layoutRecipe());
+    }
+  }
+  $("tab-a").addEventListener("click", () => switchTab("A"));
+  $("tab-b").addEventListener("click", () => switchTab("B"));
+
+  // 全部重置
+  function resetAll(){
+    stateA.pressed = {};
+    buildSolids();
+    $("stamp").classList.remove("show");
+    $("stamp").innerHTML = "";
+    $("stamp-hint").style.display = "";
+    $("plane-info").innerHTML = `<div class="pi-empty">印下来的<b>平的图形</b>会出现在这里，<br>还会告诉你它叫什么、有什么特点。</div>`;
+    $("solids-label").textContent = `点一个立体图形，把它的一个面"印"到纸上`;
+    $("banner").classList.remove("show");
+    stateB.recipe = COMPOSES[0];
+    buildRecipes();
+    if($("panel-b").classList.contains("active")) layoutRecipe();
+    setDefaultHintA();
+    setDefaultHintB();
+  }
+
+  $("btn-reset").addEventListener("click", resetAll);
+  $("btn-restart").addEventListener("click", () => layoutRecipe());
+  $("btn-shuffle").addEventListener("click", shuffleB);
+
+  // 窗口尺寸变化时，若在拼组台则重排（保持吸附坐标正确）
+  let rz;
+  window.addEventListener("resize", () => {
+    if(!$("panel-b").classList.contains("active")) return;
+    clearTimeout(rz);
+    rz = setTimeout(() => layoutRecipe(), 200);
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  buildSolids();
+  buildChips();
+  buildRecipes();
+  setDefaultHintA();
+  setDefaultHintB();
+})();
+</script>
+</body>
+</html>

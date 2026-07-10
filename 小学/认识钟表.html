@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>认识钟表 · 整时与半时</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:680px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(22px,3.5vw,40px);width:min(680px,100%);
+    display:flex;flex-direction:column;align-items:center}
+
+  /* ── 读数区 ── */
+  .readout{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,34px);
+    margin-bottom:clamp(14px,2.5vw,24px);flex-wrap:wrap}
+  .digi{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:.02em;
+    font-size:clamp(2.6rem,9vw,3.8rem);line-height:1;color:var(--ink);
+    font-family:"DIN Alternate","Segoe UI",system-ui,sans-serif}
+  .digi .colon{color:var(--accent-soft);margin:0 .04em}
+  .cn{font-size:clamp(1.5rem,5vw,2rem);font-weight:800;color:var(--accent)}
+  .cn .half{color:var(--gold)}
+
+  /* ── 钟面 ── */
+  .clock-wrap{position:relative;width:min(360px,80vw);aspect-ratio:1;margin:6px 0 clamp(16px,3vw,26px);
+    touch-action:none;user-select:none}
+  svg{display:block;width:100%;height:100%;overflow:visible}
+  .hand-min{cursor:grab}
+  .hand-min:active{cursor:grabbing}
+  .drag-hint{fill:var(--ink-faint);font-size:12px;font-weight:700;letter-spacing:.02em}
+
+  /* ── 说明条 ── */
+  .story{text-align:center;min-height:3.2em;max-width:520px;margin:2px 0 clamp(18px,3vw,24px);
+    color:var(--ink-soft);font-size:1.06rem;line-height:1.6;transition:opacity .2s}
+  .story b.acc{color:var(--accent)} .story b.blue{color:var(--blue)}
+  .story b.grn{color:var(--green)} .story b.gold{color:var(--gold)}
+
+  /* ── 控制区 ── */
+  .controls{display:flex;flex-direction:column;gap:16px;align-items:center;width:100%;
+    border-top:1px dashed var(--paper-line);padding-top:clamp(18px,3vw,24px)}
+  .mode{display:flex;gap:8px;background:#efe7d6;padding:5px;border-radius:999px}
+  .mode button{border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;
+    font-size:.95rem;color:var(--ink-soft);padding:9px 20px;border-radius:999px;transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .mode button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 2px 6px rgba(43,58,85,.12)}
+
+  .stepper{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .stepper button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:11px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .stepper button:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .stepper button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink);min-width:9.5em}
+  .stepper button.primary:hover{background:var(--accent);border-color:var(--accent)}
+
+  /* ── 小抄卡 ── */
+  .tips{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap;justify-content:center;width:100%}
+  .tip{flex:1 1 220px;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
+    padding:14px 16px;font-size:.95rem;line-height:1.55;color:var(--ink-soft)}
+  .tip .h{font-weight:800;color:var(--ink);margin-bottom:4px;display:flex;align-items:center;gap:7px}
+  .tip .dot{width:12px;height:12px;border-radius:50%;flex:none}
+  .tip.min .dot{background:var(--accent)} .tip.hr .dot{background:var(--ink)}
+  .tip b.acc{color:var(--accent)} .tip b.ink{color:var(--ink)} .tip b.gold{color:var(--gold)}
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+
+  <header>
+    <div class="kicker">一年级上册 · 认识钟表</div>
+    <h1>认识钟表：学会看<em>整时</em>和<em>半时</em></h1>
+    <p class="sub">短短胖胖的是<b style="color:var(--ink)">时针</b>，又长又细的是<b style="color:var(--accent)">分针</b>。<br>拖动橙色的分针转一转，看看它俩是怎么一起走的。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 读数 -->
+    <div class="readout">
+      <div class="digi" id="digi"></div>
+      <div class="cn" id="cn"></div>
+    </div>
+
+    <!-- 钟面 -->
+    <div class="clock-wrap" id="wrap">
+      <svg id="clock" viewBox="0 0 300 300" aria-label="可拖动的钟面">
+        <!-- 表壳 -->
+        <circle cx="150" cy="150" r="146" fill="#fdfaf3" stroke="#e7ddc9" stroke-width="4"/>
+        <circle cx="150" cy="150" r="138" fill="none" stroke="#efe7d6" stroke-width="2"/>
+        <g id="ticks"></g>
+        <g id="numbers"></g>
+        <!-- 时针（靛蓝，短粗）-->
+        <g id="hourHand">
+          <line x1="150" y1="150" x2="150" y2="80" stroke="#2b3a55" stroke-width="9" stroke-linecap="round"/>
+        </g>
+        <!-- 分针（橙，长细）-->
+        <g id="minHand" class="hand-min">
+          <!-- 透明加粗热区，方便拖 -->
+          <line x1="150" y1="150" x2="150" y2="44" stroke="#000" stroke-opacity="0" stroke-width="34" stroke-linecap="round"/>
+          <line x1="150" y1="150" x2="150" y2="44" stroke="#d9613b" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <!-- 中心轴 -->
+        <circle cx="150" cy="150" r="9" fill="#fdfaf3" stroke="#2b3a55" stroke-width="4"/>
+        <circle cx="150" cy="150" r="3.5" fill="#d9613b"/>
+      </svg>
+    </div>
+
+    <!-- 说明 -->
+    <div class="story" id="story"></div>
+
+    <!-- 控制 -->
+    <div class="controls">
+      <div class="mode">
+        <button id="mAll" class="on">整时 + 半时</button>
+        <button id="mHour">只看整时</button>
+        <button id="mHalf">只看半时</button>
+      </div>
+      <div class="stepper">
+        <button id="prev">← 上一个</button>
+        <button id="next" class="primary">下一个 →</button>
+      </div>
+
+      <div class="tips">
+        <div class="tip hr">
+          <div class="h"><span class="dot"></span>时针（短粗）</div>
+          整时：正正好好指着一个数字。<br>
+          半时：偷偷走到<b class="ink">两个数字的正中间</b>。
+        </div>
+        <div class="tip min">
+          <div class="h"><span class="dot"></span>分针（长细）</div>
+          分针指 <b class="acc">12</b> → 是<b class="acc">整时</b>。<br>
+          分针指 <b class="gold">6</b> → 是<b class="gold">半时</b>（过了半个钟头）。
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ── 数学核心（与 verify_clock.mjs 同一套公式）──
+  // 12小时=360°，时针每小时30°、每分钟0.5°；分针每分钟6°。角度从12点顺时针为正。
+  var minuteHandAngle = function(minute){ return (minute % 60) * 6; };
+  var hourHandAngle   = function(hour, minute){ return ((hour % 12) * 30 + minute * 0.5) % 360; };
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var CX = 150, CY = 150;
+
+  // ── 画刻度 + 数字 ──
+  var ticks = document.getElementById("ticks");
+  var numbers = document.getElementById("numbers");
+  for (var i = 0; i < 60; i++){
+    var ang = i * 6 * Math.PI / 180;           // 每分钟一格
+    var big = (i % 5 === 0);
+    var rOut = 132, rIn = big ? 118 : 126;
+    var x1 = CX + rOut * Math.sin(ang), y1 = CY - rOut * Math.cos(ang);
+    var x2 = CX + rIn  * Math.sin(ang), y2 = CY - rIn  * Math.cos(ang);
+    var ln = document.createElementNS(SVG_NS, "line");
+    ln.setAttribute("x1", x1.toFixed(2)); ln.setAttribute("y1", y1.toFixed(2));
+    ln.setAttribute("x2", x2.toFixed(2)); ln.setAttribute("y2", y2.toFixed(2));
+    ln.setAttribute("stroke", big ? "#5a6b86" : "#c9bda3");
+    ln.setAttribute("stroke-width", big ? 3 : 1.5);
+    ln.setAttribute("stroke-linecap", "round");
+    ticks.appendChild(ln);
+  }
+  for (var h = 1; h <= 12; h++){
+    var a = h * 30 * Math.PI / 180;
+    var rN = 100;
+    var tx = CX + rN * Math.sin(a), ty = CY - rN * Math.cos(a);
+    var t = document.createElementNS(SVG_NS, "text");
+    t.setAttribute("x", tx.toFixed(2)); t.setAttribute("y", ty.toFixed(2));
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("dominant-baseline", "central");
+    t.setAttribute("fill", "#5a6b86");
+    t.setAttribute("font-size", "22");
+    t.setAttribute("font-weight", "800");
+    t.setAttribute("font-family", '"Noto Sans SC","PingFang SC",sans-serif');
+    t.textContent = h;
+    numbers.appendChild(t);
+  }
+
+  // ── 状态 ──
+  // 用总步数遍历。整时+半时：24 个半点（0,30,60,... 分钟，跨 12 小时）。
+  // 只看整时：12 个；只看半时：12 个。
+  var hourHandEl = document.getElementById("hourHand");
+  var minHandEl  = document.getElementById("minHand");
+  var digiEl  = document.getElementById("digi");
+  var cnEl    = document.getElementById("cn");
+  var storyEl = document.getElementById("story");
+
+  var mode = "all";        // all | hour | half
+  var idx = 3;             // 当前落在序列里的位置（初始 3:00 附近）
+
+  // 生成当前模式的时间序列，元素 = {h:1..12, m:0|30}
+  function sequence(){
+    var arr = [];
+    if (mode === "hour"){
+      for (var h = 1; h <= 12; h++) arr.push({h:h, m:0});
+    } else if (mode === "half"){
+      for (var h = 1; h <= 12; h++) arr.push({h:h, m:30});
+    } else {
+      // 整时 + 半时交替：1:00,1:30,2:00,2:30,...,12:00,12:30
+      for (var h = 1; h <= 12; h++){ arr.push({h:h, m:0}); arr.push({h:h, m:30}); }
+    }
+    return arr;
+  }
+
+  function pad(n){ return n < 10 ? "0" + n : "" + n; }
+
+  // 把指针转到某时刻（带过渡）
+  function setHands(hour, minute){
+    var ma = minuteHandAngle(minute);
+    var ha = hourHandAngle(hour, minute);
+    minHandEl.style.transform  = "rotate(" + ma + "deg)";
+    hourHandEl.style.transform = "rotate(" + ha + "deg)";
+    minHandEl.style.transformOrigin  = "150px 150px";
+    hourHandEl.style.transformOrigin = "150px 150px";
+  }
+
+  // 刷新读数 + 文案
+  function render(withTransition){
+    var seq = sequence();
+    if (idx < 0) idx = seq.length - 1;
+    if (idx >= seq.length) idx = 0;
+    var cur = seq[idx];
+
+    minHandEl.style.transition  = withTransition ? "transform .5s cubic-bezier(.34,1.4,.5,1)" : "none";
+    hourHandEl.style.transition = withTransition ? "transform .5s cubic-bezier(.34,1.4,.5,1)" : "none";
+    setHands(cur.h, cur.m);
+
+    // 电子表：h:00 / h:30
+    digiEl.innerHTML = cur.h + '<span class="colon">:</span>' + pad(cur.m);
+    // 中文
+    if (cur.m === 0){
+      cnEl.innerHTML = cur.h + '时';
+      storyEl.innerHTML = '分针指着 <b class="acc">12</b>，是<b class="acc">整时</b>。'
+        + '时针正对数字 <b class="blue">' + cur.h + '</b>，读作 <b class="acc">' + cur.h + '时</b>。';
+    } else {
+      cnEl.innerHTML = cur.h + '时<span class="half">半</span>';
+      var next = (cur.h % 12) + 1;
+      storyEl.innerHTML = '分针指着 <b class="gold">6</b>，走了半圈，是<b class="gold">半时</b>。'
+        + '时针悄悄跑到了 <b class="blue">' + cur.h + '</b> 和 <b class="blue">' + next + '</b> 的<b class="gold">正中间</b>，读作 <b class="gold">' + cur.h + '时半</b>。';
+    }
+  }
+
+  // ── 步进 ──
+  document.getElementById("next").addEventListener("click", function(){ idx++; render(true); });
+  document.getElementById("prev").addEventListener("click", function(){ idx--; render(true); });
+
+  // ── 模式切换（尽量停在同一个时刻附近，体验连贯）──
+  function switchMode(newMode, btn){
+    var seq = sequence();
+    var cur = seq[(idx % seq.length + seq.length) % seq.length];
+    mode = newMode;
+    var ns = sequence();
+    // 找到最接近当前 h 的位置
+    var best = 0, bestDiff = 99;
+    for (var k = 0; k < ns.length; k++){
+      var d = Math.abs(ns[k].h - cur.h) + (ns[k].m === cur.m ? 0 : 0.5);
+      if (d < bestDiff){ bestDiff = d; best = k; }
+    }
+    idx = best;
+    document.querySelectorAll(".mode button").forEach(function(b){ b.classList.remove("on"); });
+    btn.classList.add("on");
+    render(true);
+  }
+  document.getElementById("mAll").addEventListener("click", function(){ switchMode("all", this); });
+  document.getElementById("mHour").addEventListener("click", function(){ switchMode("hour", this); });
+  document.getElementById("mHalf").addEventListener("click", function(){ switchMode("half", this); });
+
+  // ── 拖动分针：拖到最近的整时/半时并吸附 ──
+  var svg = document.getElementById("clock");
+  var wrap = document.getElementById("wrap");
+  var dragging = false;
+
+  function pointerAngle(evt){
+    var rect = svg.getBoundingClientRect();
+    // 圆心在 viewBox 150,150 → 映射到屏幕
+    var cx = rect.left + rect.width  * (CX / 300);
+    var cy = rect.top  + rect.height * (CY / 300);
+    var px = (evt.touches ? evt.touches[0].clientX : evt.clientX);
+    var py = (evt.touches ? evt.touches[0].clientY : evt.clientY);
+    var dx = px - cx, dy = py - cy;
+    // 屏幕角度：12点为0，顺时针增大
+    var ang = Math.atan2(dx, -dy) * 180 / Math.PI;
+    if (ang < 0) ang += 360;
+    return ang;
+  }
+
+  // 拖动时：分针跟手（自由转），时针按比例联动；松手吸附到最近整/半时
+  var dragMinAngle = 0;
+  function applyFreeDrag(minuteFloat){
+    var ma = minuteHandAngle(minuteFloat);
+    // 时针联动：当前所选“小时”为基准，加上分钟带来的偏移
+    var seq = sequence();
+    var cur = seq[(idx % seq.length + seq.length) % seq.length];
+    var ha = hourHandAngle(cur.h, minuteFloat);
+    minHandEl.style.transition = "none";
+    hourHandEl.style.transition = "none";
+    minHandEl.style.transform  = "rotate(" + ma + "deg)";
+    hourHandEl.style.transform = "rotate(" + ha + "deg)";
+    minHandEl.style.transformOrigin = "150px 150px";
+    hourHandEl.style.transformOrigin = "150px 150px";
+  }
+
+  function onDown(evt){
+    // 只有点在分针附近才拖
+    dragging = true;
+    document.body.style.cursor = "grabbing";
+    onMove(evt);
+    evt.preventDefault();
+  }
+  function onMove(evt){
+    if (!dragging) return;
+    var ang = pointerAngle(evt);        // 0..360，分针角
+    var minuteFloat = ang / 6;          // 分针角 → 分钟（0..60）
+    applyFreeDrag(minuteFloat);
+    evt.preventDefault();
+  }
+  function onUp(evt){
+    if (!dragging) return;
+    dragging = false;
+    document.body.style.cursor = "";
+    // 吸附：把最后角度归到最近的“整时(0)/半时(30)”
+    var ang = lastAngle;
+    var snappedMinute = (ang >= 90 && ang < 270) ? 30 : 0;  // 分针在下半圈→半时，上半圈→整时
+    var seq = sequence();
+    var cur = seq[(idx % seq.length + seq.length) % seq.length];
+    var targetH = cur.h;
+    var targetM = snappedMinute;
+
+    // 若当前模式限制了 m，则强制对齐模式
+    if (mode === "hour") targetM = 0;
+    if (mode === "half") targetM = 30;
+
+    // 找到序列里 (targetH,targetM) 的下标
+    var ns = sequence();
+    for (var k = 0; k < ns.length; k++){
+      if (ns[k].h === targetH && ns[k].m === targetM){ idx = k; break; }
+    }
+    render(true);
+  }
+
+  // 记录最后角度，供吸附用
+  var lastAngle = 0;
+  function trackAngle(evt){ if (dragging){ lastAngle = pointerAngle(evt); } }
+
+  // 绑定：整个 clock-wrap 都能接住拖动（但视觉热区是分针）
+  wrap.addEventListener("mousedown", onDown);
+  wrap.addEventListener("touchstart", onDown, {passive:false});
+  window.addEventListener("mousemove", function(e){ trackAngle(e); onMove(e); });
+  window.addEventListener("touchmove", function(e){ trackAngle(e); onMove(e); }, {passive:false});
+  window.addEventListener("mouseup", onUp);
+  window.addEventListener("touchend", onUp);
+
+  // 键盘左右方向键也能步进（无障碍）
+  window.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight"){ idx++; render(true); }
+    else if (e.key === "ArrowLeft"){ idx--; render(true); }
+  });
+
+  // 初始
+  render(false);
+})();
+</script>
+</body>
+</html>

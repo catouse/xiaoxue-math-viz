@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简易方程 · 天平与解方程</title>
+<style>
+  :root{
+    --paper:#f5efe3; --paper-line:#e7ddc9;
+    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
+    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
+    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
+    --shadow: 20px 20px 40px rgba(43,58,85,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
+  }
+  .back-link{
+    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
+    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
+    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
+    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
+
+  header{text-align:center;max-width:720px;margin-bottom:clamp(20px,3.5vw,36px)}
+  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
+  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
+  h1 em{font-style:normal;color:var(--accent);position:relative}
+  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
+  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.62}
+
+  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(760px,100%)}
+
+  /* 选题：方程类型 + 选数 */
+  .picker{display:flex;flex-direction:column;gap:16px;align-items:center;
+    border-bottom:1px dashed var(--paper-line);padding-bottom:22px;margin-bottom:8px}
+  .type-tabs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .type-tabs button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:1rem;color:var(--ink-soft);padding:9px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .type-tabs button:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .type-tabs button.active{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .chip{background:#efe7d6;border:1px solid transparent;padding:6px 14px;border-radius:999px;
+    font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .2s;font-size:.95rem}
+  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
+  .chip.active{background:var(--accent-wash);color:var(--accent);border-color:var(--accent-soft)}
+  .sliders{display:flex;gap:clamp(16px,4vw,34px);flex-wrap:wrap;justify-content:center}
+  .slider-box{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .slider-box .lab{font-weight:700;color:var(--ink-soft);font-size:.95rem}
+  .slider-box .lab b{font-weight:800}
+  .slider-box .val{font-size:1.4rem;font-weight:800;min-width:1.6em;text-align:center}
+  .val.va{color:var(--accent)} .val.vb{color:var(--blue)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:min(180px,52vw);height:8px;border-radius:999px;
+    background:var(--paper-line);outline:none;cursor:pointer}
+  .r-a{background:linear-gradient(90deg,var(--accent) var(--fa,50%),var(--paper-line) var(--fa,50%))}
+  .r-b{background:linear-gradient(90deg,var(--blue) var(--fb,50%),var(--paper-line) var(--fb,50%))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fdfaf3;border:3px solid var(--ink);cursor:grab;box-shadow:0 3px 8px rgba(43,58,85,.28)}
+  .r-a::-webkit-slider-thumb{border-color:var(--accent)} .r-b::-webkit-slider-thumb{border-color:var(--blue)}
+  input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#fdfaf3;border:3px solid var(--ink)}
+  .r-a::-moz-range-thumb{border-color:var(--accent)} .r-b::-moz-range-thumb{border-color:var(--blue)}
+
+  /* 方程显示条 */
+  .equation{text-align:center;margin:22px 0 6px;font-size:clamp(1.7rem,6vw,2.6rem);font-weight:800;
+    letter-spacing:.02em;line-height:1.2;min-height:1.3em}
+  .equation .x{color:var(--accent)}
+  .equation .b{color:var(--blue)}
+  .equation .op{color:var(--ink-faint);margin:0 .12em}
+  .equation .eq{color:var(--ink-faint);margin:0 .2em}
+  .equation .fade{color:var(--ink-faint);opacity:.42}
+  .equation .res{color:var(--green)}
+  .equation sub{font-size:.5em;color:var(--ink-faint);font-weight:700;vertical-align:sub}
+
+  /* 天平 SVG */
+  .scale-wrap{display:flex;justify-content:center;margin:6px 0 4px}
+  svg.scale{width:min(560px,100%);height:auto;overflow:visible}
+  .beam{transition:transform .55s cubic-bezier(.34,1.3,.5,1);transform-origin:280px 96px}
+  .pan-g{transition:transform .55s cubic-bezier(.34,1.3,.5,1)}
+  .token{transition:opacity .4s ease, transform .4s ease}
+  .token.leaving{opacity:0;transform:translateY(-14px) scale(.6)}
+  .token-x rect{fill:var(--accent)}
+  .token-w rect{fill:var(--blue)}
+  .token-label{fill:#fdfaf3;font-weight:800;font-family:inherit}
+  .beam-line{stroke:var(--ink);stroke-width:9;stroke-linecap:round}
+  .stand{fill:var(--ink)}
+  .pan-plate{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round}
+  .rope{stroke:var(--ink-soft);stroke-width:2.5}
+  .pivot{fill:#fdfaf3;stroke:var(--ink);stroke-width:5}
+  .pan-cap{font-weight:800;fill:var(--ink-soft);font-family:inherit;font-size:15px}
+  .balance-tag{font-weight:800;font-family:inherit;font-size:16px}
+
+  /* 说明条 */
+  .story{text-align:center;min-height:3.2em;margin:14px auto 6px;max-width:560px;color:var(--ink-soft);
+    font-size:1.05rem;line-height:1.6;transition:opacity .25s}
+  .story b.acc{color:var(--accent)} .story b.blu{color:var(--blue)} .story b.grn{color:var(--green)} .story b.gld{color:var(--gold)}
+
+  /* 步骤按钮 */
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
+  .steps button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
+    font-weight:700;font-size:.98rem;color:var(--ink-soft);padding:11px 20px;border-radius:999px;
+    transition:all .22s cubic-bezier(.22,1,.36,1)}
+  .steps button:hover:not(:disabled){border-color:var(--accent-soft);color:var(--accent)}
+  .steps button.primary{background:var(--ink);color:#fdfaf3;border-color:var(--ink)}
+  .steps button.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+  .steps button:disabled{opacity:.4;cursor:not-allowed}
+
+  /* 进度圆点 */
+  .dots{display:flex;justify-content:center;gap:9px;margin-top:14px}
+  .dots span{width:10px;height:10px;border-radius:50%;background:var(--paper-line);transition:all .3s}
+  .dots span.on{background:var(--accent);transform:scale(1.15)}
+  .dots span.done{background:var(--green)}
+
+  /* 性质小结 */
+  .law{margin-top:20px;border-top:1px dashed var(--paper-line);padding-top:18px;
+    display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .law-card{flex:1 1 200px;max-width:320px;background:#fdfaf3;border:1px solid var(--paper-line);
+    border-radius:16px;padding:14px 16px}
+  .law-card h3{font-size:.95rem;color:var(--gold);font-weight:800;margin-bottom:6px;letter-spacing:.02em}
+  .law-card p{font-size:.92rem;color:var(--ink-soft);line-height:1.55}
+  .law-card p b{color:var(--ink)}
+
+  @media (max-width:560px){
+    .sliders{gap:20px}
+    .law-card{flex-basis:100%}
+  }
+</style>
+</head>
+<body>
+  <a href="../目录.html" class="back-link">← 返回目录</a>
+  <header>
+    <div class="kicker">五年级上册 · 简易方程</div>
+    <h1>解方程，就是保持<em>天平平衡</em>地把 x 留下</h1>
+    <p class="sub">方程是含有未知数的等式，比如 <b style="color:var(--accent)">x</b>+3=8。<br>把它想成一架天平：两边一样重才平衡。<b>两边同时加、减、乘、除同一个数</b>，天平照样平——就用这个办法，把 x 一步步单独留在一边。</p>
+  </header>
+
+  <div class="stage">
+    <!-- 选题 -->
+    <div class="picker">
+      <div class="type-tabs" id="typeTabs">
+        <button data-type="add" class="active">x + a = b</button>
+        <button data-type="mul">a · x = b</button>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="sliders" id="sliders"></div>
+    </div>
+
+    <!-- 当前方程 -->
+    <div class="equation" id="equation"></div>
+
+    <!-- 天平 -->
+    <div class="scale-wrap">
+      <svg class="scale" viewBox="0 0 560 340" xmlns="http://www.w3.org/2000/svg" aria-label="天平">
+        <!-- 底座 -->
+        <rect class="stand" x="255" y="300" width="50" height="16" rx="6"/>
+        <path class="stand" d="M268 300 L268 100 L292 100 L292 300 Z"/>
+        <!-- 平衡/倾斜提示 -->
+        <text id="balanceTag" class="balance-tag" x="280" y="30" text-anchor="middle" fill="var(--green)">平衡 · 左 = 右</text>
+        <!-- 横梁组（可微倾） -->
+        <g class="beam" id="beam">
+          <line class="beam-line" x1="80" y1="96" x2="480" y2="96"/>
+          <!-- 左臂吊绳 + 托盘 -->
+          <g class="pan-g" id="panGL">
+            <line class="rope" x1="120" y1="96" x2="120" y2="150"/>
+            <path class="pan-plate" d="M70 150 Q120 200 170 150"/>
+            <text class="pan-cap" x="120" y="238" text-anchor="middle">左盘</text>
+            <g id="panL"></g>
+          </g>
+          <!-- 右臂吊绳 + 托盘 -->
+          <g class="pan-g" id="panGR">
+            <line class="rope" x1="440" y1="96" x2="440" y2="150"/>
+            <path class="pan-plate" d="M390 150 Q440 200 490 150"/>
+            <text class="pan-cap" x="440" y="238" text-anchor="middle">右盘</text>
+            <g id="panR"></g>
+          </g>
+        </g>
+        <!-- 支点 -->
+        <circle class="pivot" cx="280" cy="96" r="12"/>
+      </svg>
+    </div>
+
+    <!-- 说明 -->
+    <div class="story" id="story"></div>
+
+    <!-- 步骤控制 -->
+    <div class="steps">
+      <button id="btnPrev">‹ 上一步</button>
+      <button id="btnNext" class="primary">下一步 ›</button>
+      <button id="btnReset">↺ 重来</button>
+    </div>
+    <div class="dots" id="dots"></div>
+
+    <!-- 等式性质小结 -->
+    <div class="law">
+      <div class="law-card">
+        <h3>等式的性质</h3>
+        <p>等式两边<b>同时加或减</b>同一个数，左右仍然相等；两边<b>同时乘或除以同一个不为 0 的数</b>，左右也仍然相等。天平就是这个道理。</p>
+      </div>
+      <div class="law-card">
+        <h3>解方程 = 孤立 x</h3>
+        <p>目标是让 <b style="color:var(--accent)">x</b> 单独站在一边。x+a=b 就<b>两边同减 a</b>；a·x=b 就<b>两边同除以 a</b>。每一步天平都保持平衡，最后一眼读出 x。</p>
+      </div>
+    </div>
+  </div>
+
+<script>
+"use strict";
+
+/* ============ 有理数（避免浮点） ============ */
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a||1;}
+function frac(n,d){d=d===undefined?1:d;if(d<0){n=-n;d=-d;}var g=gcd(n,d);return{n:n/g,d:d/g};}
+function fracStr(f){return f.d===1?(""+f.n):(f.n+"/"+f.d);}
+function fracDec(f){return f.n/f.d;}
+
+/* ============ 状态 ============ */
+var TYPE = "add";           // "add": x+a=b ; "mul": a*x=b
+var A = 3, B = 8;           // 当前 a, b
+var step = 0;               // 当前步骤 0..2
+
+var PRESETS = {
+  add: [
+    {a:3,b:8}, {a:7,b:10}, {a:5,b:12}, {a:4,b:6}
+  ],
+  mul: [
+    {a:2,b:8}, {a:3,b:12}, {a:5,b:15}, {a:2,b:9}
+  ]
+};
+
+/* ============ 解 ============ */
+function solve(){
+  if(TYPE==="add") return frac(B - A, 1);      // x = b - a
+  return frac(B, A);                            // x = b / a
+}
+
+/* ============ 每步的：方程HTML / 天平两盘内容 / 说明 ============ */
+// 天平 token：{t:'x'|'w', v:数值(用于配重与显示)}  x 方块重量=解；砝码 w 重量=1
+// 为了让天平在"代入解后"确实平衡，x 方块参与配重时用解的小数值。
+function buildSteps(){
+  var x = solve();
+  var xv = fracDec(x);
+  var steps = [];
+
+  if(TYPE==="add"){
+    // 步0：x + a = b
+    steps.push({
+      eq: eqAdd(A, B, 0),
+      L: xToken(x).concat(weights(A)),
+      R: weights(B),
+      story: "左盘放着 <b class='acc'>1 个 x 方块</b> 和 <b class='blu'>"+A+" 个砝码</b>，右盘放 <b class='blu'>"+B+" 个砝码</b>。天平平，说明 <b class='acc'>x</b>+"+A+" 和 "+B+" 一样重——这就是方程 x+"+A+"="+B+"。"
+    });
+    // 步1：两边同减 a
+    steps.push({
+      eq: eqAdd(A, B, 1),
+      L: xToken(x).concat(weights(A, A)),          // 右侧 A 个标记为"将拿走"
+      R: weights(B, A),                            // 右侧 A 个标记为"将拿走"
+      story: "想让 <b class='acc'>x</b> 单独留下，就把左盘那 "+A+" 个砝码拿掉。<b>为了保持平衡，右盘也要同时拿掉 "+A+" 个</b>——两边同时减 "+A+"，天平不动。"
+    });
+    // 步2：x = b-a
+    steps.push({
+      eq: eqAdd(A, B, 2),
+      L: xToken(x),
+      R: weights(B - A),
+      story: "现在左盘只剩 <b class='acc'>x</b>，右盘剩 <b class='grn'>"+(B-A)+" 个砝码</b>，天平依然平。所以 <b class='grn'>x = "+(B-A)+"</b>。"
+    });
+  } else {
+    // 步0：a·x = b
+    steps.push({
+      eq: eqMul(A, B, 0),
+      L: repeatX(A, x),
+      R: weights(B),
+      story: "左盘放着 <b class='acc'>"+A+" 个一样的 x 方块</b>，右盘放 <b class='blu'>"+B+" 个砝码</b>。天平平，说明 "+A+" 个 x 合起来和 "+B+" 一样重——这就是方程 "+A+"x="+B+"。"
+    });
+    // 步1：两边同除 a（分成 a 份）
+    steps.push({
+      eq: eqMul(A, B, 1),
+      L: repeatX(A, x),
+      R: weights(B),
+      story: "<b class='acc'>"+A+" 个 x</b> 对着 <b class='blu'>"+B+" 个砝码</b>。把两边都<b>平均分成 "+A+" 份</b>：左边每份是 1 个 x，右边每份是 "+fracStr(frac(B,A))+" 个砝码。<b>两边同时除以 "+A+"</b>，天平仍平。"
+    });
+    // 步2：x = b/a
+    steps.push({
+      eq: eqMul(A, B, 2),
+      L: repeatX(1, x),
+      R: weightsFrac(frac(B,A)),
+      story: bStory(x)
+    });
+  }
+  return steps;
+}
+
+function bStory(x){
+  var f = x;
+  if(f.d===1){
+    return "取其中一份：左盘 1 个 <b class='acc'>x</b>，右盘 <b class='grn'>"+f.n+" 个砝码</b>，天平平。所以 <b class='grn'>x = "+f.n+"</b>。";
+  }
+  return "取其中一份：左盘 1 个 <b class='acc'>x</b>，右盘 <b class='grn'>"+fracStr(f)+" 个砝码</b>（合 "+fracDec(f)+"），天平平。所以 <b class='grn'>x = "+fracStr(f)+" = "+fracDec(f)+"</b>。";
+}
+
+/* ---- token 生成 ---- */
+function xToken(x){ return [{t:'x', v:fracDec(x), rm:false}]; }
+function repeatX(n, x){ var a=[]; for(var i=0;i<n;i++) a.push({t:'x', v:fracDec(x), rm:false}); return a; }
+// n 个砝码，后 rmCount 个标记为"即将拿走"
+function weights(n, rmCount){
+  rmCount = rmCount||0; var a=[];
+  for(var i=0;i<n;i++) a.push({t:'w', v:1, rm:(i>=n-rmCount)});
+  return a;
+}
+// 分数个砝码：整数部分画整块，余下画一个带分数标签的小块（仅显示，配重用真实值）
+function weightsFrac(f){
+  var whole = Math.floor(f.n/f.d);
+  var remN = f.n - whole*f.d;
+  var a=[];
+  for(var i=0;i<whole;i++) a.push({t:'w', v:1, rm:false});
+  if(remN>0) a.push({t:'w', v:remN/f.d, rm:false, label:remN+"/"+f.d, frac:true});
+  return a;
+}
+
+/* ---- 方程 HTML（按步高亮/淡出/演进）---- */
+function eqAdd(a,b,s){
+  if(s===0){
+    return "<span class='x'>x</span><span class='op'>+</span>"+a+"<span class='eq'>=</span><span class='b'>"+b+"</span>";
+  }
+  if(s===1){
+    return "<span class='x'>x</span><span class='op'>+</span>"+a+"<span class='fade'>−"+a+"</span>"
+         +"<span class='eq'>=</span><span class='b'>"+b+"</span><span class='fade'>−"+a+"</span>";
+  }
+  return "<span class='x'>x</span><span class='eq'>=</span><span class='res'>"+(b-a)+"</span>";
+}
+function eqMul(a,b,s){
+  var f = frac(b,a);
+  if(s===0){
+    return "<span class='b2' style='color:var(--blue)'>"+a+"</span><span class='x'>x</span><span class='eq'>=</span><span class='b'>"+b+"</span>";
+  }
+  if(s===1){
+    return "<span style='color:var(--blue)'>"+a+"</span><span class='x'>x</span><span class='fade'>÷"+a+"</span>"
+         +"<span class='eq'>=</span><span class='b'>"+b+"</span><span class='fade'>÷"+a+"</span>";
+  }
+  var rhs = f.d===1 ? ("<span class='res'>"+f.n+"</span>")
+                    : ("<span class='res'>"+f.n+"/"+f.d+"</span><span class='fade' style='font-size:.6em'> = "+fracDec(f)+"</span>");
+  return "<span class='x'>x</span><span class='eq'>=</span>"+rhs;
+}
+
+/* ============ 渲染天平 ============ */
+var TOKEN_W = 34, TOKEN_H = 34, GAP = 8;   // token 尺寸
+// 在某个托盘组内绘制 tokens，堆成两列，底对齐托盘中心
+function renderPan(gEl, tokens, centerX){
+  gEl.innerHTML = "";
+  var perRow = 3;
+  var n = tokens.length;
+  // 每行最多 perRow 个，从底往上堆
+  var rows = Math.ceil(n/perRow) || 1;
+  var baseY = 150;   // 托盘弧线附近
+  tokens.forEach(function(tok, i){
+    var row = Math.floor(i/perRow);
+    var col = i%perRow;
+    var inThisRow = Math.min(perRow, n - row*perRow);
+    var rowW = inThisRow*TOKEN_W + (inThisRow-1)*GAP;
+    var startX = centerX - rowW/2;
+    var x = startX + col*(TOKEN_W+GAP);
+    var y = baseY - 20 - row*(TOKEN_H+6) - TOKEN_H;
+    var cls = "token " + (tok.t==='x' ? "token-x" : "token-w") + (tok.rm ? " leaving" : "");
+    var label = tok.t==='x' ? "x" : (tok.label ? tok.label : "1");
+    var fs = tok.frac ? 13 : 16;
+    var g = '<g class="'+cls+'">'
+          + '<rect x="'+x+'" y="'+y+'" width="'+TOKEN_W+'" height="'+TOKEN_H+'" rx="7"'
+          + (tok.rm ? ' stroke="#b94b45" stroke-width="2.5" stroke-dasharray="4 3"' : '')
+          + '/>'
+          + '<text class="token-label" x="'+(x+TOKEN_W/2)+'" y="'+(y+TOKEN_H/2+1)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+fs+'">'+label+'</text>'
+          + '</g>';
+    gEl.insertAdjacentHTML('beforeend', g);
+  });
+}
+
+function panWeight(tokens, ignoreLeaving){
+  return tokens.reduce(function(s,t){ if(ignoreLeaving && t.rm) return s; return s + t.v; }, 0);
+}
+
+/* ============ 主渲染 ============ */
+var STEPS = [];
+function rebuild(){
+  STEPS = buildSteps();
+  if(step > STEPS.length-1) step = STEPS.length-1;
+  render();
+}
+
+function render(){
+  var s = STEPS[step];
+
+  // 方程
+  document.getElementById("equation").innerHTML = s.eq;
+
+  // 天平两盘
+  renderPan(document.getElementById("panL"), s.L, 120);
+  renderPan(document.getElementById("panR"), s.R, 440);
+
+  // 平衡与倾斜：本页所有操作都保持平衡，用"当前实际配重"判断（含标记拿走的也仍在盘上→平）
+  var wl = panWeight(s.L, false);
+  var wr = panWeight(s.R, false);
+  var diff = wl - wr;
+  var tilt = Math.max(-6, Math.min(6, diff * 1.4));   // 视觉上几乎为0（应为平）
+  var beam = document.getElementById("beam");
+  beam.style.transform = "rotate("+tilt+"deg)";
+  // 托盘反向轻移，模拟高低（这里 diff≈0，几乎不动）
+  document.getElementById("panGL").style.transform = "translateY("+(tilt*2)+"px)";
+  document.getElementById("panGR").style.transform = "translateY("+(-tilt*2)+"px)";
+
+  var tag = document.getElementById("balanceTag");
+  if(Math.abs(diff) < 1e-9){
+    tag.textContent = "平衡 · 左 = 右";
+    tag.setAttribute("fill", "var(--green)");
+  } else {
+    tag.textContent = (diff>0? "左边重" : "右边重");
+    tag.setAttribute("fill", "var(--accent)");
+  }
+
+  // 说明
+  var story = document.getElementById("story");
+  story.style.opacity = 0;
+  setTimeout(function(){ story.innerHTML = s.story; story.style.opacity = 1; }, 120);
+
+  // 步骤按钮
+  document.getElementById("btnPrev").disabled = (step===0);
+  var next = document.getElementById("btnNext");
+  next.disabled = (step===STEPS.length-1);
+  next.textContent = (step===STEPS.length-2) ? "读出 x ›" : "下一步 ›";
+
+  // 进度圆点
+  var dots = document.getElementById("dots");
+  dots.innerHTML = "";
+  for(var i=0;i<STEPS.length;i++){
+    var cls = i<step ? "done" : (i===step ? "on" : "");
+    dots.insertAdjacentHTML('beforeend', '<span class="'+cls+'"></span>');
+  }
+
+  renderPickerState();
+}
+
+/* ============ 选题控件 ============ */
+function renderTabs(){
+  var tabs = document.getElementById("typeTabs");
+  Array.prototype.forEach.call(tabs.querySelectorAll("button"), function(btn){
+    btn.classList.toggle("active", btn.dataset.type===TYPE);
+  });
+}
+
+function renderPresets(){
+  var box = document.getElementById("presets");
+  box.innerHTML = "";
+  PRESETS[TYPE].forEach(function(p){
+    var label = TYPE==="add" ? ("x+"+p.a+"="+p.b) : (p.a+"x="+p.b);
+    var active = (p.a===A && p.b===B) ? " active" : "";
+    box.insertAdjacentHTML('beforeend',
+      '<button class="chip'+active+'" data-a="'+p.a+'" data-b="'+p.b+'">'+label+'</button>');
+  });
+  Array.prototype.forEach.call(box.querySelectorAll(".chip"), function(chip){
+    chip.addEventListener("click", function(){
+      A = +chip.dataset.a; B = +chip.dataset.b; step = 0; rebuild();
+    });
+  });
+}
+
+function renderSliders(){
+  var box = document.getElementById("sliders");
+  var aMin = 1, aMax = 9;
+  var bMin, bMax;
+  if(TYPE==="add"){ bMin = 2; bMax = 18; }
+  else { bMin = 2; bMax = 18; }
+  box.innerHTML =
+    '<div class="slider-box">'
+    + '<div class="lab">'+(TYPE==="add"?"加数 <b style=\'color:var(--accent)\'>a</b>":"倍数 <b style=\'color:var(--blue)\'>a</b>")+'</div>'
+    + '<input type="range" class="'+(TYPE==="add"?"r-a":"r-b")+'" id="sliderA" min="'+aMin+'" max="'+aMax+'" step="1" value="'+A+'">'
+    + '<div class="val '+(TYPE==="add"?"va":"vb")+'" id="valA">'+A+'</div>'
+    + '</div>'
+    + '<div class="slider-box">'
+    + '<div class="lab">右边 <b style=\'color:var(--blue)\'>b</b></div>'
+    + '<input type="range" class="r-b" id="sliderB" min="'+bMin+'" max="'+bMax+'" step="1" value="'+B+'">'
+    + '<div class="val vb" id="valB">'+B+'</div>'
+    + '</div>';
+
+  var sa = document.getElementById("sliderA");
+  var sb = document.getElementById("sliderB");
+  sa.addEventListener("input", function(){
+    A = +sa.value;
+    if(TYPE==="add" && B < A) { B = A; }   // 保证 b>=a，避免负数结果（面向五年级）
+    step = 0; rebuild();
+  });
+  sb.addEventListener("input", function(){
+    B = +sb.value;
+    if(TYPE==="add" && B < A) { A = B; }
+    step = 0; rebuild();
+  });
+  updateSliderFill();
+}
+
+function updateSliderFill(){
+  var sa = document.getElementById("sliderA");
+  var sb = document.getElementById("sliderB");
+  if(sa){ var pa=(sa.value-sa.min)/(sa.max-sa.min)*100; sa.style.setProperty(TYPE==="add"?"--fa":"--fb", pa+"%"); }
+  if(sb){ var pb=(sb.value-sb.min)/(sb.max-sb.min)*100; sb.style.setProperty("--fb", pb+"%"); }
+}
+
+function renderPickerState(){
+  // 同步 slider 数值显示与预设高亮
+  var valA = document.getElementById("valA");
+  var valB = document.getElementById("valB");
+  var sa = document.getElementById("sliderA");
+  var sb = document.getElementById("sliderB");
+  if(valA){ valA.textContent = A; }
+  if(valB){ valB.textContent = B; }
+  if(sa){ sa.value = A; }
+  if(sb){ sb.value = B; }
+  updateSliderFill();
+  // 预设高亮
+  var box = document.getElementById("presets");
+  Array.prototype.forEach.call(box.querySelectorAll(".chip"), function(chip){
+    chip.classList.toggle("active", (+chip.dataset.a===A && +chip.dataset.b===B));
+  });
+}
+
+/* ============ 事件 ============ */
+document.getElementById("typeTabs").addEventListener("click", function(e){
+  var btn = e.target.closest("button");
+  if(!btn) return;
+  TYPE = btn.dataset.type;
+  // 切换类型给一组默认题
+  var p = PRESETS[TYPE][0]; A = p.a; B = p.b; step = 0;
+  renderTabs(); renderPresets(); renderSliders(); rebuild();
+});
+document.getElementById("btnNext").addEventListener("click", function(){
+  if(step < STEPS.length-1){ step++; render(); }
+});
+document.getElementById("btnPrev").addEventListener("click", function(){
+  if(step > 0){ step--; render(); }
+});
+document.getElementById("btnReset").addEventListener("click", function(){
+  step = 0; render();
+});
+
+/* ============ 初始化 ============ */
+renderTabs();
+renderPresets();
+renderSliders();
+rebuild();
+</script>
+</body>
+</html>
