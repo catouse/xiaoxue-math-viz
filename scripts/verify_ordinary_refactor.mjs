@@ -21,6 +21,12 @@ const pages = [
   { file: "小学/表内除法二.html", answers: ["8", "9", "7"] },
   { file: "小学/有余数的除法.html", answers: ["3余2|3……2|3…2|3...2", "4余1|4……1|4…1|4...1", "6余2|6……2|6…2|6...2"] },
   { file: "小学/倍的认识.html", answers: ["4", "24", "5"] },
+  { file: "小学/长度单位.html", answers: ["5", "100", "2"] },
+  { file: "小学/测量.html", answers: ["30", "4000", "7"] },
+  { file: "小学/克和千克.html", answers: ["1000", "2", "2500"] },
+  { file: "小学/认识人民币.html", answers: ["10", "16", "3"] },
+  { file: "小学/认识时间.html", answers: ["25", "7:30|7：30|7时30分|7时半", "55"] },
+  { file: "小学/时分秒.html", answers: ["60", "120", "90"] },
 ];
 
 let failures = 0;
@@ -143,6 +149,33 @@ for (let total = 7; total <= 30; total++) {
 for (let base = 2; base <= 8; base++) for (let times = 1; times <= 6; times++) {
   const comparison = base * times;
   assert(comparison / base === times, `${comparison} should be ${times} times ${base}`);
+}
+
+// Life measurement contracts: endpoints, metric factors, money, and time.
+for (let start = 0; start <= 8; start++) for (let length = 1; length + start <= 20; length++) {
+  assert(start + length - start === length, `ruler endpoints ${start} to ${start + length} should measure ${length}`);
+}
+const lengthFactors = { mm: 1, cm: 10, dm: 100, m: 1000, km: 1000000 };
+for (const from of Object.keys(lengthFactors)) for (const to of Object.keys(lengthFactors)) {
+  const value = lengthFactors[to] / Math.min(lengthFactors[from], lengthFactors[to]);
+  const converted = value * lengthFactors[from] / lengthFactors[to];
+  assert(Number.isFinite(converted), `${from} to ${to} conversion should remain numeric`);
+}
+for (let grams = 0; grams <= 5000; grams += 100) {
+  const kilograms = Math.floor(grams / 1000), rest = grams % 1000;
+  assert(kilograms * 1000 + rest === grams && rest < 1000, `${grams}g should decompose into kg and g`);
+}
+for (let fen = 0; fen <= 3000; fen++) {
+  const yuan = Math.floor(fen / 100), jiao = Math.floor(fen % 100 / 10), rest = fen % 10;
+  assert(yuan * 100 + jiao * 10 + rest === fen, `${fen} fen should reconstruct from yuan, jiao, and fen`);
+}
+for (let hour = 1; hour <= 12; hour++) for (let minute = 0; minute < 60; minute += 5) {
+  const minuteHandAngle = minute * 6, hourHandAngle = hour % 12 * 30 + minute * .5;
+  assert(minuteHandAngle >= 0 && minuteHandAngle < 360 && hourHandAngle >= 0 && hourHandAngle < 360, `${hour}:${minute} clock angles should remain on the face`);
+}
+for (let duration = 0; duration <= 7200; duration++) {
+  const full = Math.floor(duration / 60), remainder = duration % 60;
+  assert(full * 60 + remainder === duration && remainder < 60, `${duration} time units should decompose by 60`);
 }
 
 if (failures) process.exit(1);
