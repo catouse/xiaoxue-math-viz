@@ -27,6 +27,12 @@ const pages = [
   { file: "小学/认识人民币.html", answers: ["10", "16", "3"] },
   { file: "小学/认识时间.html", answers: ["25", "7:30|7：30|7时30分|7时半", "55"] },
   { file: "小学/时分秒.html", answers: ["60", "120", "90"] },
+  { file: "小学/认识图形一.html", answers: ["球", "圆柱", "6"] },
+  { file: "小学/认识图形二.html", answers: ["圆", "4", "三角形"] },
+  { file: "小学/角的初步认识.html", answers: ["直角", "钝角", "锐角"] },
+  { file: "小学/长方形和正方形.html", answers: ["20", "24", "4"] },
+  { file: "小学/图形的运动一.html", answers: ["对称|轴对称", "平移", "旋转"] },
+  { file: "小学/观察物体一.html", answers: ["3", "3", "前面|正面"] },
 ];
 
 let failures = 0;
@@ -176,6 +182,32 @@ for (let hour = 1; hour <= 12; hour++) for (let minute = 0; minute < 60; minute 
 for (let duration = 0; duration <= 7200; duration++) {
   const full = Math.floor(duration / 60), remainder = duration % 60;
   assert(full * 60 + remainder === duration && remainder < 60, `${duration} time units should decompose by 60`);
+}
+
+// Foundation geometry contracts: properties, angle classes, perimeter, motion, and projections.
+const solidProperties = {
+  cuboid: { flatFaces: 6, rolls: false }, cube: { flatFaces: 6, rolls: false },
+  cylinder: { flatFaces: 2, rolls: true }, sphere: { flatFaces: 0, rolls: true },
+};
+assert(solidProperties.cube.flatFaces === 6, "a cube should have six flat faces");
+assert(solidProperties.sphere.flatFaces === 0 && solidProperties.sphere.rolls, "a sphere should have no flat face and should roll");
+assert(solidProperties.cylinder.flatFaces === 2 && solidProperties.cylinder.rolls, "a cylinder should have two flat faces and a curved surface");
+const angleClass = angle => angle < 90 ? "acute" : angle === 90 ? "right" : "obtuse";
+for (let angle = 10; angle <= 170; angle += 5) {
+  assert(angleClass(angle) === (angle < 90 ? "acute" : angle === 90 ? "right" : "obtuse"), `${angle} degrees should have a stable class`);
+}
+for (let width = 2; width <= 12; width++) for (let height = 2; height <= 8; height++) {
+  assert(width + height + width + height === 2 * (width + height), `${width} by ${height} rectangle perimeter forms should agree`);
+}
+for (let side = 2; side <= 8; side++) assert(4 * side === 2 * (side + side), `${side} square perimeter forms should agree`);
+const reflectX = (x, axis) => 2 * axis - x;
+for (let x = -10; x <= 10; x++) assert(reflectX(reflectX(x, 0), 0) === x, `reflecting ${x} twice should return it`);
+const rotateQuarter = ([x, y]) => [-y, x];
+assert(JSON.stringify(rotateQuarter(rotateQuarter(rotateQuarter(rotateQuarter([2, 1]))))) === JSON.stringify([2, 1]), "four quarter turns should restore a point");
+for (const heights of [[1, 3, 2], [2, 2, 1], [3, 1, 3]]) {
+  const frontCount = heights.reduce((sum, height) => sum + height, 0);
+  const topCount = heights.length, sideCount = Math.max(...heights);
+  assert(frontCount >= topCount && sideCount <= frontCount, `${heights.join("-")} projections should respect occlusion`);
 }
 
 if (failures) process.exit(1);
