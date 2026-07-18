@@ -9,6 +9,12 @@ const pages = [
   { file: "小学/11到20的认识.html", answers: ["4", "18", "2"] },
   { file: "小学/100以内数的认识.html", answers: ["6", "73", "46"] },
   { file: "小学/认识钟表.html", answers: ["3时|3:00|3：00|3", "6时半|6:30|6：30", "9时半|9:30|9：30"] },
+  { file: "小学/1到5的认识.html", answers: ["4", "5", "3"] },
+  { file: "小学/6到10的认识.html", answers: ["3", "9", "6"] },
+  { file: "小学/凑十法.html", answers: ["13", "15", "14"] },
+  { file: "小学/破十法.html", answers: ["5", "8", "3"] },
+  { file: "小学/100以内加减法.html", answers: ["57", "44", "49"] },
+  { file: "小学/100以内加减法二.html", answers: ["63", "25", "85"] },
 ];
 
 let failures = 0;
@@ -26,6 +32,7 @@ for (const spec of pages) {
   const answers = [...html.matchAll(/class=["'][^"']*challenge-card[^"']*["'][^>]*data-answer=["']([^"']+)["']/gi)].map(match => match[1]);
   const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
   const localRefs = [...html.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)].map(match => match[1]).filter(ref => !/^(?:#|https?:|data:|javascript:)/i.test(ref));
+  const staticMarkup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
 
   assert((html.match(/<h1\b/gi) || []).length === 1, `${spec.file}: should have exactly one h1`);
   assert((html.match(/class=["'][^"']*lesson-section/gi) || []).length === 2, `${spec.file}: should have exactly two core lesson sections`);
@@ -34,6 +41,7 @@ for (const spec of pages) {
   assert(html.includes("../assets/ordinary-lesson.js"), `${spec.file}: missing ordinary lesson quiz logic`);
   assert(html.includes('src="侧边目录.js"'), `${spec.file}: missing course sidebar`);
   assert(!html.includes("ordinary-quick-check.js"), `${spec.file}: should not mount the legacy generic quick check`);
+  assert(!staticMarkup.includes("${"), `${spec.file}: unresolved template placeholder in static markup`);
   assert(duplicateIds.length === 0, `${spec.file}: duplicate ids ${duplicateIds.join(", ")}`);
   assert(JSON.stringify(answers) === JSON.stringify(spec.answers), `${spec.file}: unexpected answer contract ${JSON.stringify(answers)}`);
 
@@ -69,6 +77,46 @@ const handAngles = (hour, minute) => ({ hour: (hour % 12) * 30 + minute * .5, mi
 assert(JSON.stringify(handAngles(3, 0)) === JSON.stringify({ hour: 90, minute: 0 }), "3:00 hand angles should be exact");
 assert(JSON.stringify(handAngles(6, 30)) === JSON.stringify({ hour: 195, minute: 180 }), "6:30 hour hand should sit halfway between 6 and 7");
 assert(JSON.stringify(handAngles(12, 30)) === JSON.stringify({ hour: 15, minute: 180 }), "12:30 hour hand should sit halfway between 12 and 1");
+
+// Ten-frame and 20-within strategy contracts.
+for (let number = 6; number <= 10; number++) {
+  assert(5 + (number - 5) === number, `${number} should decompose into five and the extra counters`);
+  assert(number + (10 - number) === 10, `${number} complement should fill a ten-frame`);
+}
+for (let first = 5; first <= 9; first++) {
+  for (let second = 2; second <= 9; second++) {
+    if (first + second <= 10) continue;
+    const need = 10 - first;
+    const remaining = second - need;
+    assert(remaining >= 1 && 10 + remaining === first + second, `${first}+${second} make-ten decomposition`);
+  }
+}
+for (let total = 11; total <= 18; total++) {
+  const ones = total - 10;
+  for (let take = ones + 1; take <= 9; take++) {
+    assert((10 - take) + ones === total - take, `${total}-${take} break-ten decomposition`);
+  }
+}
+
+// No-regrouping and regrouping boundaries for 100-within arithmetic.
+for (let at = 0; at <= 9; at++) for (let bt = 0; bt + at <= 9; bt++) {
+  for (let ao = 0; ao <= 9; ao++) for (let bo = 0; bo + ao <= 9; bo++) {
+    const left = at * 10 + ao, right = bt * 10 + bo, sum = left + right;
+    assert(Math.floor(sum / 10) === at + bt && sum % 10 === ao + bo, `${left}+${right} should not carry`);
+  }
+}
+for (let at = 1; at <= 9; at++) for (let bt = 0; bt <= at; bt++) {
+  for (let ao = 0; ao <= 9; ao++) for (let bo = 0; bo <= ao; bo++) {
+    const left = at * 10 + ao, right = bt * 10 + bo, difference = left - right;
+    assert(Math.floor(difference / 10) === at - bt && difference % 10 === ao - bo, `${left}-${right} should not borrow`);
+  }
+}
+for (const [left, right, result] of [[38, 25, 63], [47, 36, 83], [67, 18, 85]]) {
+  assert(left % 10 + right % 10 >= 10 && left + right === result, `${left}+${right} should carry once`);
+}
+for (const [left, right, result] of [[52, 27, 25], [71, 46, 25], [83, 58, 25]]) {
+  assert(left % 10 < right % 10 && left - right === result, `${left}-${right} should borrow once`);
+}
 
 if (failures) process.exit(1);
 console.log(`ordinary-refactor verification passed: ${pages.length} pages, ${pages.length * 3} challenges`);
