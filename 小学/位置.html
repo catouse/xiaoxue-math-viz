@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>位置 · 上下前后左右</title>
+<title>位置 · 上下左右前后</title>
 <style>
   :root{
     --paper:#f5efe3; --paper-line:#e7ddc9;
@@ -88,6 +88,41 @@
   .tip .dot{width:12px;height:12px;border-radius:50%;flex:none}
   .tip.t1 .dot{background:var(--accent)} .tip.t2 .dot{background:var(--blue)} .tip.t3 .dot{background:var(--green)}
   .tip b.acc{color:var(--accent)} .tip b.blue{color:var(--blue)} .tip b.grn{color:var(--green)}
+
+  /* ── 第二组：积木空间演示 ── */
+  .space-demo{width:min(680px,100%);margin-top:clamp(34px,6vw,58px)}
+  .section-head{text-align:center;margin-bottom:18px}
+  .section-no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+    border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:.9rem;margin-bottom:9px}
+  .section-head h2{font-size:clamp(1.45rem,4vw,2rem);line-height:1.2;letter-spacing:0}
+  .section-head p{color:var(--ink-soft);line-height:1.6;margin-top:9px;font-size:.98rem}
+  .space-stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
+    border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px);overflow:hidden}
+  .space-scene{width:min(520px,100%);margin:0 auto;aspect-ratio:11/8;position:relative;user-select:none}
+  .axis-line{fill:none;stroke-linecap:round;stroke-width:2;stroke-dasharray:5 7;opacity:.45}
+  .axis-label{font-size:14px;font-weight:800;fill:var(--ink-soft);text-anchor:middle}
+  #spaceBall,#spaceShadow{transform-box:view-box;transform-origin:0 0;
+    transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .25s}
+  #spaceBall .ball-ring{animation:ballPulse 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes ballPulse{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.14);opacity:.08}}
+  .space-sentence{text-align:center;min-height:2.2em;margin:10px 0 18px;color:var(--ink-soft);
+    font-size:1.08rem;line-height:1.6}
+  .space-sentence b{color:var(--accent)}
+  .space-controls{border-top:1px dashed var(--paper-line);padding-top:18px}
+  .space-dir-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%}
+  .space-dir-grid button{min-width:0;border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;
+    font-family:inherit;font-weight:800;font-size:1rem;color:var(--ink-soft);padding:11px 4px;border-radius:13px;
+    transition:all .2s cubic-bezier(.22,1,.36,1)}
+  .space-dir-grid button:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-2px)}
+  .space-dir-grid button.on{background:var(--blue);color:#fff;border-color:var(--blue);
+    box-shadow:0 4px 12px rgba(63,120,181,.25)}
+  .space-note{text-align:center;color:var(--ink-faint);font-size:.86rem;line-height:1.6;margin-top:13px}
+
+  @media(max-width:520px){
+    .space-dir-grid{grid-template-columns:repeat(3,1fr)}
+    .space-stage{border-radius:22px}
+    .section-head p br{display:none}
+  }
 </style>
 </head>
 <body>
@@ -95,8 +130,8 @@
 
   <header>
     <div class="kicker">一年级上册 · 位置</div>
-    <h1>位置：认一认<em>上下前后左右</em></h1>
-    <p class="sub">小熊站在正中间，它就是<b style="color:var(--ink)">参照物</b>。<br>点一个方位词，看看谁在它的那一边；再按<b style="color:var(--accent)">转身</b>，试试左右会不会换。</p>
+    <h1>位置：认一认<em>上下左右前后</em></h1>
+    <p class="sub">小熊站在正中间，它就是<b style="color:var(--ink)">参照物</b>。<br>点一个方位词，看看谁在它的那一边；再按<b style="color:var(--accent)">转身</b>，试试左右、前后会不会换。</p>
   </header>
 
   <div class="stage">
@@ -147,6 +182,14 @@
             <line x1="366" y1="290" x2="377" y2="290" stroke="#dce6f2" stroke-width="2"/>
           </g>
           <text class="obj-label" x="360" y="352">书本</text>
+        </g>
+
+        <!-- ===== 下：地垫（贴在小熊脚下，作为“下”的独立参照） ===== -->
+        <g class="obj" id="o-down" data-dir="下">
+          <ellipse class="halo" cx="220" cy="356" rx="54" ry="18" fill="var(--blue)" opacity="0"/>
+          <ellipse cx="220" cy="356" rx="43" ry="12" fill="#7bb489"/>
+          <ellipse cx="220" cy="356" rx="43" ry="12" fill="none" stroke="#5c9a6a" stroke-width="2"/>
+          <text class="obj-label" x="158" y="368">地垫</text>
         </g>
 
         <!-- ===== 主角：小熊（面向观察者，默认） ===== -->
@@ -202,11 +245,11 @@
     <div class="controls">
       <div class="dir-grid" id="dirGrid">
         <button data-dir="上">上</button>
-        <button data-dir="前">前</button>
-        <button data-dir="左">左</button>
         <button data-dir="下">下</button>
-        <button data-dir="后">后</button>
+        <button data-dir="左">左</button>
         <button data-dir="右">右</button>
+        <button data-dir="前">前</button>
+        <button data-dir="后">后</button>
       </div>
 
       <div class="turn-row">
@@ -217,7 +260,7 @@
   </div>
 
   <div class="tips">
-    <div class="tip t1"><div class="h"><span class="dot"></span>上下、前后</div>
+    <div class="tip t1"><div class="h"><span class="dot"></span>上下不会换</div>
       不管小熊怎么转身，<b class="acc">头顶是上、脚下是下</b>；这两个不会变。</div>
     <div class="tip t2"><div class="h"><span class="dot"></span>左右会“换边”</div>
       小熊<b class="blue">面对你</b>时，它举起<b class="acc">左手</b>，正好在你的右边——像照镜子。</div>
@@ -225,37 +268,81 @@
       按转身后，同一个苹果，<b class="grn">一会儿在左、一会儿在右</b>。左右是“相对”小熊说的。</div>
   </div>
 
+  <section class="space-demo" aria-labelledby="spaceTitle">
+    <div class="section-head">
+      <span class="section-no">2</span>
+      <h2 id="spaceTitle">换个参照物，再看一次</h2>
+      <p>这次以积木为参照物。点方位词，看看小球会跑到哪里。</p>
+    </div>
+
+    <div class="space-stage">
+      <div class="space-scene">
+        <svg id="spaceScene" viewBox="0 0 440 320" role="img" aria-label="小球在积木上下左右前后的演示">
+          <!-- 三条方向轴：竖直、水平、前后透视 -->
+          <path class="axis-line" d="M220 38 L220 282" stroke="var(--accent)"/>
+          <path class="axis-line" d="M52 160 L388 160" stroke="var(--blue)"/>
+          <path class="axis-line" d="M92 258 L348 62" stroke="var(--green)"/>
+
+          <text class="axis-label" x="220" y="24">上</text>
+          <text class="axis-label" x="220" y="306">下</text>
+          <text class="axis-label" x="28" y="165">左</text>
+          <text class="axis-label" x="412" y="165">右</text>
+          <text class="axis-label" x="68" y="278">前</text>
+          <text class="axis-label" x="372" y="48">后</text>
+
+          <!-- 小球落地影子 -->
+          <g id="spaceShadow">
+            <ellipse cx="0" cy="0" rx="24" ry="8" fill="#2b3a55" opacity=".16"/>
+          </g>
+
+          <!-- 中央参照物：积木 -->
+          <g id="spaceBlock">
+            <ellipse cx="220" cy="218" rx="62" ry="13" fill="#d8ccb2" opacity=".65"/>
+            <polygon points="170,131 220,104 270,131 220,159" fill="#efb557"/>
+            <polygon points="170,131 220,159 220,221 170,191" fill="#d98a45"/>
+            <polygon points="220,159 270,131 270,191 220,221" fill="#bd6f3d"/>
+            <text x="220" y="175" fill="#fff8ea" font-size="17" font-weight="800" text-anchor="middle">积木</text>
+          </g>
+
+          <!-- 会移动的小球，坐标由按钮控制 -->
+          <g id="spaceBall">
+            <circle class="ball-ring" cx="0" cy="0" r="31" fill="var(--blue)"/>
+            <circle cx="0" cy="0" r="21" fill="#5f8fc4"/>
+            <ellipse cx="-7" cy="-8" rx="6" ry="8" fill="#a9c4df" opacity=".8"/>
+          </g>
+        </svg>
+      </div>
+
+      <p class="space-sentence" id="spaceSentence" aria-live="polite">小球在积木的 <b>上面</b>。</p>
+
+      <div class="space-controls">
+        <div class="space-dir-grid" id="spaceDirGrid" aria-label="选择小球相对积木的方位">
+          <button class="on" data-space-dir="上">上</button>
+          <button data-space-dir="下">下</button>
+          <button data-space-dir="左">左</button>
+          <button data-space-dir="右">右</button>
+          <button data-space-dir="前">前</button>
+          <button data-space-dir="后">后</button>
+        </div>
+        <p class="space-note">前面的小球更大、更靠近你；后面的小球更小、更远。</p>
+      </div>
+    </div>
+  </section>
+
 <script>
 (() => {
   "use strict";
 
-  // ===== 方位映射逻辑（与 verify_position.mjs 一致，已 38 断言全过）=====
+  // ===== 方位映射逻辑 =====
   const OPP = { 上:'下', 下:'上', 左:'右', 右:'左', 前:'后', 后:'前' };
   const opposite = d => OPP[d];
 
-  // 物体：世界坐标（x右+, y上+, z前+），每个只在一个轴非零 → 方位唯一
-  const OBJECTS = {
-    上: { id:'o-up',    name:'气球', axis:'y', v:1  },
-    下: { id:'o-front? no',        }, // 占位，见下方真正映射
-  };
-
-  // 真正的“世界物体”表：固定挂在画面某处的那 6 个 SVG 组
-  const WORLD = [
-    { el:'o-up',    name:'气球', x:0,  y:1,  z:0 },
-    { el:'o-front', name:'小猫', x:0,  y:0,  z:1 },   // 朝观察者 → 面对时是“前”
-    { el:'o-back',  name:'小树', x:0,  y:0,  z:-1 },  // 背离观察者 → 面对时是“后”
-    { el:'o-left',  name:'苹果', x:1,  y:0,  z:0 },   // 画面右(x>0)：面对时是小熊的“左”
-    { el:'o-right', name:'书本', x:-1, y:0,  z:0 },   // 画面左(x<0)：面对时是小熊的“右”
-  ];
-  // 说明：苹果画在画面左侧(cx=80)，但世界坐标记它 x=+1？——统一约定见下。
-  // 为避免混淆，改用“画面侧”直接定义，见 SIDE 表。
-
   // —— 用“画面位置”直接定义，映射到方位（与 Node 脚本同构，只是把 z 换成画面上下的‘远/近’）——
   // facing: 'out'(面对你) | 'in'(转身背对你)
-  // 画面上：气球=上, 小猫=下前, 小树=上后, 苹果=画面左, 书本=画面右
+  // 画面上：气球=上, 地垫=下, 小猫=前, 小树=后, 苹果=画面左, 书本=画面右
   const SCREEN = [
     { el:'o-up',    name:'气球', kind:'ud',  sign:+1 },  // 竖直：上
-    // 竖直向下没有独立物体；下方留给“前”的小猫，用深度而非纯上下
+    { el:'o-down',  name:'地垫', kind:'ud',  sign:-1 },  // 竖直：下
     { el:'o-left',  name:'苹果', kind:'lr',  side:'L' }, // 画面左侧
     { el:'o-right', name:'书本', kind:'lr',  side:'R' }, // 画面右侧
     { el:'o-front', name:'小猫', kind:'fb',  depth:'near' }, // 近（挡在脚前）
@@ -374,7 +461,38 @@
   els.turnBtn.addEventListener('click', turn);
 
   applyFacing();
+
+  // ===== 第二组：小球相对积木的六个方位 =====
+  const SPACE_POS = {
+    上:{ x:220, y:63,  s:1,    shadowX:220, shadowY:88,  word:'上面' },
+    下:{ x:220, y:274, s:1,    shadowX:220, shadowY:296, word:'下面' },
+    左:{ x:70,  y:160, s:1,    shadowX:70,  shadowY:184, word:'左边' },
+    右:{ x:370, y:160, s:1,    shadowX:370, shadowY:184, word:'右边' },
+    前:{ x:90,  y:250, s:1.24, shadowX:90,  shadowY:279, word:'前面' },
+    后:{ x:350, y:70,  s:.72,  shadowX:350, shadowY:88,  word:'后面' },
+  };
+  const spaceBall = $('#spaceBall');
+  const spaceShadow = $('#spaceShadow');
+  const spaceSentence = $('#spaceSentence');
+  const spaceDirGrid = $('#spaceDirGrid');
+
+  function showSpaceDir(dir){
+    const p = SPACE_POS[dir];
+    spaceBall.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.s})`;
+    spaceShadow.style.transform = `translate(${p.shadowX}px, ${p.shadowY}px) scale(${p.s})`;
+    spaceShadow.style.opacity = (dir === '上' || dir === '下') ? '.35' : '1';
+    spaceSentence.innerHTML = `小球在积木的 <b>${p.word}</b>。`;
+    spaceDirGrid.querySelectorAll('button').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.spaceDir === dir);
+    });
+  }
+
+  spaceDirGrid.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => showSpaceDir(btn.dataset.spaceDir));
+  });
+  showSpaceDir('上');
 })();
 </script>
+<script src="侧边目录.js"></script>
 </body>
 </html>

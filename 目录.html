@@ -57,6 +57,13 @@
   a.camp .camp-dirs{margin-top:clamp(12px,2vw,16px);display:flex;gap:8px;flex-wrap:wrap}
   a.camp .camp-dirs span{font-size:.8rem;font-weight:700;color:var(--ink-soft);background:#fdfaf3;
     border:1px solid #e3caa0;border-radius:999px;padding:5px 12px}
+  a.camp.boost{
+    background:linear-gradient(110deg,#fdfaf3 0%,#e7f0ec 58%,#dce9f5 100%);
+    border-color:#b7cfc4;
+  }
+  a.camp.boost .camp-kick{color:#4d8268}
+  a.camp.boost .camp-go{background:#3f78b5;box-shadow:0 6px 16px rgba(63,120,181,.26)}
+  a.camp.boost .camp-dirs span{border-color:#c8d8d2}
   @media(max-width:620px){
     a.camp .camp-row{flex-wrap:wrap}
     a.camp .camp-go{width:100%;justify-content:center;margin-top:4px}
@@ -156,6 +163,19 @@
       <div class="camp-dirs"><span>🔍 逻辑</span><span>🧊 空间</span><span>🔢 数感</span><span>🌀 规律</span><span>🗺️ 策略</span></div>
     </a>
 
+    <a class="camp boost" href="拔高区/大厅.html">
+      <div class="camp-row">
+        <div class="camp-emoji">拔</div>
+        <div class="camp-txt">
+          <div class="camp-kick">新 · PDF 专题拔高</div>
+          <div class="camp-title">拔高区</div>
+          <div class="camp-sub">不按年级吓人，按<b>能力闯关</b>解锁。专题来自《图解小学数学思维训练题》目录，先看前置能力，再挑战牛吃草、浓度、工程等高阶题。</div>
+        </div>
+        <span class="camp-go">进拔高区 →</span>
+      </div>
+      <div class="camp-dirs"><span>读题整理</span><span>规律计算</span><span>应用模型</span><span>图形空间</span><span>行程工程</span><span>计数逻辑</span></div>
+    </a>
+
     <nav class="grade-nav" id="gradeNav" aria-label="年级导航"></nav>
     <main id="catalog"></main>
 
@@ -184,7 +204,7 @@
       grade: "一年级", volume: "上册", unit: "位置",
       action: "定位",
       href: "小学/位置.html",
-      desc: "上下前后左右都是相对的——让小熊转个身，左右就换边了。",
+      desc: "上下左右前后都是相对的——让小熊转个身，左右和前后都会换。",
       done: "2026-07-08"
     },
     {

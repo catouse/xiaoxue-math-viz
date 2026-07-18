@@ -128,48 +128,83 @@
   @keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
   .pop{animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
 </style>
+<link rel="stylesheet" href="pattern-game.css?v=2">
 </head>
 <body>
-  <a href="大厅.html" class="back-link">← 游戏大厅</a>
-
-  <header>
-    <div class="kicker">思维训练营 · 规律</div>
-    <h1>空格里，<em>是哪个</em>？</h1>
-    <p class="sub">这排数或图形藏着一条规律——<b>它不会告诉你是什么规律</b>，你得自己试出来：<br>是加、是乘、是循环、还是隔着看？<b>空格可能在末尾、也可能在中间</b>。越往上越难，可无限<b>换新题</b>。</p>
-  </header>
-
-  <div class="levels" id="levels"></div>
-
-  <div class="stage">
-    <div class="level-bar">
-      <div class="lv-title"><span class="num" id="lv-num">入门</span><span id="lv-name"></span></div>
-      <div class="lv-desc" id="lv-desc"></div>
-      <div class="score">
-        <span class="chip">本档做对 <b id="sc-solved">0</b></span>
-        <span class="chip streak">连对 <b id="sc-streak">0</b></span>
+  <div class="pattern-app">
+    <header class="pattern-topbar">
+      <a href="大厅.html" class="back-link">← 游戏大厅</a>
+      <div class="pattern-brand">
+        <div class="kicker">思维训练营 · 规律推理</div>
+        <h1>规律<em>侦察室</em></h1>
       </div>
-    </div>
+      <div class="pattern-total">累计完成 <b id="all-solved">0</b></div>
+    </header>
 
-    <div class="seq-wrap"><div class="seq" id="seq"></div></div>
+    <nav class="levels" id="levels" aria-label="难度档位"></nav>
 
-    <div id="answer-number" style="display:none"><div class="keypad" id="keypad"></div></div>
-    <div id="answer-shape" style="display:none"><div class="options" id="options"></div></div>
+    <main class="pattern-lab">
+      <section class="pattern-mission">
+        <div class="pattern-level">
+          <span class="num" id="lv-num">入门</span>
+          <div>
+            <h2>先试一种观察方法</h2>
+            <p><span id="lv-name"></span><span id="lv-desc"></span></p>
+          </div>
+        </div>
+        <div class="pattern-score">
+          <span>本档 <b id="sc-solved">0</b></span>
+          <span>连对 <b id="sc-streak">0</b></span>
+        </div>
+      </section>
 
-    <div class="hint" id="hint"></div>
+      <section class="sequence-zone">
+        <div class="sequence-head">
+          <strong>待侦察序列</strong>
+          <span id="blank-position">空格可能在中间</span>
+        </div>
+        <div class="seq-wrap"><div class="seq" id="seq"></div></div>
+      </section>
 
-    <div class="controls">
-      <button id="btn-tip" class="tip-btn">🔍 给点提示</button>
-      <button id="btn-next" class="primary">🔄 换一题</button>
-    </div>
+      <section class="pattern-workbench">
+        <div class="evidence-zone">
+          <div class="panel-eyebrow">OBSERVATION TOOLS</div>
+          <h3>选择观察工具</h3>
+          <div class="lens-tools" id="lens-tools"></div>
+          <div class="evidence-board" id="evidence-board"></div>
+        </div>
 
-    <div class="banner" id="banner">
-      <div class="banner-inner"><div class="card">
-        <div class="big" id="banner-big">答对啦！🎉</div>
-        <div class="small" id="banner-text"></div>
-      </div></div>
-    </div>
+        <div class="answer-panel">
+          <div class="panel-eyebrow">YOUR HYPOTHESIS</div>
+          <h3>填入你的答案</h3>
+          <div id="answer-number" style="display:none"><div class="keypad" id="keypad"></div></div>
+          <div id="answer-shape" style="display:none"><div class="options" id="options"></div></div>
+          <p class="answer-caption" id="answer-caption"></p>
+        </div>
+      </section>
 
-    <p class="note" id="note"></p>
+      <section class="pattern-feedback">
+        <div class="hint" id="hint"></div>
+        <div class="pattern-actions">
+          <button id="btn-tip" class="tip-btn" title="下一条提示" aria-label="下一条提示">?</button>
+          <button id="btn-next" class="primary">换一题 →</button>
+        </div>
+      </section>
+
+      <section class="banner" id="banner">
+        <div class="banner-inner"><div class="card">
+          <div class="review-grid">
+            <div class="review-mark">✓</div>
+            <div>
+              <div class="big" id="banner-big">推理成立</div>
+              <div class="small" id="banner-text"></div>
+            </div>
+          </div>
+        </div></div>
+      </section>
+
+      <p class="note" id="note"></p>
+    </main>
   </div>
 
 <script>
@@ -740,12 +775,35 @@
   const NOTE_NUMBER = "怎么玩：这排数藏着规律（不告诉你是什么），空格<b>可能在末尾、也可能在中间</b>。看懂规律，用数字键盘敲出空格该填的数，按 ✓ 提交。想不出，点“给点提示”。";
   const NOTE_SHAPE  = "怎么玩：这排图形藏着规律（不告诉你是什么），空格<b>可能在末尾、也可能在中间</b>。看懂规律，从下面 4 个里点出空格该是哪一个。想不出，点“给点提示”。";
 
+  const NUMBER_LENSES = [
+    {id:"diff", label:"相邻作差"},
+    {id:"transform", label:"前项变换"},
+    {id:"split", label:"隔项拆分"},
+    {id:"recur", label:"前两项关系"},
+    {id:"cycle", label:"寻找周期"},
+  ];
+  const SHAPE_LENSES = [
+    {id:"cycle", label:"寻找周期"},
+    {id:"diff", label:"数量变化"},
+    {id:"split", label:"隔项拆分"},
+    {id:"attribute", label:"拆开属性"},
+  ];
+  const FAMILY_LENSES = {
+    arith:["diff"], arithdesc:["diff"], altdiff:["diff"], second:["diff"],
+    square:["diff"], cube:["diff"], grow:["diff"], growdesc:["diff"],
+    geom:["transform"], mulinc:["transform"], linrec:["transform"],
+    interleave:["split"], pairstep:["split","cycle"],
+    fib:["recur"], nearfib:["recur"], numcycle:["cycle"], repeat:["cycle"],
+    rotate:["attribute","cycle"], size:["attribute"], colorshape:["attribute"],
+  };
+
   /* ============================================================
      状态
      ============================================================ */
-  let tier=1, puzzle=null, solved=false, typed="", tipStep=0;
+  let tier=1, puzzle=null, solved=false, typed="", tipStep=0, activeLens=null;
   const scoreByTier={1:{solved:0,streak:0},2:{solved:0,streak:0},3:{solved:0,streak:0},4:{solved:0,streak:0},5:{solved:0,streak:0}};
   const clearedTiers=new Set();
+  const triedLenses=new Set();
   const lastFamilyByTier={};   // 连题去重：记住每档上一题的 family
 
   /* ============================================================
@@ -755,13 +813,14 @@
     const rnd=mulberry32((Math.random()*4294967296)>>>0);
     puzzle=makePuzzleTierDedup(tier,rnd,lastFamilyByTier[tier]);   // 连题不同家族
     lastFamilyByTier[tier]=puzzle.family;
-    solved=false; typed=""; tipStep=0;
-    $("btn-tip").disabled=false; $("btn-tip").textContent="🔍 给点提示";
+    solved=false; typed=""; tipStep=0; activeLens=null; triedLenses.clear();
+    $("btn-tip").disabled=false; $("btn-tip").textContent="?"; $("btn-tip").title="下一条提示";
     $("banner").classList.remove("show");
-    renderSeq(); renderAnswerArea();
+    renderSeq(); renderAnswerArea(); renderLensTools(); renderEvidence();
     $("note").innerHTML = puzzle.mode==="number" ? NOTE_NUMBER : NOTE_SHAPE;
-    const midTip = puzzle.blankIdx < puzzle.full.length-1 ? `（<b>空格在中间</b>，用它两边的数一起想）` : ``;
-    setHint(puzzle.mode==="number" ? `找出这排数的规律，敲出空格里的数。${midTip}` : `找出这排图形的规律，选出空格该是哪个。${midTip}`);
+    $("blank-position").textContent=puzzle.blankIdx < puzzle.full.length-1 ? `空格在第 ${puzzle.blankIdx+1} 项 · 前后都可作证` : "空格在末项 · 用前面多处作证";
+    $("answer-caption").textContent=puzzle.mode==="number" ? "输入数值后按 ✓ 提交" : "选择一个候选图形作为你的答案";
+    setHint(`先选一种观察工具。好的规律应该能让<b class="blue">多处变化同时成立</b>。`);
   }
 
   // 把 full[i] 这个"值"渲染成一个 term 格（v4：full 是同质值数组）
@@ -783,6 +842,144 @@
     if(puzzle.render==="size") return sizeSVG(val, puzzle.color);
     if(puzzle.render==="colorshape") return formSVG(val.form, val.color);
     return "";
+  }
+
+  function lensPool(){ return puzzle.mode==="number" ? NUMBER_LENSES : SHAPE_LENSES; }
+  function recommendedLenses(){ return FAMILY_LENSES[puzzle.family]||[]; }
+  function lensFits(id){ return recommendedLenses().includes(id); }
+  function visibleSeries(){
+    return puzzle.full.map((v,i)=>(!solved && i===puzzle.blankIdx) ? null : v);
+  }
+  function evidenceChip(value, steady=false){
+    const missing=value==null;
+    return `<span class="e-chip${missing?' unknown':''}${steady?' steady':''}">${missing?'?':value}</span>`;
+  }
+  function miniTerm(value, index){
+    if(!solved && index===puzzle.blankIdx) return `<span class="mini-term unknown">?</span>`;
+    if(puzzle.mode==="number") return `<span class="mini-term">${value}</span>`;
+    return `<span class="mini-term">${optionSVG(value)}</span>`;
+  }
+  function evidenceRow(label, values, steady=false){
+    return `<div class="evidence-row"><span class="evidence-label">${label}</span><div class="evidence-values">${values.map(v=>evidenceChip(v,steady && v!=null)).join("")}</div></div>`;
+  }
+  function trackRow(label, indices){
+    return `<div class="evidence-row"><span class="evidence-label">${label}</span><div class="evidence-track">${indices.map(i=>miniTerm(puzzle.full[i],i)).join("")}</div></div>`;
+  }
+  function isConstant(values){
+    const known=values.filter(v=>v!=null);
+    return known.length>=2 && known.every(v=>v===known[0]);
+  }
+  function renderLensTools(){
+    const wrap=$("lens-tools"); wrap.innerHTML="";
+    lensPool().forEach(lens=>{
+      const button=document.createElement("button");
+      button.type="button"; button.className="lens-tool"; button.textContent=lens.label;
+      if(activeLens===lens.id) button.classList.add("on");
+      if(triedLenses.has(lens.id)) button.classList.add("tried");
+      button.addEventListener("click",()=>{
+        if(solved) return;
+        activeLens=lens.id; triedLenses.add(lens.id);
+        renderLensTools(); renderEvidence();
+      });
+      wrap.appendChild(button);
+    });
+  }
+
+  function differenceEvidence(){
+    if(puzzle.mode!=="number" && puzzle.render!=="count"){
+      return `<div class="evidence-empty">这些图形没有可直接比较的数量。<br>可以试试周期或属性。</div>`;
+    }
+    let row=visibleSeries(); let html="";
+    for(let depth=1;depth<=3 && row.length>2;depth++){
+      row=row.slice(1).map((v,i)=>(v==null || row[i]==null) ? null : v-row[i]);
+      html+=evidenceRow(`第 ${depth} 层差`,row,isConstant(row));
+    }
+    return html;
+  }
+
+  function inferLinearTransform(full){
+    for(let k=-4;k<=5;k++){
+      if(k===0 || k===1) continue;
+      const b=full[1]-k*full[0];
+      if(full.slice(1).every((v,i)=>v===full[i]*k+b)) return {k,b};
+    }
+    return null;
+  }
+  function transformEvidence(){
+    if(puzzle.mode!=="number") return `<div class="evidence-empty">图形不适合做乘除变换。<br>换一种观察方式试试。</div>`;
+    const t=puzzle.full, linear=inferLinearTransform(t); let values=[];
+    for(let i=1;i<t.length;i++){
+      if(!solved && (i===puzzle.blankIdx || i-1===puzzle.blankIdx)){ values.push(null); continue; }
+      if(linear){
+        const sign=linear.b>0?` + ${linear.b}`:linear.b<0?` − ${Math.abs(linear.b)}`:"";
+        values.push(`×${linear.k}${sign}`);
+      }else if(t[i-1]!==0 && Number.isInteger(t[i]/t[i-1])) values.push(`×${t[i]/t[i-1]}`);
+      else values.push(`${t[i-1]}→${t[i]}`);
+    }
+    return evidenceRow("逐项变换",values,isConstant(values));
+  }
+
+  function splitEvidence(){
+    const odd=[], even=[];
+    puzzle.full.forEach((_,i)=>(i%2===0?odd:even).push(i));
+    return trackRow("奇数位置",odd)+trackRow("偶数位置",even);
+  }
+  function recurEvidence(){
+    if(puzzle.mode!=="number") return `<div class="evidence-empty">这个工具需要数字序列。<br>试试周期或属性。</div>`;
+    const t=visibleSeries(), residual=[];
+    for(let i=2;i<t.length;i++) residual.push(t[i]==null||t[i-1]==null||t[i-2]==null ? null : t[i]-t[i-1]-t[i-2]);
+    return evidenceRow("本项−前两项和",residual,isConstant(residual));
+  }
+  function cycleEvidence(){
+    let html="";
+    for(let size=2;size<=4;size++){
+      const groups=[];
+      for(let start=0;start<puzzle.full.length;start+=size){
+        const cells=[];
+        for(let i=start;i<Math.min(start+size,puzzle.full.length);i++) cells.push(miniTerm(puzzle.full[i],i));
+        groups.push(`<span class="mini-group">${cells.join("")}</span>`);
+      }
+      html+=`<div class="evidence-row"><span class="evidence-label">${size} 项一组</span><div class="evidence-track">${groups.join("")}</div></div>`;
+    }
+    return html;
+  }
+  function attributeEvidence(){
+    const t=visibleSeries();
+    if(puzzle.render==="colorshape"){
+      const colors=t.map(v=>v==null?null:({red:"红",blue:"蓝",green:"绿",yellow:"黄",purple:"紫",orange:"橙"}[v.color]||v.color));
+      const forms=t.map(v=>v==null?null:({circle:"圆",square:"方",triangle:"三角",diamond:"菱形"}[v.form]||v.form));
+      return evidenceRow("只看颜色",colors)+evidenceRow("只看形状",forms);
+    }
+    if(puzzle.render==="arrow"){
+      const names={up:"上",right:"右",down:"下",left:"左"};
+      return evidenceRow("箭头方向",t.map(v=>v==null?null:names[v]));
+    }
+    if(puzzle.render==="size"){
+      const names={s:"小",m:"中",l:"大",xl:"特大"};
+      return evidenceRow("图形大小",t.map(v=>v==null?null:names[v]));
+    }
+    if(puzzle.render==="dot") return evidenceRow("颜色",t);
+    return `<div class="evidence-empty">这组图形只有数量在变化。<br>用“数量变化”会更清楚。</div>`;
+  }
+  function renderEvidence(){
+    const board=$("evidence-board");
+    if(!activeLens){
+      board.innerHTML=`<div class="evidence-empty">先提出一个观察假设。<br>工具只整理已知信息，不会直接填出答案。</div>`;
+      return;
+    }
+    const lens=lensPool().find(item=>item.id===activeLens);
+    let content="";
+    if(activeLens==="diff") content=differenceEvidence();
+    else if(activeLens==="transform") content=transformEvidence();
+    else if(activeLens==="split") content=splitEvidence();
+    else if(activeLens==="recur") content=recurEvidence();
+    else if(activeLens==="cycle") content=cycleEvidence();
+    else if(activeLens==="attribute") content=attributeEvidence();
+    const fit=lensFits(activeLens);
+    const status=fit
+      ? "这条证据开始变整齐了。沿着它检查每一处变化，再填写答案。"
+      : "暂时没有形成稳定关系。这个假设可以放下，换一种观察工具。";
+    board.innerHTML=`<div class="evidence-title">${lens.label} · 证据轨道</div>${content}<div class="evidence-status ${fit?'fit':'miss'}">${status}</div>`;
   }
   // 选项相等（colorshape 是对象，用键比较）
   function optKey(o){ return (o && typeof o==="object") ? (o.color+"|"+o.form) : String(o); }
@@ -859,11 +1056,11 @@
   function giveTip(){
     if(solved) return;
     const tips=TIPS[puzzle.family]||["再仔细看看前后是怎么变的。"];
-    if(tipStep>=tips.length){ setHint(`提示用完啦——大胆试一个答案，错了也没关系。`, "tip"); return; }
-    setHint(`💡 ${tips[tipStep]}`, "tip");
+    if(tipStep>=tips.length){ setHint(`提示已经用完，可以根据证据提交一个假设。`, "tip"); return; }
+    setHint(tips[tipStep], "tip");
     tipStep++;
-    if(tipStep>=tips.length){ $("btn-tip").textContent="🔍 提示用完"; $("btn-tip").disabled=true; }
-    else { $("btn-tip").textContent=`🔍 再给一点 (${tipStep+1}/${tips.length})`; }
+    if(tipStep>=tips.length){ $("btn-tip").disabled=true; $("btn-tip").title="提示已用完"; }
+    else { $("btn-tip").title=`下一条提示（${tipStep+1}/${tips.length}）`; }
   }
 
   /* ============================================================
@@ -874,11 +1071,12 @@
     const b=$("blank");
     if(b && puzzle.mode==="number"){ b.classList.remove("blank"); b.classList.add("solved","pop"); b.textContent=puzzle.answer; }
     const sc=scoreByTier[tier]; sc.solved+=1; sc.streak+=1; clearedTiers.add(tier);
-    renderScore(); renderLevels(); showBanner();
+    activeLens=recommendedLenses()[0]||activeLens; if(activeLens) triedLenses.add(activeLens);
+    renderScore(); renderLevels(); renderLensTools(); renderEvidence(); showBanner();
     const streakMsg = sc.streak>=2 ? `连对 <b class="grn">${sc.streak}</b> 题！` : ``;
-    setHint(`答对啦！你找到了规律。${streakMsg}点 <b class="gold">换一题</b> 再来一道。`, "good");
+    setHint(`答案成立。${streakMsg}对照左侧证据轨道，复盘它为什么成立。`, "good");
   }
-  function showBanner(){ $("banner-big").textContent="答对啦！🎉"; $("banner-text").innerHTML=explainRule(); $("banner").classList.add("show"); }
+  function showBanner(){ $("banner-big").textContent="推理成立"; $("banner-text").innerHTML=explainRule(); $("banner").classList.add("show"); }
 
   // 做对后才揭晓这题的规律（复盘"原来如此"）。规律参数从 full(完整序列)算，
   // 空格在中间也不受影响；答案统一说"空格是 X"。
@@ -924,8 +1122,11 @@
       wrap.appendChild(btn);
     }
   }
-  function renderScore(){ const sc=scoreByTier[tier]; $("sc-solved").textContent=sc.solved; $("sc-streak").textContent=sc.streak; }
-  function renderLevelBar(){ const m=TIER_META[tier]; $("lv-num").textContent=m.name; $("lv-name").innerHTML=`<span style="color:var(--gold);font-size:.9rem">${m.stars}</span>`; $("lv-desc").innerHTML=m.desc; }
+  function renderScore(){
+    const sc=scoreByTier[tier]; $("sc-solved").textContent=sc.solved; $("sc-streak").textContent=sc.streak;
+    $("all-solved").textContent=Object.values(scoreByTier).reduce((sum,item)=>sum+item.solved,0);
+  }
+  function renderLevelBar(){ const m=TIER_META[tier]; $("lv-num").textContent=m.name; $("lv-name").innerHTML=`<span style="color:var(--gold);font-size:.74rem">${m.stars}</span> · `; $("lv-desc").textContent=m.desc; }
   function switchTier(tv){ if(tv===tier && puzzle) return; tier=tv; renderLevels(); renderLevelBar(); renderScore(); newPuzzle(); }
 
   function setHint(html,tone){ const h=$("hint"); h.className="hint"+(tone?" "+tone:""); h.innerHTML=html; }

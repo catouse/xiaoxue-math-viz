@@ -86,9 +86,9 @@ function buildCluePool(n, solution, allowRel) {
     }
   }
   if (allowRel) {
+    // 每对人物只保留一个规范化比较，避免同时出现“A<B”和“B>A”这种同义重复线索。
     for (let p = 0; p < n; p++) {
-      for (let q = 0; q < n; q++) {
-        if (p === q) continue;
+      for (let q = p + 1; q < n; q++) {
         if (solution[p] < solution[q]) pool.push({ type: "rel", p, q, cmp: "less" });
         else                           pool.push({ type: "rel", p, q, cmp: "greater" });
       }
@@ -103,14 +103,13 @@ function buildCluePool(n, solution, allowRel) {
 //       n（人/物数）、是否允许 rel（相对线索）、以及 pos 线索的稀缺度。
 //     返回 { n, solution, clues } 且保证 countSolutions===1。
 // ============================================================
-// maxPos = 允许的“肯定线索(✓ 直接给答案)”上限。刻意压低，逼玩家靠排除。
-// minNeg = 至少要保留的“否定/相对线索”条数下限，保证这题真的要用排除法。
+// minPos/maxPos 控制直接肯定线索；minNeg 控制“否定+比较”总量；minRel 单独控制比较线索。
 const LEVELS = {
-  1: { n: 3, allowRel: false, maxPos: 1, minNeg: 1, label: "3人3物 · 1条肯定+排除" },
-  2: { n: 3, allowRel: false, maxPos: 0, minNeg: 2, label: "3人3物 · 全靠否定排除" },
-  3: { n: 4, allowRel: false, maxPos: 1, minNeg: 2, label: "4人4物 · 肯定否定混合" },
-  4: { n: 4, allowRel: true,  maxPos: 1, minNeg: 2, label: "4人4物 · 出现“比…大/小”相对线索" },
-  5: { n: 5, allowRel: true,  maxPos: 1, minNeg: 3, label: "5人5物 · 多步排除+相对线索" },
+  1: { n: 3, allowRel: false, minPos: 1, maxPos: 1, minNeg: 1, minRel: 0, maxRelDegree: 0, label: "3人3物 · 1条肯定+排除" },
+  2: { n: 3, allowRel: false, minPos: 0, maxPos: 0, minNeg: 3, minRel: 0, maxRelDegree: 0, label: "3人3物 · 全靠否定排除" },
+  3: { n: 4, allowRel: false, minPos: 1, maxPos: 1, minNeg: 3, minRel: 0, maxRelDegree: 0, label: "4人4物 · 肯定否定混合" },
+  4: { n: 4, allowRel: true,  minPos: 0, maxPos: 1, minNeg: 3, minRel: 1, maxRelDegree: 2, label: "4人4物 · 每题含比较线索" },
+  5: { n: 5, allowRel: true,  minPos: 0, maxPos: 1, minNeg: 4, minRel: 2, maxRelDegree: 2, label: "5人5物 · 至少2条比较线索" },
 };
 
 function shuffle(arr, rnd) {
@@ -131,6 +130,15 @@ function randomSolution(n, rnd) {
 // 使题目既唯一又不过度冗余（更像人推理，不是一眼给答案）。
 function isPos(c) { return c.type === "pos"; }
 function isNegRel(c) { return c.type === "neg" || c.type === "rel"; }
+function relationDegree(clues, person) {
+  return clues.filter(c => c.type === "rel" && (c.p === person || c.q === person)).length;
+}
+function canAddClue(clues, clue, cfg) {
+  return clue.type !== "rel" || (
+    relationDegree(clues, clue.p) < cfg.maxRelDegree &&
+    relationDegree(clues, clue.q) < cfg.maxRelDegree
+  );
+}
 
 function makePuzzle(level, rnd) {
   const cfg = LEVELS[level];
@@ -142,17 +150,32 @@ function makePuzzle(level, rnd) {
     const solution = randomSolution(n, rnd);
     const pool = buildCluePool(n, solution, cfg.allowRel);
     const posPool = shuffle(pool.filter(isPos), rnd);
-    const otherPool = shuffle(pool.filter(isNegRel), rnd);
+    const negPool = shuffle(pool.filter(c => c.type === "neg"), rnd);
+    const relPool = shuffle(pool.filter(c => c.type === "rel"), rnd);
 
     const chosen = [];
-    // 1) 至多放 maxPos 条肯定线索（0 也行）——刻意不给够，逼排除
+    // 1) 先放入本档必须出现的线索类型，保证“档位标签”对每一道题都成立。
     const nPos = Math.min(cfg.maxPos, posPool.length);
     for (let k = 0; k < nPos; k++) chosen.push(posPool[k]);
+    const requiredRels = [];
+    for (const clue of relPool) {
+      if (requiredRels.length >= cfg.minRel) break;
+      if (!canAddClue(chosen, clue, cfg)) continue;
+      chosen.push(clue);
+      requiredRels.push(clue);
+    }
+    if (requiredRels.length < cfg.minRel) continue;
+    const requiredPlainNeg = Math.max(0, cfg.minNeg - cfg.minRel);
+    for (let k = 0; k < Math.min(requiredPlainNeg, negPool.length); k++) chosen.push(negPool[k]);
 
-    // 2) 主力用 neg/rel 把解逼向唯一
+    // 2) 再从尚未使用的否定/比较线索中补充，直到只剩唯一解。
+    const otherPool = shuffle(
+      negPool.slice(requiredPlainNeg).concat(relPool.filter(c => !requiredRels.includes(c))), rnd
+    );
     let idx = 0;
     while (countSolutions(n, chosen, 2).count > 1 && idx < otherPool.length) {
-      chosen.push(otherPool[idx++]);
+      const candidate = otherPool[idx++];
+      if (canAddClue(chosen, candidate, cfg)) chosen.push(candidate);
     }
 
     // 3) 若 neg/rel 用尽仍不唯一，本次尝试作废，重来（不靠加 pos 兜底，
@@ -164,8 +187,13 @@ function makePuzzle(level, rnd) {
     function tryDrop(predicate) {
       for (let k = chosen.length - 1; k >= 0; k--) {
         if (!predicate(chosen[k])) continue;
-        const negRelLeft = chosen.filter((c, j) => j !== k && isNegRel(c)).length;
-        if (isNegRel(chosen[k]) && negRelLeft < cfg.minNeg) continue; // 守住排除线索下限
+        const left = chosen.filter((_, j) => j !== k);
+        const negRelLeft = left.filter(isNegRel).length;
+        const posLeft = left.filter(isPos).length;
+        const relLeft = left.filter(c => c.type === "rel").length;
+        if (isNegRel(chosen[k]) && negRelLeft < cfg.minNeg) continue;
+        if (isPos(chosen[k]) && posLeft < cfg.minPos) continue;
+        if (chosen[k].type === "rel" && relLeft < cfg.minRel) continue;
         const trial = chosen.slice(0, k).concat(chosen.slice(k + 1));
         if (countSolutions(n, trial, 2).count === 1) chosen.splice(k, 1);
       }
@@ -178,7 +206,9 @@ function makePuzzle(level, rnd) {
     //    只有它能解出的题，演示才不会卡住、小学生才推得动。
     const negRelCount = chosen.filter(isNegRel).length;
     const posCount = chosen.filter(isPos).length;
-    if (negRelCount >= cfg.minNeg && posCount <= cfg.maxPos &&
+    const relOnlyCount = chosen.filter(c => c.type === "rel").length;
+    if (negRelCount >= cfg.minNeg && posCount >= cfg.minPos && posCount <= cfg.maxPos &&
+        relOnlyCount >= cfg.minRel &&
         countSolutions(n, chosen, 2).count === 1 &&
         eliminationSolve(n, chosen).solved) {
       // 打乱线索展示顺序，避免“肯定线索总在最前”的模式泄漏
@@ -198,7 +228,8 @@ function makePuzzle(level, rnd) {
     const chosen = [];
     let idx = 0;
     while (countSolutions(n, chosen, 2).count > 1 && idx < otherPool.length) {
-      chosen.push(otherPool[idx++]);
+      const candidate = otherPool[idx++];
+      if (canAddClue(chosen, candidate, cfg)) chosen.push(candidate);
     }
     let pk = 0;
     while ((countSolutions(n, chosen, 2).count > 1 || !eliminationSolve(n, chosen).solved)
@@ -332,13 +363,24 @@ function run() {
 
       // (b) 每条线索对 solution 为真
       let thisNegRel = 0, thisPos = 0;
+      const relationKeys = new Set();
+      const relationDegrees = Array(pz.n).fill(0);
       for (const c of pz.clues) {
         assert(clueIsTrueFor(c, pz.solution),
           `L${level} #${t} 存在对答案为假的线索 ${JSON.stringify(c)} 解=${pz.solution}`);
-        if (c.type === "rel") { relCount++; thisNegRel++; }
+        if (c.type === "rel") {
+          const key = c.cmp === "less" ? `${c.p}<${c.q}` : `${c.q}<${c.p}`;
+          assert(!relationKeys.has(key), `L${level} #${t} 出现同义重复比较线索 ${key}`);
+          relationKeys.add(key);
+          relationDegrees[c.p]++;
+          relationDegrees[c.q]++;
+          relCount++; thisNegRel++;
+        }
         else if (c.type === "neg") { negCount++; thisNegRel++; }
         else { posCount++; thisPos++; }
       }
+      assert(Math.max(...relationDegrees) <= cfg.maxRelDegree,
+        `L${level} #${t} 比较线索过度集中：人物关联数=${relationDegrees.join(",")}，上限=${cfg.maxRelDegree}`);
 
       // (a) 恰好唯一解 —— 核心断言
       const res = countSolutions(pz.n, pz.clues, 3);
@@ -356,8 +398,13 @@ function run() {
       if (!pz._fallback) {
         assert(thisNegRel >= cfg.minNeg,
           `L${level} #${t} 排除线索(neg/rel)=${thisNegRel} < 下限${cfg.minNeg}，会变成直接读答案`);
+        assert(thisPos >= cfg.minPos,
+          `L${level} #${t} 肯定线索=${thisPos} < 下限${cfg.minPos}，档位标签不成立`);
         assert(thisPos <= cfg.maxPos,
           `L${level} #${t} 肯定线索=${thisPos} > 上限${cfg.maxPos}，直接给答案太多`);
+        const thisRel = pz.clues.filter(c => c.type === "rel").length;
+        assert(thisRel >= cfg.minRel,
+          `L${level} #${t} 比较线索=${thisRel} < 下限${cfg.minRel}，档位标签不成立`);
       }
 
       // (e) 可被“排除法”（不猜）解出，且解正确 —— 保证小学生能推
