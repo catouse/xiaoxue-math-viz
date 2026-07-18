@@ -6,6 +6,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pages = [
   { file: "小学/准备课数一数.html", answers: ["7", "blue", "8"] },
   { file: "小学/位置.html", answers: ["上|上面", "右|右边", "前|前面"] },
+  { file: "小学/11到20的认识.html", answers: ["4", "18", "2"] },
+  { file: "小学/100以内数的认识.html", answers: ["6", "73", "46"] },
+  { file: "小学/认识钟表.html", answers: ["3时|3:00|3：00|3", "6时半|6:30|6：30", "9时半|9:30|9：30"] },
 ];
 
 let failures = 0;
@@ -54,5 +57,18 @@ assert(JSON.stringify(rotate([0, -1], 1)) === JSON.stringify([1, 0]), "front sho
 assert(JSON.stringify(rotate([1, 0], 2)) === JSON.stringify([-1, 0]), "relative right should become screen-left after turning around");
 assert(JSON.stringify(rotate([0, 1], 3)) === JSON.stringify([1, 0]), "relative back should rotate consistently after a left turn");
 
+// Place-value contracts used by the second batch.
+const decompose = number => [Math.floor(number / 10), number % 10];
+assert(JSON.stringify(decompose(14)) === JSON.stringify([1, 4]), "14 should be one ten and four ones");
+assert(JSON.stringify(decompose(73)) === JSON.stringify([7, 3]), "73 should be seven tens and three ones");
+assert(JSON.stringify(decompose(100)) === JSON.stringify([10, 0]), "100 should be ten tens and zero ones");
+assert(36 + 10 === 46, "the cell below 36 in a hundred chart should be 46");
+
+// Whole-hour and half-hour clock contracts.
+const handAngles = (hour, minute) => ({ hour: (hour % 12) * 30 + minute * .5, minute: minute * 6 });
+assert(JSON.stringify(handAngles(3, 0)) === JSON.stringify({ hour: 90, minute: 0 }), "3:00 hand angles should be exact");
+assert(JSON.stringify(handAngles(6, 30)) === JSON.stringify({ hour: 195, minute: 180 }), "6:30 hour hand should sit halfway between 6 and 7");
+assert(JSON.stringify(handAngles(12, 30)) === JSON.stringify({ hour: 15, minute: 180 }), "12:30 hour hand should sit halfway between 12 and 1");
+
 if (failures) process.exit(1);
-console.log(`ordinary-refactor verification passed: ${pages.length} pages, 6 challenges`);
+console.log(`ordinary-refactor verification passed: ${pages.length} pages, ${pages.length * 3} challenges`);
