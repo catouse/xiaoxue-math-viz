@@ -1,498 +1,233 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>位置 · 上下左右前后</title>
-<style>
-  :root{
-    --paper:#f5efe3; --paper-line:#e7ddc9;
-    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
-    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
-    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
-    --shadow: 20px 20px 40px rgba(43,58,85,.10);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
-    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
-    color:var(--ink); min-height:100vh;
-    display:flex;flex-direction:column;align-items:center;
-    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
-  }
-  .back-link{
-    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
-    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
-    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
-    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
-  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
-
-  header{text-align:center;max-width:680px;margin-bottom:clamp(18px,3vw,30px)}
-  .kicker{font-size:.82rem;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
-  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.06}
-  h1 em{font-style:normal;color:var(--accent);position:relative}
-  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.08em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
-  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.6}
-
-  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
-    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(680px,100%);
-    display:flex;flex-direction:column;align-items:center}
-
-  /* ── 场景 SVG ── */
-  .scene-wrap{width:min(440px,86vw);aspect-ratio:1;position:relative;user-select:none}
-  svg{display:block;width:100%;height:100%;overflow:visible}
-
-  /* 每个物体一组，默认淡出，高亮时点亮 */
-  .obj{cursor:pointer;transition:opacity .25s, transform .35s cubic-bezier(.22,1,.36,1)}
-  .obj .halo{opacity:0;transition:opacity .25s;transform-box:fill-box;transform-origin:center}
-  .obj.dim{opacity:.34}
-  .obj.hot .halo{opacity:1}
-  .obj-label{font-size:15px;font-weight:800;fill:var(--ink-soft);text-anchor:middle;pointer-events:none;
-    transition:fill .25s}
-  .obj.hot .obj-label{fill:var(--accent)}
-
-  /* 主角朝向：转身时整体水平镜像（绕中心 220）*/
-  #hero{transition:transform .5s cubic-bezier(.22,1,.36,1);transform-box:view-box;transform-origin:220px 220px}
-  #hero.back{transform:scaleX(-1)}
-
-  /* ── 方位按钮 ── */
-  .story{text-align:center;min-height:3em;max-width:520px;margin:clamp(12px,2.4vw,20px) 0 clamp(14px,2.4vw,20px);
-    color:var(--ink-soft);font-size:1.08rem;line-height:1.6;transition:opacity .2s}
-  .story b.acc{color:var(--accent)} .story b.grn{color:var(--green)} .story b.ink{color:var(--ink)}
-
-  .controls{display:flex;flex-direction:column;gap:16px;align-items:center;width:100%;
-    border-top:1px dashed var(--paper-line);padding-top:clamp(16px,2.6vw,22px)}
-  .dir-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(340px,100%)}
-  .dir-grid button{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
-    font-weight:800;font-size:1.15rem;color:var(--ink-soft);padding:13px 0;border-radius:16px;
-    transition:all .2s cubic-bezier(.22,1,.36,1)}
-  .dir-grid button:hover{border-color:var(--accent-soft);color:var(--accent);transform:translateY(-2px)}
-  .dir-grid button.on{background:var(--accent);color:#fdfaf3;border-color:var(--accent);
-    box-shadow:0 4px 12px rgba(217,97,59,.28)}
-
-  .turn-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
-  .turn-btn{border:1px solid var(--ink);background:var(--ink);color:#fdfaf3;cursor:pointer;font-family:inherit;
-    font-weight:700;font-size:1rem;padding:12px 26px;border-radius:999px;
-    transition:all .22s cubic-bezier(.22,1,.36,1);display:inline-flex;align-items:center;gap:9px}
-  .turn-btn:hover{background:var(--accent);border-color:var(--accent)}
-  .turn-btn .ic{font-size:1.2rem;line-height:1}
-  .facing-tag{font-size:.92rem;font-weight:700;color:var(--ink-soft);
-    background:#efe7d6;border:1px solid var(--paper-line);border-radius:999px;padding:8px 15px}
-  .facing-tag b{color:var(--blue)}
-
-  /* ── 小抄卡 ── */
-  .tips{display:flex;gap:14px;margin-top:6px;flex-wrap:wrap;justify-content:center;width:100%}
-  .tip{flex:1 1 200px;background:#fdfaf3;border:1px solid var(--paper-line);border-radius:16px;
-    padding:14px 16px;font-size:.95rem;line-height:1.55;color:var(--ink-soft)}
-  .tip .h{font-weight:800;color:var(--ink);margin-bottom:5px;display:flex;align-items:center;gap:7px}
-  .tip .dot{width:12px;height:12px;border-radius:50%;flex:none}
-  .tip.t1 .dot{background:var(--accent)} .tip.t2 .dot{background:var(--blue)} .tip.t3 .dot{background:var(--green)}
-  .tip b.acc{color:var(--accent)} .tip b.blue{color:var(--blue)} .tip b.grn{color:var(--green)}
-
-  /* ── 第二组：积木空间演示 ── */
-  .space-demo{width:min(680px,100%);margin-top:clamp(34px,6vw,58px)}
-  .section-head{text-align:center;margin-bottom:18px}
-  .section-no{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
-    border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:.9rem;margin-bottom:9px}
-  .section-head h2{font-size:clamp(1.45rem,4vw,2rem);line-height:1.2;letter-spacing:0}
-  .section-head p{color:var(--ink-soft);line-height:1.6;margin-top:9px;font-size:.98rem}
-  .space-stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
-    border-radius:28px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px);overflow:hidden}
-  .space-scene{width:min(520px,100%);margin:0 auto;aspect-ratio:11/8;position:relative;user-select:none}
-  .axis-line{fill:none;stroke-linecap:round;stroke-width:2;stroke-dasharray:5 7;opacity:.45}
-  .axis-label{font-size:14px;font-weight:800;fill:var(--ink-soft);text-anchor:middle}
-  #spaceBall,#spaceShadow{transform-box:view-box;transform-origin:0 0;
-    transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .25s}
-  #spaceBall .ball-ring{animation:ballPulse 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-  @keyframes ballPulse{0%,100%{transform:scale(1);opacity:.22}50%{transform:scale(1.14);opacity:.08}}
-  .space-sentence{text-align:center;min-height:2.2em;margin:10px 0 18px;color:var(--ink-soft);
-    font-size:1.08rem;line-height:1.6}
-  .space-sentence b{color:var(--accent)}
-  .space-controls{border-top:1px dashed var(--paper-line);padding-top:18px}
-  .space-dir-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%}
-  .space-dir-grid button{min-width:0;border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;
-    font-family:inherit;font-weight:800;font-size:1rem;color:var(--ink-soft);padding:11px 4px;border-radius:13px;
-    transition:all .2s cubic-bezier(.22,1,.36,1)}
-  .space-dir-grid button:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-2px)}
-  .space-dir-grid button.on{background:var(--blue);color:#fff;border-color:var(--blue);
-    box-shadow:0 4px 12px rgba(63,120,181,.25)}
-  .space-note{text-align:center;color:var(--ink-faint);font-size:.86rem;line-height:1.6;margin-top:13px}
-
-  @media(max-width:520px){
-    .space-dir-grid{grid-template-columns:repeat(3,1fr)}
-    .space-stage{border-radius:22px}
-    .section-head p br{display:none}
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="一年级位置互动课件：用书架认识上下，用俯视机器人认识前后左右，并完成三道递进挑战。">
+  <title>位置｜看得见的数学</title>
+  <link rel="stylesheet" href="../assets/ordinary-lesson.css">
+  <style>
+    .shelf{width:min(560px,100%);padding:16px 18px 22px;background:#cfad78;border:10px solid #8b6038;box-shadow:inset 0 0 0 3px rgba(255,255,255,.18)}
+    .shelf-row{height:82px;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:8px 12px;border-bottom:9px solid #8b6038;background:linear-gradient(#f8efd9,#ead9b7)}
+    .book{width:48px;height:58px;display:grid;place-items:center;border:2px solid rgba(32,56,74,.28);color:white;font-weight:900;box-shadow:4px 3px 0 rgba(32,56,74,.13);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+    .book.blue{background:var(--blue)}.book.red{background:var(--accent)}.book.gold{background:var(--gold);color:var(--forest)}
+    .empty-slot{width:48px;height:58px;border:2px dashed rgba(32,56,74,.2)}
+    .direction-board{position:relative;width:min(500px,100%);aspect-ratio:1;border:1px solid var(--line);background:linear-gradient(rgba(57,125,166,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(57,125,166,.1) 1px,transparent 1px),#f8f3e7;background-size:20% 20%;overflow:hidden}
+    .direction-board::after{content:"俯视图";position:absolute;right:10px;top:8px;color:var(--ink-soft);font-size:.72rem;font-weight:900;letter-spacing:.12em}
+    .robot,.target-block{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;display:grid;place-items:center;transition:left .38s cubic-bezier(.22,1,.36,1),top .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1)}
+    .robot{z-index:2;border:3px solid var(--forest);background:#deebe3;color:var(--forest);font-weight:900;transform:rotate(var(--turn,0deg))}
+    .robot::before{content:"";position:absolute;left:22px;top:-18px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:18px solid var(--forest)}
+    .robot::after{content:"我";transform:rotate(calc(-1 * var(--turn,0deg)));transition:transform .38s;font-family:"STKaiti","KaiTi",serif;font-size:1.5rem;font-weight:900}
+    .target-block{border-radius:50%;background:var(--accent);color:white;box-shadow:0 7px 0 rgba(169,65,45,.25);font-weight:900}
+    .board-axis{position:absolute;color:var(--ink-soft);font-size:.74rem;font-weight:900}.axis-top{left:50%;top:8px;transform:translateX(-50%)}.axis-bottom{left:50%;bottom:8px;transform:translateX(-50%)}.axis-left{left:8px;top:50%;transform:translateY(-50%)}.axis-right{right:8px;top:50%;transform:translateY(-50%)}
+    .turn-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.turn-actions button{min-height:44px;border:1px solid rgba(237,230,211,.32);background:transparent;color:white;cursor:pointer;font-weight:900}.turn-actions button:hover{background:var(--gold);color:var(--forest)}
+    .mini-shelf{height:82px;display:flex;flex-direction:column;justify-content:space-between;margin:8px 0 14px;border-left:5px solid #8b6038;border-right:5px solid #8b6038}.mini-shelf span{height:9px;background:#8b6038;position:relative}.mini-shelf .red::after,.mini-shelf .blue::after{content:"";position:absolute;left:50%;bottom:9px;width:25px;height:24px;transform:translateX(-50%)}.mini-shelf .red::after{background:var(--accent)}.mini-shelf .blue::after{background:var(--blue)}
+    .mini-map{position:relative;height:98px;margin:8px 0 14px;border:1px solid var(--line);background:linear-gradient(rgba(57,125,166,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(57,125,166,.08) 1px,transparent 1px);background-size:25% 50%}.mini-map .arrow{position:absolute;left:42%;top:34px;width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-bottom:28px solid var(--forest)}.mini-map .star{position:absolute;left:69%;top:36px;width:25px;height:25px;border-radius:50%;background:var(--accent)}.mini-map.turn .arrow{transform:rotate(180deg)}.mini-map.turn .star{left:42%;top:69px}
+    @media(max-width:520px){.shelf-row{height:72px}.book{width:42px;height:50px}.robot,.target-block{width:58px;height:58px;margin:-29px 0 0 -29px}.robot::before{left:17px}}
+  </style>
 </head>
 <body>
-  <a href="../目录.html" class="back-link">← 返回目录</a>
-
-  <header>
-    <div class="kicker">一年级上册 · 位置</div>
-    <h1>位置：认一认<em>上下左右前后</em></h1>
-    <p class="sub">小熊站在正中间，它就是<b style="color:var(--ink)">参照物</b>。<br>点一个方位词，看看谁在它的那一边；再按<b style="color:var(--accent)">转身</b>，试试左右、前后会不会换。</p>
-  </header>
-
-  <div class="stage">
-    <div class="scene-wrap">
-      <svg id="scene" viewBox="0 0 440 440" aria-label="位置场景">
-        <!-- 地面圆盘 -->
-        <ellipse cx="220" cy="330" rx="150" ry="34" fill="#efe7d6"/>
-        <ellipse cx="220" cy="330" rx="150" ry="34" fill="none" stroke="#e2d6bd" stroke-width="2"/>
-
-        <!-- ===== 后：小树（画上方、略小、在小熊身后） ===== -->
-        <g class="obj" id="o-back" data-dir="后">
-          <ellipse class="halo" cx="220" cy="120" rx="46" ry="46" fill="var(--green)" opacity="0"/>
-          <rect x="215" y="120" width="10" height="34" rx="4" fill="#9c7b4f"/>
-          <circle cx="220" cy="108" r="30" fill="#7bb489"/>
-          <circle cx="204" cy="116" r="20" fill="#8cc199"/>
-          <circle cx="236" cy="116" r="20" fill="#6fa87d"/>
-          <text class="obj-label" x="220" y="70">小树</text>
-        </g>
-
-        <!-- ===== 上：气球 ===== -->
-        <g class="obj" id="o-up" data-dir="上">
-          <circle class="halo" cx="220" cy="196" r="40" fill="var(--accent)" opacity="0"/>
-          <path d="M220 214 q-3 8 0 16" stroke="#c0a97e" stroke-width="2" fill="none"/>
-          <ellipse cx="220" cy="196" rx="26" ry="30" fill="#e07a55"/>
-          <ellipse cx="212" cy="188" rx="7" ry="9" fill="#f0b39c" opacity=".7"/>
-          <path d="M220 226 l-5 -8 l10 0 z" fill="#e07a55"/>
-          <text class="obj-label" x="270" y="196">气球</text>
-        </g>
-
-        <!-- ===== 左侧画面（苹果） ===== -->
-        <g class="obj" id="o-left" data-dir="左">
-          <circle class="halo" cx="80" cy="300" r="40" fill="var(--accent)" opacity="0"/>
-          <circle cx="80" cy="300" r="27" fill="#d9513f"/>
-          <ellipse cx="72" cy="292" rx="8" ry="6" fill="#eda292" opacity=".65"/>
-          <path d="M80 274 q4 -12 14 -14" stroke="#7a5a3a" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <path d="M90 268 q10 -3 14 4 q-9 5 -14 -4 z" fill="#7bb489"/>
-          <text class="obj-label" x="80" y="352">苹果</text>
-        </g>
-
-        <!-- ===== 右侧画面（书本） ===== -->
-        <g class="obj" id="o-right" data-dir="右">
-          <circle class="halo" cx="360" cy="300" r="42" fill="var(--accent)" opacity="0"/>
-          <g transform="rotate(-8 360 300)">
-            <rect x="333" y="278" width="54" height="42" rx="4" fill="#5f8fc4"/>
-            <rect x="333" y="278" width="54" height="42" rx="4" fill="none" stroke="#41689a" stroke-width="2"/>
-            <line x1="360" y1="278" x2="360" y2="320" stroke="#dce6f2" stroke-width="2.5"/>
-            <line x1="343" y1="290" x2="354" y2="290" stroke="#dce6f2" stroke-width="2"/>
-            <line x1="366" y1="290" x2="377" y2="290" stroke="#dce6f2" stroke-width="2"/>
-          </g>
-          <text class="obj-label" x="360" y="352">书本</text>
-        </g>
-
-        <!-- ===== 下：地垫（贴在小熊脚下，作为“下”的独立参照） ===== -->
-        <g class="obj" id="o-down" data-dir="下">
-          <ellipse class="halo" cx="220" cy="356" rx="54" ry="18" fill="var(--blue)" opacity="0"/>
-          <ellipse cx="220" cy="356" rx="43" ry="12" fill="#7bb489"/>
-          <ellipse cx="220" cy="356" rx="43" ry="12" fill="none" stroke="#5c9a6a" stroke-width="2"/>
-          <text class="obj-label" x="158" y="368">地垫</text>
-        </g>
-
-        <!-- ===== 主角：小熊（面向观察者，默认） ===== -->
-        <g id="hero">
-          <!-- 影子 -->
-          <ellipse cx="220" cy="352" rx="52" ry="13" fill="#d8ccb2" opacity=".7"/>
-          <!-- 身体 -->
-          <ellipse cx="220" cy="300" rx="44" ry="46" fill="#c98f5a"/>
-          <ellipse cx="220" cy="308" rx="27" ry="28" fill="#e8caa6"/>
-          <!-- 脚 -->
-          <ellipse cx="200" cy="342" rx="14" ry="10" fill="#b87f4c"/>
-          <ellipse cx="240" cy="342" rx="14" ry="10" fill="#b87f4c"/>
-          <!-- 手（左手在画面右、右手在画面左，因面向我们） -->
-          <ellipse cx="176" cy="300" rx="12" ry="15" fill="#c98f5a"/>
-          <ellipse cx="264" cy="300" rx="12" ry="15" fill="#c98f5a"/>
-          <!-- 头 -->
-          <circle cx="220" cy="244" r="38" fill="#c98f5a"/>
-          <circle cx="196" cy="220" r="12" fill="#c98f5a"/>
-          <circle cx="244" cy="220" r="12" fill="#c98f5a"/>
-          <circle cx="196" cy="220" r="6" fill="#e8caa6"/>
-          <circle cx="244" cy="220" r="6" fill="#e8caa6"/>
-          <!-- 脸（面向我们才有；转身用 class 隐藏五官、露后脑） -->
-          <g id="face">
-            <ellipse cx="220" cy="256" rx="17" ry="14" fill="#f0dcc0"/>
-            <circle cx="209" cy="242" r="4.2" fill="#2b3a55"/>
-            <circle cx="231" cy="242" r="4.2" fill="#2b3a55"/>
-            <circle cx="210.5" cy="240.5" r="1.4" fill="#fff"/>
-            <circle cx="232.5" cy="240.5" r="1.4" fill="#fff"/>
-            <ellipse cx="220" cy="252" rx="5" ry="4" fill="#7a5334"/>
-            <path d="M212 262 q8 7 16 0" stroke="#7a5334" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-          </g>
-          <!-- 后脑（转身可见） -->
-          <circle id="backhead" cx="220" cy="244" r="17" fill="#b87f4c" opacity="0"/>
-        </g>
-
-        <!-- ===== 前：小猫（画下方、略大、挡在小熊脚前 → “前”的深度线索） ===== -->
-        <g class="obj" id="o-front" data-dir="前">
-          <ellipse class="halo" cx="220" cy="392" rx="52" ry="30" fill="var(--green)" opacity="0"/>
-          <ellipse cx="220" cy="392" rx="34" ry="22" fill="#9aa6bb"/>
-          <circle cx="220" cy="372" r="20" fill="#aab4c6"/>
-          <path d="M206 358 l4 12 l-11 -3 z" fill="#aab4c6"/>
-          <path d="M234 358 l-4 12 l11 -3 z" fill="#aab4c6"/>
-          <circle cx="213" cy="372" r="3" fill="#2b3a55"/>
-          <circle cx="227" cy="372" r="3" fill="#2b3a55"/>
-          <path d="M216 380 q4 3 8 0" stroke="#2b3a55" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-          <text class="obj-label" x="220" y="428">小猫</text>
-        </g>
-      </svg>
-    </div>
-
-    <p class="story" id="story">点下面的方位词，小熊会告诉你 <b class="acc">谁在它的哪一边</b >。</p>
-
-    <div class="controls">
-      <div class="dir-grid" id="dirGrid">
-        <button data-dir="上">上</button>
-        <button data-dir="下">下</button>
-        <button data-dir="左">左</button>
-        <button data-dir="右">右</button>
-        <button data-dir="前">前</button>
-        <button data-dir="后">后</button>
+  <div class="lesson-shell">
+    <a class="back-link" href="../目录.html">← 返回目录</a>
+    <header class="lesson-hero reveal">
+      <div>
+        <p class="lesson-kicker">一年级上册 · 位置</p>
+        <h1>先看谁，<em>再说位置</em></h1>
+        <p class="lesson-lead">“上面、右边、前面”都要先说清楚是谁的位置。参照物变了，人的方向变了，位置说法也会跟着变。</p>
       </div>
+      <div class="lesson-stamp" aria-hidden="true">找准参照<br>面对方向</div>
+    </header>
 
-      <div class="turn-row">
-        <button class="turn-btn" id="turnBtn"><span class="ic">↺</span>让小熊转个身</button>
-        <span class="facing-tag" id="facingTag">现在小熊<b>面对着你</b></span>
-      </div>
-    </div>
-  </div>
-
-  <div class="tips">
-    <div class="tip t1"><div class="h"><span class="dot"></span>上下不会换</div>
-      不管小熊怎么转身，<b class="acc">头顶是上、脚下是下</b>；这两个不会变。</div>
-    <div class="tip t2"><div class="h"><span class="dot"></span>左右会“换边”</div>
-      小熊<b class="blue">面对你</b>时，它举起<b class="acc">左手</b>，正好在你的右边——像照镜子。</div>
-    <div class="tip t3"><div class="h"><span class="dot"></span>转身试试看</div>
-      按转身后，同一个苹果，<b class="grn">一会儿在左、一会儿在右</b>。左右是“相对”小熊说的。</div>
-  </div>
-
-  <section class="space-demo" aria-labelledby="spaceTitle">
-    <div class="section-head">
-      <span class="section-no">2</span>
-      <h2 id="spaceTitle">换个参照物，再看一次</h2>
-      <p>这次以积木为参照物。点方位词，看看小球会跑到哪里。</p>
-    </div>
-
-    <div class="space-stage">
-      <div class="space-scene">
-        <svg id="spaceScene" viewBox="0 0 440 320" role="img" aria-label="小球在积木上下左右前后的演示">
-          <!-- 三条方向轴：竖直、水平、前后透视 -->
-          <path class="axis-line" d="M220 38 L220 282" stroke="var(--accent)"/>
-          <path class="axis-line" d="M52 160 L388 160" stroke="var(--blue)"/>
-          <path class="axis-line" d="M92 258 L348 62" stroke="var(--green)"/>
-
-          <text class="axis-label" x="220" y="24">上</text>
-          <text class="axis-label" x="220" y="306">下</text>
-          <text class="axis-label" x="28" y="165">左</text>
-          <text class="axis-label" x="412" y="165">右</text>
-          <text class="axis-label" x="68" y="278">前</text>
-          <text class="axis-label" x="372" y="48">后</text>
-
-          <!-- 小球落地影子 -->
-          <g id="spaceShadow">
-            <ellipse cx="0" cy="0" rx="24" ry="8" fill="#2b3a55" opacity=".16"/>
-          </g>
-
-          <!-- 中央参照物：积木 -->
-          <g id="spaceBlock">
-            <ellipse cx="220" cy="218" rx="62" ry="13" fill="#d8ccb2" opacity=".65"/>
-            <polygon points="170,131 220,104 270,131 220,159" fill="#efb557"/>
-            <polygon points="170,131 220,159 220,221 170,191" fill="#d98a45"/>
-            <polygon points="220,159 270,131 270,191 220,221" fill="#bd6f3d"/>
-            <text x="220" y="175" fill="#fff8ea" font-size="17" font-weight="800" text-anchor="middle">积木</text>
-          </g>
-
-          <!-- 会移动的小球，坐标由按钮控制 -->
-          <g id="spaceBall">
-            <circle class="ball-ring" cx="0" cy="0" r="31" fill="var(--blue)"/>
-            <circle cx="0" cy="0" r="21" fill="#5f8fc4"/>
-            <ellipse cx="-7" cy="-8" rx="6" ry="8" fill="#a9c4df" opacity=".8"/>
-          </g>
-        </svg>
-      </div>
-
-      <p class="space-sentence" id="spaceSentence" aria-live="polite">小球在积木的 <b>上面</b>。</p>
-
-      <div class="space-controls">
-        <div class="space-dir-grid" id="spaceDirGrid" aria-label="选择小球相对积木的方位">
-          <button class="on" data-space-dir="上">上</button>
-          <button data-space-dir="下">下</button>
-          <button data-space-dir="左">左</button>
-          <button data-space-dir="右">右</button>
-          <button data-space-dir="前">前</button>
-          <button data-space-dir="后">后</button>
+    <main>
+      <section class="lesson-section reveal" aria-labelledby="lab-title">
+        <div class="section-heading">
+          <div class="section-number">01</div>
+          <div><h2 id="lab-title">摆一摆，位置就说清楚了</h2><p>先在书架上看上下，再从头顶往下看机器人，分清它自己的前后左右。</p></div>
         </div>
-        <p class="space-note">前面的小球更大、更靠近你；后面的小球更小、更远。</p>
-      </div>
-    </div>
-  </section>
 
-<script>
-(() => {
-  "use strict";
+        <div class="lab-grid">
+          <aside class="lab-controls">
+            <h3>位置实验台</h3>
+            <p>选择一种位置关系，再改变参照物或面对方向。</p>
+            <div class="control-tabs" aria-label="选择位置实验">
+              <button type="button" class="active" data-mode="shelf">书架上的上下</button>
+              <button type="button" data-mode="direction">自己的前后左右</button>
+            </div>
+            <div data-controls="shelf">
+              <div class="control-group">
+                <div class="control-label"><span>把红书放到蓝书的</span><output id="shelfOut">上面</output></div>
+                <div class="control-tabs" aria-label="选择红书的位置">
+                  <button type="button" class="active" data-shelf="above">上面</button>
+                  <button type="button" data-shelf="below">下面</button>
+                </div>
+              </div>
+              <button type="button" class="control-action" id="swapReference">换蓝书作参照</button>
+            </div>
+            <div data-controls="direction" hidden>
+              <div class="control-group">
+                <div class="control-label"><span>把圆片放在“我”的</span><output id="relativeOut">前面</output></div>
+                <div class="control-tabs" aria-label="选择圆片相对机器人的位置">
+                  <button type="button" class="active" data-relative="front">前面</button>
+                  <button type="button" data-relative="right">右边</button>
+                  <button type="button" data-relative="back">后面</button>
+                  <button type="button" data-relative="left">左边</button>
+                </div>
+              </div>
+              <div class="turn-actions"><button type="button" id="turnLeft">↶ 向左转</button><button type="button" id="turnRight">向右转 ↷</button></div>
+              <button type="button" class="control-action" id="randomDirection">随机换一换</button>
+            </div>
+          </aside>
 
-  // ===== 方位映射逻辑 =====
-  const OPP = { 上:'下', 下:'上', 左:'右', 右:'左', 前:'后', 后:'前' };
-  const opposite = d => OPP[d];
+          <div class="lab-stage">
+            <div class="stage-topline"><span id="stageTask">蓝书不动，改变红书的位置</span><b id="stageLabel">红书在上面</b></div>
+            <div class="stage-canvas">
+              <div class="shelf" id="shelfStage" aria-label="三层书架上的红书和蓝书"></div>
+              <div class="direction-board" id="directionStage" aria-label="机器人和圆片的俯视位置图" hidden>
+                <span class="board-axis axis-top">画面上方</span><span class="board-axis axis-bottom">画面下方</span><span class="board-axis axis-left">画面左方</span><span class="board-axis axis-right">画面右方</span>
+                <div class="robot" id="robot"></div><div class="target-block" id="targetBlock">圆片</div>
+              </div>
+            </div>
+            <div class="stat-strip">
+              <div><span id="statOneLabel">参照物</span><b id="statOne">蓝书</b></div>
+              <div><span id="statTwoLabel">观察对象</span><b id="statTwo">红书</b></div>
+              <div><span id="statThreeLabel">位置关系</span><b id="statThree">上面</b></div>
+            </div>
+            <div class="stage-message" id="stageMessage" aria-live="polite">以蓝书为参照，红书在蓝书的上面。</div>
+          </div>
+        </div>
+      </section>
 
-  // —— 用“画面位置”直接定义，映射到方位（与 Node 脚本同构，只是把 z 换成画面上下的‘远/近’）——
-  // facing: 'out'(面对你) | 'in'(转身背对你)
-  // 画面上：气球=上, 地垫=下, 小猫=前, 小树=后, 苹果=画面左, 书本=画面右
-  const SCREEN = [
-    { el:'o-up',    name:'气球', kind:'ud',  sign:+1 },  // 竖直：上
-    { el:'o-down',  name:'地垫', kind:'ud',  sign:-1 },  // 竖直：下
-    { el:'o-left',  name:'苹果', kind:'lr',  side:'L' }, // 画面左侧
-    { el:'o-right', name:'书本', kind:'lr',  side:'R' }, // 画面右侧
-    { el:'o-front', name:'小猫', kind:'fb',  depth:'near' }, // 近（挡在脚前）
-    { el:'o-back',  name:'小树', kind:'fb',  depth:'far'  }, // 远（身后）
-  ];
+      <section class="lesson-section reveal" aria-labelledby="quiz-title" data-quiz>
+        <div class="section-heading">
+          <div class="section-number">02</div>
+          <div><h2 id="quiz-title">三关，先找参照物再回答</h2><p>每句话都问自己：看谁？谁相对谁？面向哪里？</p></div>
+        </div>
+        <div class="challenge-grid">
+          <article class="challenge-card" data-answer="上|上面" data-explain="以蓝书为参照，红书所在的层更高。">
+            <span class="challenge-level">LEVEL 1 · 分清上下</span>
+            <h3>红书在蓝书的哪面？</h3>
+            <div class="mini-shelf" aria-label="红书在上层，蓝书在下层"><span class="red"></span><span></span><span class="blue"></span></div>
+            <div class="answer-row"><input aria-label="填写位置" placeholder="填上、下……"><button type="button" class="check-answer">判断</button></div>
+            <div class="answer-feedback" aria-live="polite"></div>
+            <button type="button" class="hint-toggle" aria-expanded="false">给一点提示</button><div class="challenge-hint">题目以蓝书为参照，从蓝书的位置往红书看。</div>
+          </article>
+          <article class="challenge-card" data-answer="右|右边" data-explain="机器人面向画面上方，它的右手边就是画面右方。">
+            <span class="challenge-level">LEVEL 2 · 看面对方向</span>
+            <h3>机器人朝上，圆片在它的哪边？</h3>
+            <div class="mini-map" aria-label="机器人朝上，圆片在画面右边"><span class="arrow"></span><span class="star"></span></div>
+            <div class="answer-row"><input aria-label="填写相对方向" placeholder="填前、后、左、右"><button type="button" class="check-answer">判断</button></div>
+            <div class="answer-feedback" aria-live="polite"></div>
+            <button type="button" class="hint-toggle" aria-expanded="false">给一点提示</button><div class="challenge-hint">把自己想成图里的机器人，先朝画面上方站好。</div>
+          </article>
+          <article class="challenge-card" data-answer="前|前面" data-explain="机器人转身朝下后，原来在后面的圆片变到了它的前面。">
+            <span class="challenge-level">LEVEL 3 · 转身会改变</span>
+            <h3>机器人转身朝下，圆片在它的哪面？</h3>
+            <div class="mini-map turn" aria-label="机器人朝下，圆片在它前方"><span class="arrow"></span><span class="star"></span></div>
+            <div class="answer-row"><input aria-label="填写转身后位置" placeholder="填前、后、左、右"><button type="button" class="check-answer">判断</button></div>
+            <div class="answer-feedback" aria-live="polite"></div>
+            <button type="button" class="hint-toggle" aria-expanded="false">给一点提示</button><div class="challenge-hint">箭头尖指向机器人面对的方向，圆片就在箭头尖前方。</div>
+          </article>
+        </div>
+        <div class="score-bar"><strong>本页得分：<b data-score>0</b> / 3</strong><span data-score-text>先观察，再动手作答。</span><button type="button" class="reset-quiz">重新作答</button></div>
+      </section>
+    </main>
 
-  // 给每个物体算它相对小熊的方位
-  function dirOf(o, facing){
-    if(o.kind === 'ud')  return o.sign > 0 ? '上' : '下';
-    if(o.kind === 'lr'){
-      // 面对你(out)：画面左侧 = 小熊的“右”，画面右侧 = 小熊的“左”（镜像）
-      // 转身(in)  ：画面左侧 = 小熊的“左”，画面右侧 = 小熊的“右”
-      if(facing === 'out') return o.side === 'L' ? '右' : '左';
-      else                 return o.side === 'L' ? '左' : '右';
+    <footer class="lesson-footer"><span><b>一句话记住：</b>先找参照物，再看面对方向。</span><span>一年级上册 · 位置</span></footer>
+  </div>
+
+  <script src="../assets/ordinary-lesson.js"></script>
+  <script>
+  (() => {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const names = {front:"前面",right:"右边",back:"后面",left:"左边"};
+    const facingNames = ["画面上方","画面右方","画面下方","画面左方"];
+    const relativeVectors = {front:[0,-1],right:[1,0],back:[0,1],left:[-1,0]};
+    let mode = "shelf";
+    let shelfPlace = "above";
+    let referenceSwapped = false;
+    let facing = 0;
+    let relative = "front";
+
+    function rotateVector([x,y], turns) {
+      let result = [x,y];
+      for (let i = 0; i < turns; i++) result = [-result[1], result[0]];
+      return result;
     }
-    if(o.kind === 'fb'){
-      // 面对你(out)：近(near,朝你)= 小熊的“前”，远(far)= “后”
-      // 转身(in)  ：互换
-      if(facing === 'out') return o.depth === 'near' ? '前' : '后';
-      else                 return o.depth === 'near' ? '后' : '前';
+
+    function setMessage(text, success = false) {
+      $("stageMessage").textContent = text;
+      $("stageMessage").classList.toggle("success", success);
     }
-  }
 
-  // 方位 → 物体（当前朝向下，哪个物体落在这个方位）
-  function objForDir(dir, facing){
-    for(const o of SCREEN){ if(dirOf(o, facing) === dir) return o; }
-    return null;
-  }
-
-  const HERO_NAME = '小熊';
-  let facing = 'out';       // out=面对你, in=转身
-  let activeDir = null;     // 当前高亮的方位
-
-  const $ = s => document.querySelector(s);
-  const els = {
-    hero: $('#hero'), face: $('#face'), backhead: $('#backhead'),
-    story: $('#story'), turnBtn: $('#turnBtn'), facingTag: $('#facingTag'),
-    dirGrid: $('#dirGrid'),
-  };
-  const objEls = {};
-  document.querySelectorAll('.obj').forEach(g => { objEls[g.id] = g; });
-
-  // 方位 → 亲切措辞（“边” / “面”）
-  const WORD = { 上:'上边', 下:'下边', 左:'左边', 右:'右边', 前:'前面', 后:'后面' };
-
-  function clearHighlight(){
-    Object.values(objEls).forEach(g => g.classList.remove('hot','dim'));
-    els.dirGrid.querySelectorAll('button').forEach(b => b.classList.remove('on'));
-  }
-
-  function highlight(dir){
-    activeDir = dir;
-    clearHighlight();
-    els.dirGrid.querySelector(`button[data-dir="${dir}"]`).classList.add('on');
-
-    const o = objForDir(dir, facing);
-    // 除高亮外的物体淡出
-    Object.values(objEls).forEach(g => g.classList.add('dim'));
-    if(o){
-      const g = objEls[o.el];
-      g.classList.remove('dim'); g.classList.add('hot');
-      // 用绿色 halo 表示 前/后，橙色表示 上下左右——已在 SVG 里按物体固定色
-      const w = WORD[dir];
-      els.story.innerHTML =
-        `<b class="ink">${o.name}</b> 在 <b class="ink">${HERO_NAME}</b> 的 <b class="acc">${w}</b>。`;
-    }else{
-      els.story.innerHTML = `这个方向现在没有小伙伴呢～换一个方位点点看。`;
-    }
-  }
-
-  function applyFacing(){
-    if(facing === 'out'){
-      els.hero.classList.remove('back');
-      els.face.style.opacity = '1';
-      els.backhead.style.opacity = '0';
-      els.facingTag.innerHTML = '现在小熊<b>面对着你</b>';
-    }else{
-      els.hero.classList.add('back');   // 水平镜像
-      els.face.style.opacity = '0';     // 藏起五官
-      els.backhead.style.opacity = '1'; // 露出后脑
-      els.facingTag.innerHTML = '现在小熊<b>转过身去</b>';
-    }
-  }
-
-  function turn(){
-    facing = (facing === 'out') ? 'in' : 'out';   // 转身两次 → 回原样（自验保证）
-    applyFacing();
-    if(activeDir){
-      // 保持点着同一个方位词，让用户直接看到左右/前后换了主角
-      const o = objForDir(activeDir, facing);
-      highlight(activeDir);
-      if(o && (activeDir === '左' || activeDir === '右' || activeDir === '前' || activeDir === '后')){
-        const w = WORD[activeDir];
-        els.story.innerHTML =
-          `小熊转身啦！同一个方位「<b class="acc">${w}</b>」，现在是 <b class="grn">${o.name}</b> 了。<br>` +
-          `<span style="font-size:.92em;color:var(--ink-faint)">左右和前后，都是跟着小熊一起换的。</span>`;
+    function renderShelf() {
+      const redRow = shelfPlace === "above" ? 0 : 2;
+      const blueRow = 1;
+      $("shelfStage").innerHTML = [0,1,2].map(row => {
+        const items = [];
+        if (row === redRow) items.push('<span class="book red">红书</span>');
+        if (row === blueRow) items.push('<span class="book blue">蓝书</span>');
+        items.push('<span class="book gold">练习</span>');
+        return `<div class="shelf-row">${items.join("")}</div>`;
+      }).join("");
+      const relation = shelfPlace === "above" ? "上面" : "下面";
+      $("shelfOut").textContent = relation;
+      document.querySelectorAll("[data-shelf]").forEach(button => button.classList.toggle("active", button.dataset.shelf === shelfPlace));
+      if (!referenceSwapped) {
+        $("stageLabel").textContent = `红书在${relation}`;
+        $("statOne").textContent = "蓝书"; $("statTwo").textContent = "红书"; $("statThree").textContent = relation;
+        setMessage(`以蓝书为参照，红书在蓝书的${relation}。`, true);
+      } else {
+        const reverse = relation === "上面" ? "下面" : "上面";
+        $("stageLabel").textContent = `蓝书在${reverse}`;
+        $("statOne").textContent = "红书"; $("statTwo").textContent = "蓝书"; $("statThree").textContent = reverse;
+        setMessage(`换成红书作参照，同一幅图要说：蓝书在红书的${reverse}。`, true);
       }
-    }else{
-      els.story.innerHTML = facing === 'in'
-        ? `小熊<b class="acc">背对你</b>啦。现在点「左」「右」试试，看它和刚才是不是<b class="grn">换了边</b>。`
-        : `小熊又<b class="acc">面对你</b>啦。左右也跟着转回来了。`;
     }
-  }
 
-  // 点方位按钮
-  els.dirGrid.querySelectorAll('button').forEach(b => {
-    b.addEventListener('click', () => highlight(b.dataset.dir));
-  });
-  // 点场景里的物体 → 反查它的方位并高亮
-  document.querySelectorAll('.obj').forEach(g => {
-    g.addEventListener('click', () => {
-      const o = SCREEN.find(x => x.el === g.id);
-      if(o) highlight(dirOf(o, facing));
-    });
-  });
-  els.turnBtn.addEventListener('click', turn);
+    function renderDirection() {
+      const [baseX,baseY] = relativeVectors[relative];
+      const [x,y] = rotateVector([baseX,baseY], facing);
+      $("robot").style.setProperty("--turn", `${facing * 90}deg`);
+      $("targetBlock").style.left = `${50 + x * 25}%`;
+      $("targetBlock").style.top = `${50 + y * 25}%`;
+      $("relativeOut").textContent = names[relative];
+      document.querySelectorAll("[data-relative]").forEach(button => button.classList.toggle("active", button.dataset.relative === relative));
+      $("stageLabel").textContent = `圆片在${names[relative]}`;
+      $("statOne").textContent = facingNames[facing];
+      $("statTwo").textContent = "机器人";
+      $("statThree").textContent = names[relative];
+      setMessage(`机器人面向${facingNames[facing]}，圆片在它自己的${names[relative]}。转身后，画面方向和自己的方向不能混在一起。`, true);
+    }
 
-  applyFacing();
+    function setMode(next) {
+      mode = next;
+      document.querySelectorAll("[data-mode]").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
+      document.querySelectorAll("[data-controls]").forEach(panel => panel.hidden = panel.dataset.controls !== mode);
+      $("shelfStage").hidden = mode !== "shelf";
+      $("directionStage").hidden = mode !== "direction";
+      if (mode === "shelf") {
+        $("stageTask").textContent = "蓝书不动，改变红书的位置";
+        $("statOneLabel").textContent = "参照物"; $("statTwoLabel").textContent = "观察对象"; $("statThreeLabel").textContent = "位置关系";
+        renderShelf();
+      } else {
+        $("stageTask").textContent = "从头顶往下看，分清自己的方向";
+        $("statOneLabel").textContent = "面对方向"; $("statTwoLabel").textContent = "参照物"; $("statThreeLabel").textContent = "圆片在";
+        renderDirection();
+      }
+    }
 
-  // ===== 第二组：小球相对积木的六个方位 =====
-  const SPACE_POS = {
-    上:{ x:220, y:63,  s:1,    shadowX:220, shadowY:88,  word:'上面' },
-    下:{ x:220, y:274, s:1,    shadowX:220, shadowY:296, word:'下面' },
-    左:{ x:70,  y:160, s:1,    shadowX:70,  shadowY:184, word:'左边' },
-    右:{ x:370, y:160, s:1,    shadowX:370, shadowY:184, word:'右边' },
-    前:{ x:90,  y:250, s:1.24, shadowX:90,  shadowY:279, word:'前面' },
-    后:{ x:350, y:70,  s:.72,  shadowX:350, shadowY:88,  word:'后面' },
-  };
-  const spaceBall = $('#spaceBall');
-  const spaceShadow = $('#spaceShadow');
-  const spaceSentence = $('#spaceSentence');
-  const spaceDirGrid = $('#spaceDirGrid');
+    document.querySelectorAll("[data-mode]").forEach(button => button.addEventListener("click", () => setMode(button.dataset.mode)));
+    document.querySelectorAll("[data-shelf]").forEach(button => button.addEventListener("click", () => { shelfPlace = button.dataset.shelf; referenceSwapped = false; renderShelf(); }));
+    $("swapReference").addEventListener("click", () => { referenceSwapped = !referenceSwapped; renderShelf(); });
+    document.querySelectorAll("[data-relative]").forEach(button => button.addEventListener("click", () => { relative = button.dataset.relative; renderDirection(); }));
+    $("turnLeft").addEventListener("click", () => { facing = (facing + 3) % 4; renderDirection(); });
+    $("turnRight").addEventListener("click", () => { facing = (facing + 1) % 4; renderDirection(); });
+    $("randomDirection").addEventListener("click", () => { facing = Math.floor(Math.random() * 4); relative = Object.keys(names)[Math.floor(Math.random() * 4)]; renderDirection(); });
 
-  function showSpaceDir(dir){
-    const p = SPACE_POS[dir];
-    spaceBall.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.s})`;
-    spaceShadow.style.transform = `translate(${p.shadowX}px, ${p.shadowY}px) scale(${p.s})`;
-    spaceShadow.style.opacity = (dir === '上' || dir === '下') ? '.35' : '1';
-    spaceSentence.innerHTML = `小球在积木的 <b>${p.word}</b>。`;
-    spaceDirGrid.querySelectorAll('button').forEach(btn => {
-      btn.classList.toggle('on', btn.dataset.spaceDir === dir);
-    });
-  }
-
-  spaceDirGrid.querySelectorAll('button').forEach(btn => {
-    btn.addEventListener('click', () => showSpaceDir(btn.dataset.spaceDir));
-  });
-  showSpaceDir('上');
-})();
-</script>
-<script src="侧边目录.js"></script>
+    renderShelf();
+  })();
+  </script>
+  <script src="侧边目录.js"></script>
 </body>
 </html>
