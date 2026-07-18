@@ -15,6 +15,12 @@ const pages = [
   { file: "小学/破十法.html", answers: ["5", "8", "3"] },
   { file: "小学/100以内加减法.html", answers: ["57", "44", "49"] },
   { file: "小学/100以内加减法二.html", answers: ["63", "25", "85"] },
+  { file: "小学/表内乘法一.html", answers: ["12", "30", "24"] },
+  { file: "小学/表内乘法二.html", answers: ["56", "72", "63"] },
+  { file: "小学/表内除法一.html", answers: ["4", "6", "5"] },
+  { file: "小学/表内除法二.html", answers: ["8", "9", "7"] },
+  { file: "小学/有余数的除法.html", answers: ["3余2|3……2|3…2|3...2", "4余1|4……1|4…1|4...1", "6余2|6……2|6…2|6...2"] },
+  { file: "小学/倍的认识.html", answers: ["4", "24", "5"] },
 ];
 
 let failures = 0;
@@ -116,6 +122,27 @@ for (const [left, right, result] of [[38, 25, 63], [47, 36, 83], [67, 18, 85]]) 
 }
 for (const [left, right, result] of [[52, 27, 25], [71, 46, 25], [83, 58, 25]]) {
   assert(left % 10 < right % 10 && left - right === result, `${left}-${right} should borrow once`);
+}
+
+// Multiplication, division, remainder, and times-as-many contracts.
+for (let factor = 2; factor <= 9; factor++) {
+  for (let times = 1; times <= 9; times++) {
+    const product = factor * times;
+    assert(Array(times).fill(factor).reduce((sum, value) => sum + value, 0) === product, `${factor}×${times} should match repeated addition`);
+    assert(product / factor === times, `${product}÷${factor} should recover the other factor`);
+    if (times > 1) assert(factor * (times - 1) + factor === product, `${factor} times table should grow by one factor`);
+  }
+}
+for (let total = 7; total <= 30; total++) {
+  for (let divisor = 2; divisor <= 9; divisor++) {
+    const quotient = Math.floor(total / divisor), remainder = total % divisor;
+    assert(total === divisor * quotient + remainder, `${total} should reconstruct from divisor, quotient, and remainder`);
+    assert(remainder >= 0 && remainder < divisor, `${total}÷${divisor} remainder should be smaller than divisor`);
+  }
+}
+for (let base = 2; base <= 8; base++) for (let times = 1; times <= 6; times++) {
+  const comparison = base * times;
+  assert(comparison / base === times, `${comparison} should be ${times} times ${base}`);
 }
 
 if (failures) process.exit(1);
