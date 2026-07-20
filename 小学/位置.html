@@ -8,17 +8,18 @@
   <link rel="stylesheet" href="../assets/ordinary-lesson.css">
   <style>
     .shelf{width:min(560px,100%);padding:16px 18px 22px;background:#cfad78;border:10px solid #8b6038;box-shadow:inset 0 0 0 3px rgba(255,255,255,.18)}
-    .shelf-row{height:82px;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:8px 12px;border-bottom:9px solid #8b6038;background:linear-gradient(#f8efd9,#ead9b7)}
+    .shelf-row{height:82px;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:8px 12px;border-bottom:9px solid #8b6038;background:linear-gradient(#f8efd9,#ead9b7);cursor:pointer;transition:background .18s,box-shadow .18s}
+    .shelf-row:hover,.shelf-row:focus-visible{outline:none;background:linear-gradient(#fff8e5,#efdba9);box-shadow:inset 0 0 0 3px var(--gold)}.shelf-row.blocked{cursor:not-allowed}
     .book{width:48px;height:58px;display:grid;place-items:center;border:2px solid rgba(32,56,74,.28);color:white;font-weight:900;box-shadow:4px 3px 0 rgba(32,56,74,.13);transition:transform .3s cubic-bezier(.22,1,.36,1)}
     .book.blue{background:var(--blue)}.book.red{background:var(--accent)}.book.gold{background:var(--gold);color:var(--forest)}
     .empty-slot{width:48px;height:58px;border:2px dashed rgba(32,56,74,.2)}
-    .direction-board{position:relative;width:min(500px,100%);aspect-ratio:1;border:1px solid var(--line);background:linear-gradient(rgba(57,125,166,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(57,125,166,.1) 1px,transparent 1px),#f8f3e7;background-size:20% 20%;overflow:hidden}
+    .direction-board{position:relative;width:min(500px,100%);aspect-ratio:1;border:1px solid var(--line);background:linear-gradient(rgba(57,125,166,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(57,125,166,.1) 1px,transparent 1px),#f8f3e7;background-size:20% 20%;overflow:hidden;touch-action:none}
     .direction-board::after{content:"俯视图";position:absolute;right:10px;top:8px;color:var(--ink-soft);font-size:.72rem;font-weight:900;letter-spacing:.12em}
     .robot,.target-block{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;display:grid;place-items:center;transition:left .38s cubic-bezier(.22,1,.36,1),top .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1)}
-    .robot{z-index:2;border:3px solid var(--forest);background:#deebe3;color:var(--forest);font-weight:900;transform:rotate(var(--turn,0deg))}
+    .robot{z-index:2;border:3px solid var(--forest);background:#deebe3;color:var(--forest);font-weight:900;transform:rotate(var(--turn,0deg));cursor:pointer}
     .robot::before{content:"";position:absolute;left:22px;top:-18px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:18px solid var(--forest)}
     .robot::after{content:"我";transform:rotate(calc(-1 * var(--turn,0deg)));transition:transform .38s;font-family:"STKaiti","KaiTi",serif;font-size:1.5rem;font-weight:900}
-    .target-block{border-radius:50%;background:var(--accent);color:white;box-shadow:0 7px 0 rgba(169,65,45,.25);font-weight:900}
+    .target-block{z-index:3;border-radius:50%;background:var(--accent);color:white;box-shadow:0 7px 0 rgba(169,65,45,.25);font-weight:900;cursor:grab;user-select:none}.direction-board.dragging .target-block{cursor:grabbing;transition:none;transform:scale(1.08)}
     .board-axis{position:absolute;color:var(--ink-soft);font-size:.74rem;font-weight:900}.axis-top{left:50%;top:8px;transform:translateX(-50%)}.axis-bottom{left:50%;bottom:8px;transform:translateX(-50%)}.axis-left{left:8px;top:50%;transform:translateY(-50%)}.axis-right{right:8px;top:50%;transform:translateY(-50%)}
     .turn-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.turn-actions button{min-height:44px;border:1px solid rgba(237,230,211,.32);background:transparent;color:white;cursor:pointer;font-weight:900}.turn-actions button:hover{background:var(--gold);color:var(--forest)}
     .mini-shelf{height:82px;display:flex;flex-direction:column;justify-content:space-between;margin:8px 0 14px;border-left:5px solid #8b6038;border-right:5px solid #8b6038}.mini-shelf span{height:9px;background:#8b6038;position:relative}.mini-shelf .red::after,.mini-shelf .blue::after{content:"";position:absolute;left:50%;bottom:9px;width:25px;height:24px;transform:translateX(-50%)}.mini-shelf .red::after{background:var(--accent)}.mini-shelf .blue::after{background:var(--blue)}
@@ -79,12 +80,12 @@
           </aside>
 
           <div class="lab-stage">
-            <div class="stage-topline"><span id="stageTask">蓝书不动，改变红书的位置</span><b id="stageLabel">红书在上面</b></div>
-            <div class="stage-canvas">
+            <div class="stage-topline"><span id="stageTask">直接点书架层，把红书放到蓝书上面或下面</span><b id="stageLabel">红书在上面</b></div>
+            <div class="stage-canvas" data-direct-manipulation="shelf-and-direction">
               <div class="shelf" id="shelfStage" aria-label="三层书架上的红书和蓝书"></div>
               <div class="direction-board" id="directionStage" aria-label="机器人和圆片的俯视位置图" hidden>
                 <span class="board-axis axis-top">画面上方</span><span class="board-axis axis-bottom">画面下方</span><span class="board-axis axis-left">画面左方</span><span class="board-axis axis-right">画面右方</span>
-                <div class="robot" id="robot"></div><div class="target-block" id="targetBlock">圆片</div>
+                <div class="robot" id="robot" role="button" tabindex="0" aria-label="点我向右转动机器人"></div><div class="target-block" id="targetBlock" role="button" tabindex="0" aria-label="拖动圆片改变相对位置">圆片</div>
               </div>
             </div>
             <div class="stat-strip">
@@ -168,7 +169,8 @@
         if (row === redRow) items.push('<span class="book red">红书</span>');
         if (row === blueRow) items.push('<span class="book blue">蓝书</span>');
         items.push('<span class="book gold">练习</span>');
-        return `<div class="shelf-row">${items.join("")}</div>`;
+        const blocked = row === blueRow ? " blocked" : "";
+        return `<div class="shelf-row${blocked}" role="button" tabindex="0" data-drop-row="${row}" aria-label="${row === blueRow ? "蓝书所在层" : `把红书放到第 ${row + 1} 层`}">${items.join("")}</div>`;
       }).join("");
       const relation = shelfPlace === "above" ? "上面" : "下面";
       $("shelfOut").textContent = relation;
@@ -207,11 +209,11 @@
       $("shelfStage").hidden = mode !== "shelf";
       $("directionStage").hidden = mode !== "direction";
       if (mode === "shelf") {
-        $("stageTask").textContent = "蓝书不动，改变红书的位置";
+        $("stageTask").textContent = "直接点书架层，把红书放到蓝书上面或下面";
         $("statOneLabel").textContent = "参照物"; $("statTwoLabel").textContent = "观察对象"; $("statThreeLabel").textContent = "位置关系";
         renderShelf();
       } else {
-        $("stageTask").textContent = "从头顶往下看，分清自己的方向";
+        $("stageTask").textContent = "拖动圆片改变位置；点机器人让它转身";
         $("statOneLabel").textContent = "面对方向"; $("statTwoLabel").textContent = "参照物"; $("statThreeLabel").textContent = "圆片在";
         renderDirection();
       }
@@ -224,6 +226,58 @@
     $("turnLeft").addEventListener("click", () => { facing = (facing + 3) % 4; renderDirection(); });
     $("turnRight").addEventListener("click", () => { facing = (facing + 1) % 4; renderDirection(); });
     $("randomDirection").addEventListener("click", () => { facing = Math.floor(Math.random() * 4); relative = Object.keys(names)[Math.floor(Math.random() * 4)]; renderDirection(); });
+
+    function placeBookFromStage(row) {
+      if (row === 1) { setMessage("这一层已经放着蓝书，请把红书放到它的上层或下层。", false); return; }
+      shelfPlace = row === 0 ? "above" : "below";
+      referenceSwapped = false;
+      renderShelf();
+    }
+    $("shelfStage").addEventListener("click", event => {
+      const row = event.target.closest("[data-drop-row]");
+      if (row) placeBookFromStage(Number(row.dataset.dropRow));
+    });
+    $("shelfStage").addEventListener("keydown", event => {
+      const row = event.target.closest("[data-drop-row]");
+      if (row && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); placeBookFromStage(Number(row.dataset.dropRow)); }
+    });
+
+    function turnRobot() { facing = (facing + 1) % 4; renderDirection(); }
+    $("robot").addEventListener("click", turnRobot);
+    $("robot").addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); turnRobot(); } });
+
+    let draggingTarget = false;
+    function placeTargetFromPointer(event) {
+      const board = $("directionStage");
+      const box = board.getBoundingClientRect();
+      const dx = event.clientX - (box.left + box.width / 2);
+      const dy = event.clientY - (box.top + box.height / 2);
+      const screenVector = Math.abs(dx) > Math.abs(dy) ? [dx >= 0 ? 1 : -1, 0] : [0, dy >= 0 ? 1 : -1];
+      const relativeVector = rotateVector(screenVector, (4 - facing) % 4);
+      relative = Object.keys(relativeVectors).find(key => relativeVectors[key][0] === relativeVector[0] && relativeVectors[key][1] === relativeVector[1]);
+      renderDirection();
+    }
+    $("targetBlock").addEventListener("pointerdown", event => {
+      draggingTarget = true;
+      $("directionStage").classList.add("dragging");
+      $("targetBlock").setPointerCapture(event.pointerId);
+      event.stopPropagation();
+      event.preventDefault();
+    });
+    $("targetBlock").addEventListener("pointermove", event => {
+      if (!draggingTarget) return;
+      const box = $("directionStage").getBoundingClientRect();
+      $("targetBlock").style.left = `${Math.max(14, Math.min(86, (event.clientX - box.left) / box.width * 100))}%`;
+      $("targetBlock").style.top = `${Math.max(14, Math.min(86, (event.clientY - box.top) / box.height * 100))}%`;
+    });
+    function finishTargetDrag(event) {
+      if (!draggingTarget) return;
+      draggingTarget = false;
+      $("directionStage").classList.remove("dragging");
+      placeTargetFromPointer(event);
+    }
+    $("targetBlock").addEventListener("pointerup", finishTargetDrag);
+    $("targetBlock").addEventListener("pointercancel", () => { draggingTarget = false; $("directionStage").classList.remove("dragging"); renderDirection(); });
 
     renderShelf();
   })();

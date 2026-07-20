@@ -17,14 +17,15 @@
     .count-object.counted span{display:grid}
     .pair-board{width:min(620px,100%);display:grid;grid-template-columns:1fr 80px 1fr;align-items:start;gap:8px}
     .pair-column{display:grid;gap:9px}.pair-column.left{justify-items:end}.pair-column.right{justify-items:start}
-    .pair-chip{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:white;font-weight:900;box-shadow:0 4px 0 rgba(32,56,74,.12)}
+    .pair-chip{width:44px;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:white;font-weight:900;box-shadow:0 4px 0 rgba(32,56,74,.12);cursor:pointer;transition:transform .18s,opacity .18s,outline-color .18s}
     .pair-column.left .pair-chip{background:var(--blue)}.pair-column.right .pair-chip{background:var(--accent)}
+    .pair-chip:hover{transform:translateY(-2px)}.pair-chip.selected{outline:5px solid var(--gold);transform:scale(1.12)}.pair-chip.paired{opacity:.38;box-shadow:none}.pair-chip.paired::after{content:"✓";font-size:1.1rem}
     .pair-chip.unpaired{outline:4px solid rgba(224,183,68,.55);animation:pulse 1s ease-in-out infinite alternate}
     .pair-lines{display:grid;gap:9px}.pair-line{height:44px;position:relative}.pair-line::before{content:"";position:absolute;left:5px;right:5px;top:21px;border-top:2px dashed var(--line)}
     .pair-line.empty::before{border-color:transparent}
     .compare-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
     .compare-actions button{min-height:44px;padding:8px 16px;border:1px solid var(--forest);background:white;color:var(--forest);cursor:pointer;font-weight:900}
-    .compare-actions button:hover,.compare-actions button.active{background:var(--forest);color:white}
+    .compare-actions button:hover,.compare-actions button.active{background:var(--forest);color:white}.compare-actions button:disabled{cursor:not-allowed;opacity:.38;background:white;color:var(--forest)}
     .mini-dots{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 14px}.mini-dots i{width:18px;height:18px;border-radius:50%;background:var(--blue)}
     .mini-dots.orange i{background:var(--accent)}
     @keyframes pulse{to{outline-color:rgba(217,101,61,.75)}}
@@ -80,7 +81,7 @@
 
           <div class="lab-stage">
             <div class="stage-topline"><span id="stageTask">每点一个，才说下一个数</span><b id="stageLabel">还没开始</b></div>
-            <div class="stage-canvas">
+            <div class="stage-canvas" data-direct-manipulation="count-and-pair">
               <div class="count-field" id="countField" aria-label="可逐个点击计数的圆片"></div>
               <div id="compareField" hidden>
                 <div class="pair-board" id="pairBoard" aria-label="两组圆片一一配对"></div>
@@ -150,6 +151,10 @@
     ];
     let mode = "count";
     let counted = 0;
+    let selectedPair = null;
+    let pairedCount = 0;
+    let pairedLeft = new Set();
+    let pairedRight = new Set();
 
     const countTotal = $("countTotal");
     const leftTotal = $("leftTotal");
@@ -213,23 +218,38 @@
       setMessage("任选一个圆片开始。点过的会留下序号，不会重复数。", false);
     }
 
-    function renderCompare() {
+    function renderPairBoard() {
       const left = Number(leftTotal.value);
       const right = Number(rightTotal.value);
       const pairs = Math.min(left, right);
       const rows = Math.max(left, right);
+      const pairingFinished = pairedCount === pairs;
       $("leftTotalOut").textContent = `${left} 个`;
       $("rightTotalOut").textContent = `${right} 个`;
-      const leftItems = Array.from({length: rows}, (_, i) => i < left ? `<span class="pair-chip ${i >= pairs ? "unpaired" : ""}">${i + 1}</span>` : "<span></span>").join("");
-      const rightItems = Array.from({length: rows}, (_, i) => i < right ? `<span class="pair-chip ${i >= pairs ? "unpaired" : ""}">${i + 1}</span>` : "<span></span>").join("");
-      const lines = Array.from({length: rows}, (_, i) => `<span class="pair-line ${i < pairs ? "" : "empty"}"></span>`).join("");
+      const chip = (side, i) => {
+        const used = side === "left" ? pairedLeft.has(i) : pairedRight.has(i);
+        const selected = selectedPair && selectedPair.side === side && selectedPair.index === i;
+        const extra = pairingFinished && !used;
+        return `<button type="button" class="pair-chip${used ? " paired" : ""}${selected ? " selected" : ""}${extra ? " unpaired" : ""}" data-pair-side="${side}" data-pair-index="${i}" aria-label="${side === "left" ? "蓝" : "橙"}色第 ${i + 1} 枚${used ? "，已配对" : "，未配对"}">${used ? "" : i + 1}</button>`;
+      };
+      const leftItems = Array.from({length: rows}, (_, i) => i < left ? chip("left", i) : "<span></span>").join("");
+      const rightItems = Array.from({length: rows}, (_, i) => i < right ? chip("right", i) : "<span></span>").join("");
+      const lines = Array.from({length: rows}, (_, i) => `<span class="pair-line ${i < pairedCount ? "" : "empty"}"></span>`).join("");
       $("pairBoard").innerHTML = `<div class="pair-column left">${leftItems}</div><div class="pair-lines">${lines}</div><div class="pair-column right">${rightItems}</div>`;
-      $("stageLabel").textContent = `${pairs} 对`;
+      $("stageLabel").textContent = `${pairedCount} / ${pairs} 对`;
       $("statOne").textContent = left;
-      $("statTwo").textContent = pairs;
+      $("statTwo").textContent = pairedCount;
       $("statThree").textContent = right;
-      document.querySelectorAll("[data-compare]").forEach(button => button.classList.remove("active"));
-      setMessage("一条虚线连成一对。没有配到伙伴的圆片，就是多出来的。", false);
+    }
+
+    function renderCompare() {
+      selectedPair = null;
+      pairedCount = 0;
+      pairedLeft = new Set();
+      pairedRight = new Set();
+      renderPairBoard();
+      document.querySelectorAll("[data-compare]").forEach(button => { button.classList.remove("active"); button.disabled = true; });
+      setMessage("直接点一枚蓝圆片，再点一枚橙圆片，把它们配成一对。", false);
     }
 
     function setMode(next) {
@@ -243,7 +263,7 @@
         $("statOneLabel").textContent = "已经点数"; $("statTwoLabel").textContent = "还没有点"; $("statThreeLabel").textContent = "一共有";
         renderCount();
       } else {
-        $("stageTask").textContent = "一个对一个，看谁会剩下";
+        $("stageTask").textContent = "在画面中逐个点蓝、橙圆片，把它们配成一对";
         $("statOneLabel").textContent = "蓝圆片"; $("statTwoLabel").textContent = "配成几对"; $("statThreeLabel").textContent = "橙圆片";
         renderCompare();
       }
@@ -258,6 +278,34 @@
       leftTotal.value = 2 + Math.floor(Math.random() * 8);
       rightTotal.value = 2 + Math.floor(Math.random() * 8);
       renderCompare();
+    });
+    $("pairBoard").addEventListener("click", event => {
+      const button = event.target.closest("[data-pair-side]");
+      if (!button) return;
+      const side = button.dataset.pairSide;
+      const index = Number(button.dataset.pairIndex);
+      const used = side === "left" ? pairedLeft.has(index) : pairedRight.has(index);
+      if (used) { setMessage("这枚圆片已经有伙伴了，请选择还没有打勾的圆片。", false); return; }
+      if (!selectedPair || selectedPair.side === side) {
+        selectedPair = {side, index};
+        renderPairBoard();
+        setMessage(`已选中${side === "left" ? "蓝" : "橙"}圆片，再点另一边的一枚圆片。`, false);
+        return;
+      }
+      if (side === "left") pairedLeft.add(index); else pairedRight.add(index);
+      if (selectedPair.side === "left") pairedLeft.add(selectedPair.index); else pairedRight.add(selectedPair.index);
+      pairedCount++;
+      selectedPair = null;
+      renderPairBoard();
+      const possible = Math.min(Number(leftTotal.value), Number(rightTotal.value));
+      if (pairedCount === possible) {
+        const left = Number(leftTotal.value), right = Number(rightTotal.value);
+        const result = left === right ? "两边都没有剩下，所以一样多。" : `${left > right ? "蓝色" : "橙色"}还有圆片没有伙伴，所以${left > right ? "蓝色" : "橙色"}更多。`;
+        document.querySelectorAll("[data-compare]").forEach(button => button.disabled = false);
+        setMessage(`配完 ${pairedCount} 对。${result}`, true);
+      } else {
+        setMessage(`已经配成 ${pairedCount} 对，继续选择两边各一枚没有打勾的圆片。`, false);
+      }
     });
     document.querySelectorAll("[data-compare]").forEach(button => button.addEventListener("click", () => {
       const left = Number(leftTotal.value), right = Number(rightTotal.value);
