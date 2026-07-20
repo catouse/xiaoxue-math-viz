@@ -51,6 +51,12 @@ const pages = [
   { file: "小学/分数乘法.html", answers: ["3/8|八分之三", "6", "1/4|四分之一"] },
   { file: "小学/分数除法.html", answers: ["5/6|六分之五", "3/2|二分之三|1.5", "4"] },
   { file: "小学/百分数二.html", answers: ["160", "600", "30"] },
+  { file: "小学/小数的初步认识.html", answers: ["0.7", "3/10|十分之三", "1.2"] },
+  { file: "小学/小数的意义和性质.html", answers: ["7", "相等|一样大|=", "100"] },
+  { file: "小学/小数加减法.html", answers: ["6.25", "5.3", "4.75"] },
+  { file: "小学/小数乘法.html", answers: ["3.6", "0.42", "7.5"] },
+  { file: "小学/小数除法.html", answers: ["2.5", "1.2", "4"] },
+  { file: "小学/负数.html", answers: ["-3|－3", "5", "-2|－2"] },
 ];
 
 let failures = 0;
@@ -297,6 +303,26 @@ for (let b = 2; b <= 10; b++) for (let d = 2; d <= 10; d++) {
 for (let base = 100; base <= 1000; base += 50) for (let rate = 1; rate <= 100; rate++) {
   const amount = base * rate / 100;
   assert(amount / base === rate / 100, `${rate}% of ${base} should preserve the rate`);
+}
+
+// Decimal place value, scaled arithmetic, quotient invariance, and signed-axis contracts.
+for (let thousandths = 0; thousandths <= 9999; thousandths++) {
+  const ones = Math.floor(thousandths / 1000), tenths = Math.floor(thousandths % 1000 / 100);
+  const hundredths = Math.floor(thousandths % 100 / 10), last = thousandths % 10;
+  assert(ones * 1000 + tenths * 100 + hundredths * 10 + last === thousandths, `${thousandths} thousandths should reconstruct from decimal places`);
+}
+assert(Number("0.5") === Number("0.50"), "trailing decimal zero should preserve value");
+for (const [left, right, sum] of [[3.6, 2.65, 6.25], [2.4, 2.35, 4.75], [8.2, -2.9, 5.3]]) {
+  assert(Math.abs(left + right - sum) < 1e-10, `${left} and ${right} scaled addition should equal ${sum}`);
+}
+for (const [left, right, product] of [[1.2, 3, 3.6], [.6, .7, .42], [2.5, 3, 7.5]]) {
+  assert(Math.abs(left * right - product) < 1e-10, `${left}×${right} decimal placement should equal ${product}`);
+}
+for (let dividend = 1; dividend <= 100; dividend++) for (let divisor = 1; divisor <= 25; divisor++) {
+  assert(dividend / divisor === (dividend * 10) / (divisor * 10), `${dividend}÷${divisor} quotient should survive synchronous point shift`);
+}
+for (let value = -10; value <= 10; value++) {
+  assert(-(-value) === value && Math.abs(value) === Math.abs(-value), `${value} and its opposite should be symmetric around zero`);
 }
 
 if (failures) process.exit(1);
