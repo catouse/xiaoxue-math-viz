@@ -450,6 +450,46 @@ const pilots = [
     marker: 'data-direct-manipulation="telephone-tree-growth"',
     contracts: ['phoneTree").addEventListener("click"', 'data-direct-manipulation="telephone-strategy-comparison"', 'strategyWorkbench").addEventListener("click"'],
   },
+  {
+    file: "小学/比.html",
+    marker: 'data-direct-manipulation="ratio-equivalent-balance"',
+    contracts: ["ratioWorkbench').addEventListener('click'", 'data-direct-manipulation="ratio-allocation-parts"', "allocationWorkbench').addEventListener('click'"],
+  },
+  {
+    file: "小学/比例.html",
+    marker: 'data-direct-manipulation="proportion-cross-products"',
+    contracts: ["crossWorkbench').addEventListener('click'", 'data-direct-manipulation="positive-inverse-graph"', "relationGraph').addEventListener('click'", 'data-direct-manipulation="map-scale-ruler"', "scaleWorkbench').addEventListener('click'"],
+  },
+  {
+    file: "小学/鸽巢问题.html",
+    marker: 'data-direct-manipulation="pigeon-drag-placement"',
+    contracts: ["pigeonWorkbench').addEventListener('click'", 'data-direct-manipulation="pigeon-guarantee-cases"', "guaranteeCases').addEventListener('click'"],
+  },
+  {
+    file: "小学/扇形统计图.html",
+    marker: 'data-direct-manipulation="pie-sector-inspection"',
+    contracts: ["pieWorkbench').addEventListener('click'", 'data-direct-manipulation="sector-angle-builder"', "angleDial').addEventListener('click'", 'data-direct-manipulation="chart-choice-comparison"', "chartChoiceWorkbench').addEventListener('click'"],
+  },
+  {
+    file: "小学/数与形.html",
+    marker: 'data-direct-manipulation="odd-square-layer-builder"',
+    contracts: ['oddSquare").addEventListener("click"', 'data-direct-manipulation="number-shape-pattern-cases"', 'patternWorkbench").addEventListener("click"'],
+  },
+  {
+    file: "小学/位置与方向二.html",
+    marker: 'data-direct-manipulation="polar-direction-plot"',
+    contracts: ["directionMap').addEventListener('pointerdown'", 'data-direct-manipulation="relative-position-swap"', "relativeMap').addEventListener('click'"],
+  },
+  {
+    file: "小学/圆.html",
+    marker: 'data-direct-manipulation="circle-radius-diameter"',
+    contracts: ["circleModel').addEventListener('click'", 'data-direct-manipulation="circle-roll-circumference"', "rollingCircle').addEventListener('click'", 'data-direct-manipulation="circle-area-rearrangement"', "circleSectors').addEventListener('click'"],
+  },
+  {
+    file: "小学/圆柱与圆锥.html",
+    marker: 'data-direct-manipulation="cylinder-net-unfold"',
+    contracts: ['cylinderNetWorkbench").addEventListener("click"', 'data-direct-manipulation="cylinder-volume-layers"', 'cylinderLayers").addEventListener("click"', 'data-direct-manipulation="cone-pour-volume"', 'pourMeter").addEventListener("click"'],
+  },
 ];
 
 let failures = 0;

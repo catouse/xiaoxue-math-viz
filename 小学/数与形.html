@@ -1,573 +1,329 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>数与形 · 奇数和藏着正方形</title>
-<style>
-  :root{
-    --paper:#f5efe3; --paper-line:#e7ddc9;
-    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
-    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
-    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
-    --shadow: 20px 20px 40px rgba(43,58,85,.10);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
-    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
-    color:var(--ink); min-height:100vh;
-    display:flex;flex-direction:column;align-items:center;
-    padding:clamp(20px,4vw,56px) 20px 64px;-webkit-font-smoothing:antialiased;
-  }
-  .back-link{
-    position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
-    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;
-    background:#fdfaf3;border:1px solid var(--paper-line);border-radius:999px;
-    padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);transition:all .22s cubic-bezier(.22,1,.36,1)}
-  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
-
-  header{text-align:center;max-width:760px;margin-bottom:clamp(20px,3.5vw,34px)}
-  .kicker{font-size:.82rem;letter-spacing:.30em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:12px}
-  h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
-  h1 em{font-style:normal;color:var(--accent);position:relative}
-  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.14em;background:var(--accent-wash);z-index:-1;border-radius:2px}
-  h1 em.b{color:var(--blue)}
-  h1 em.b::after{background:var(--blue-wash)}
-  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.02rem;line-height:1.65}
-
-  .stage{background:linear-gradient(180deg,#fdfaf3,#f7f1e6);border:1px solid var(--paper-line);
-    border-radius:28px;box-shadow:var(--shadow);padding:clamp(20px,3.2vw,38px);width:min(880px,100%);
-    display:flex;flex-direction:column;align-items:center}
-
-  /* ── 视图切换 ── */
-  .mode{display:flex;flex-wrap:wrap;gap:6px;background:#efe7d6;padding:5px;border-radius:16px;margin-bottom:clamp(16px,2.6vw,24px)}
-  .mode button{border:none;background:transparent;cursor:pointer;font-family:inherit;font-weight:700;
-    font-size:.92rem;color:var(--ink-soft);padding:9px 16px;border-radius:12px;white-space:nowrap;
-    transition:all .22s cubic-bezier(.22,1,.36,1)}
-  .mode button.on{background:#fdfaf3;color:var(--accent);box-shadow:0 2px 6px rgba(43,58,85,.12)}
-  .mode button.on[data-mode="tri"]{color:var(--blue)}
-  .mode button.on[data-mode="half"]{color:var(--green)}
-
-  /* ── 读数区 ── */
-  .readout{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(14px,4vw,42px);
-    margin-bottom:clamp(8px,1.6vw,14px);text-align:center}
-  .stat{display:flex;flex-direction:column;align-items:center;gap:2px}
-  .stat .lab{font-size:.86rem;font-weight:700;color:var(--ink-soft)}
-  .stat .num{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.7rem,6vw,2.5rem);line-height:1}
-  .stat .num.acc{color:var(--accent)} .stat .num.grn{color:var(--green)} .stat .num.blue{color:var(--blue)}
-  .stat .unit{font-size:.9rem;font-weight:700;color:var(--ink-faint)}
-
-  /* 公式条 */
-  .formula{min-height:1.7em;font-size:clamp(1rem,3vw,1.32rem);font-weight:800;color:var(--ink);
-    margin:clamp(6px,1.4vw,12px) 0;text-align:center;line-height:1.5;word-break:break-word}
-  .formula .g{color:var(--accent)} .formula .k{color:var(--green)} .formula .b{color:var(--blue)}
-  .formula .op{color:var(--ink-faint);font-weight:700}
-  .hint{color:var(--ink-soft);font-size:.95rem;font-weight:700;margin:2px 0 4px;text-align:center;line-height:1.5;min-height:1.4em}
-  .hint b.acc{color:var(--accent)} .hint b.grn{color:var(--green)} .hint b.gold{color:var(--gold)}
-
-  /* ── SVG 舞台 ── */
-  .scene{width:100%;overflow-x:auto;overflow-y:hidden;padding:6px 0 4px}
-  .scene svg{display:block;margin:0 auto}
-  .scene svg text{user-select:none}
-  .dot-old{fill:var(--blue)}
-  .dot-new{animation:popdot .34s cubic-bezier(.34,1.56,.64,1) both}
-  @keyframes popdot{from{opacity:0;transform:scale(.1)}to{opacity:1;transform:scale(1)}}
-  .frame{animation:frame .4s ease both}
-  @keyframes frame{from{opacity:0}to{opacity:1}}
-
-  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:6px;
-    font-size:.86rem;font-weight:700;color:var(--ink-soft)}
-  .legend span{display:inline-flex;align-items:center;gap:6px}
-  .legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
-  .legend i.old{background:var(--blue)} .legend i.new{background:var(--accent)}
-  .legend i.frame{background:transparent;border:2.5px solid var(--gold);border-radius:3px;width:14px;height:14px}
-
-  /* ── 控制区 ── */
-  .controls{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,1.6vw,14px);
-    margin-top:clamp(16px,2.6vw,24px)}
-  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:1rem;
-    padding:12px 22px;border-radius:14px;transition:all .2s cubic-bezier(.22,1,.36,1);
-    box-shadow:0 3px 10px rgba(43,58,85,.12)}
-  .btn.primary{background:var(--accent);color:#fff}
-  .btn.primary:hover{background:#c8542f;transform:translateY(-1px)}
-  .btn.primary:disabled{background:var(--accent-soft);cursor:not-allowed;transform:none;opacity:.7}
-  .btn.ghost{background:#fdfaf3;color:var(--ink-soft);border:1px solid var(--paper-line)}
-  .btn.ghost:hover{color:var(--accent);border-color:var(--accent-soft)}
-  .btn.ghost:disabled{color:var(--ink-faint);cursor:not-allowed;opacity:.6}
-
-  /* 预设层数 */
-  .chips{width:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:clamp(14px,2.2vw,20px)}
-  .chips .cl{width:100%;text-align:center;font-size:.86rem;font-weight:700;color:var(--ink-faint);margin-bottom:2px}
-  .chip{border:1px solid var(--paper-line);background:#fdfaf3;cursor:pointer;font-family:inherit;
-    font-weight:700;font-size:.9rem;color:var(--ink-soft);padding:8px 14px;border-radius:12px;
-    transition:all .2s cubic-bezier(.22,1,.36,1)}
-  .chip:hover{border-color:var(--accent-soft);color:var(--accent)}
-  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-
-  /* ── 逐层账本表 ── */
-  .ledger{width:100%;margin-top:clamp(16px,2.4vw,22px);overflow-x:auto}
-  table{border-collapse:collapse;margin:0 auto;font-variant-numeric:tabular-nums;font-size:.92rem}
-  th,td{padding:7px 12px;text-align:center;border-bottom:1px solid var(--paper-line);white-space:nowrap}
-  th{color:var(--ink-soft);font-weight:800;font-size:.84rem}
-  td{color:var(--ink);font-weight:700}
-  tr td.newodd{color:var(--accent);font-weight:800}
-  tr td.sq{color:var(--green);font-weight:800}
-  tbody tr.cur{background:var(--accent-wash)}
-  tbody tr.cur td{color:var(--ink)}
-  tbody tr.cur td.newodd{color:var(--accent)} tbody tr.cur td.sq{color:var(--green)}
-
-  /* ── 讲解卡 ── */
-  .why{width:min(880px,100%);background:linear-gradient(180deg,#fdfaf3,#f7f1e6);
-    border:1px solid var(--paper-line);border-radius:24px;box-shadow:var(--shadow);
-    padding:clamp(20px,3vw,34px);margin-top:clamp(20px,3vw,30px)}
-  .why h2{font-size:clamp(1.15rem,3.4vw,1.5rem);font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:10px}
-  .why h2 .dot{width:12px;height:12px;border-radius:50%;background:var(--gold);flex:none}
-  .why p{color:var(--ink-soft);font-size:1rem;line-height:1.7;margin-bottom:clamp(12px,2vw,18px)}
-  .why p:last-child{margin-bottom:0}
-  .why p b.acc{color:var(--accent)} .why p b.grn{color:var(--green)} .why p b.gold{color:var(--gold)} .why p b.blue{color:var(--blue)}
-  .diagram{width:100%;overflow-x:auto;padding:4px 0}
-  .diagram svg{display:block;margin:0 auto}
-
-  @media (max-width:560px){
-    .btn{font-size:.94rem;padding:11px 16px}
-  }
-</style>
-</head>
-<body>
-  <a href="../目录.html" class="back-link">← 返回目录</a>
-
-  <header>
-    <div class="kicker">六年级上册 · 数学广角—数与形</div>
-    <h1>数，其实藏在<em>形</em>里</h1>
-    <p class="sub">1、1+3、1+3+5…… 把奇数一个一个摆成小圆点，你会发现它们总能拼成一个<b>正方形</b>。数看不出的规律，图形一眼就看穿了。</p>
-  </header>
-
-  <section class="stage">
-    <div class="mode" id="mode">
-      <button data-mode="odd" class="on">奇数和 = 正方形</button>
-      <button data-mode="tri">三角形数</button>
-      <button data-mode="half">½+¼+⅛…→1</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="六年级数与形互动课件：奇数和与正方形、三角形数、几何级数和数形结合。"
+    />
+    <title>数与形｜看得见的数学</title>
+    <link rel="stylesheet" href="../assets/ordinary-lesson.css" />
+    <link rel="stylesheet" href="../assets/ordinary-upper-models.css" />
+  </head>
+  <body>
+    <div class="lesson-shell">
+      <a class="back-link" href="../目录.html">← 返回目录</a>
+      <header class="lesson-hero reveal">
+        <div>
+          <p class="lesson-kicker">六年级上册 · 数学广角—数与形</p>
+          <h1>看不清的数列规律，让<em>图形</em>替你说话</h1>
+          <p class="lesson-lead">
+            1、1＋3、1＋3＋5……会长成正方形；1＋2＋3……会排成三角形；1/2＋1/4＋1/8……不断填补剩余的一半。数形结合让抽象规律变得可操作。
+          </p>
+        </div>
+        <div class="lesson-stamp">形里藏数<br />数里有形</div>
+      </header>
+      <main>
+        <section class="lesson-section reveal" aria-labelledby="odd-title">
+          <div class="section-heading">
+            <div class="section-number">01</div>
+            <div>
+              <h2 id="odd-title">每加下一个奇数，正方形就长大一层</h2>
+              <p>
+                n×n扩成(n＋1)×(n＋1)，新增右边n个、上边n个和拐角1个，共2n＋1，恰好是下一个奇数。
+              </p>
+            </div>
+          </div>
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>奇数层搭建器</h3>
+              <p>直接点击右侧任意方格添加下一层；点“退一层”则从外圈拆回去。</p>
+              <div class="control-tabs">
+                <button type="button" id="oddBack">退一层</button
+                ><button type="button" id="oddReset">回到1²</button>
+              </div>
+              <div class="control-note">
+                第n个奇数是2n－1，前n个奇数的和是n²：1＋3＋5＋…＋(2n－1)＝n²。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>黄色是刚补上的L形</span><b id="oddStage">3×3</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="odd-square-layer-builder"
+              >
+                <div class="upper-workbench">
+                  <div class="odd-square" id="oddSquare"></div>
+                  <div class="formula-proof" id="oddFormula">
+                    1＋3＋5＝9＝3²
+                  </div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>层数n</span><b id="oddN">3</b></div>
+                <div><span>下一个奇数</span><b id="nextOdd">7</b></div>
+                <div><span>点总数</span><b id="oddTotal">9</b></div>
+              </div>
+              <div class="stage-message" id="oddMessage">
+                点方格补上7个点，正方形会长成4×4。
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="lesson-section reveal" aria-labelledby="patterns-title">
+          <div class="section-heading">
+            <div class="section-number">02</div>
+            <div>
+              <h2 id="patterns-title">三角形数和分数和，也能被图形照亮</h2>
+              <p>
+                1＋2＋…＋n排成三角形，两个相同三角形能拼成n×(n＋1)长方形，所以和是n(n＋1)÷2。
+              </p>
+            </div>
+          </div>
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>两类规律</h3>
+              <p>
+                点击三角形中的一行改变层数；点击分数条逐块填入1/2、1/4、1/8、1/16。
+              </p>
+              <div class="control-note">
+                每次取剩余的一半，总和越来越接近1但有限步还不到1；前四项和是15/16，还差1/16。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>直接操作点阵与分数条</span
+                ><b id="patternStage">三角形数15</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="number-shape-pattern-cases"
+              >
+                <div class="upper-workbench" id="patternWorkbench">
+                  <div class="triangle-dots" id="triangleDots"></div>
+                  <div class="fraction-pieces" id="fractionPieces"></div>
+                  <div class="formula-proof" id="patternFormula">
+                    1＋2＋3＋4＋5＝15
+                  </div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>三角形层数</span><b id="triangleN">5</b></div>
+                <div><span>三角形点数</span><b id="triangleTotal">15</b></div>
+                <div><span>分数条已填</span><b id="fractionSum">0</b></div>
+              </div>
+              <div class="stage-message" id="patternMessage">
+                形状让“配对拼长方形”和“不断补一半”一眼可见。
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="lesson-section reveal" aria-labelledby="method-title">
+          <div class="section-heading">
+            <div class="section-number">03</div>
+            <div>
+              <h2 id="method-title">数形结合不是装饰，而是一种推理方法</h2>
+              <p>
+                从数到形，可以把算式变成面积、长度、点阵或层级；从形到数，可以把新增部分、对称配对和剩余区域写成算式。25个点的正方形能从外向内拆成9＋7＋5＋3＋1，也就是前5个奇数的和。规律不仅被图验证，还能反过来用图解释为什么一定成立。
+              </p>
+            </div>
+          </div>
+          <div class="challenge-grid">
+            <article class="knowledge-card">
+              <span class="challenge-level">正方形数</span>
+              <h3>外圈是连续奇数</h3>
+              <p>每一层L形比上一层多2个点，所以新增数依次是1、3、5、7、9……</p>
+            </article>
+            <article class="knowledge-card">
+              <span class="challenge-level">三角形数</span>
+              <h3>复制翻转，拼成长方形</h3>
+              <p>
+                两个相同三角形合成n行、n＋1列，因此一个三角形只有长方形的一半。
+              </p>
+            </article>
+            <article class="knowledge-card">
+              <span class="challenge-level">几何级数</span>
+              <h3>剩余区域每次减半</h3>
+              <p>1/2＋1/4＋1/8＋…的有限和始终小于1，却会无限接近1。</p>
+            </article>
+          </div>
+        </section>
+        <section
+          class="lesson-section reveal"
+          aria-labelledby="quiz-title"
+          data-quiz
+        >
+          <div class="section-heading">
+            <div class="section-number">04</div>
+            <div>
+              <h2 id="quiz-title">三关：从图形读出数列</h2>
+              <p>先判断属于哪一种形。</p>
+            </div>
+          </div>
+          <div class="challenge-grid">
+            <article
+              class="challenge-card"
+              data-answer="25"
+              data-explain="前5个奇数和等于5²＝25。"
+            >
+              <span class="challenge-level">LEVEL 1 · 奇数和</span>
+              <h3>1＋3＋5＋7＋9等于多少？</h3>
+              <p>五层正方形。</p>
+              <div class="answer-row">
+                <input inputmode="numeric" placeholder="填写和" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">5²。</div>
+            </article>
+            <article
+              class="challenge-card"
+              data-answer="21"
+              data-explain="1＋2＋3＋4＋5＋6＝6×7÷2＝21。"
+            >
+              <span class="challenge-level">LEVEL 2 · 三角形数</span>
+              <h3>前6个连续自然数的和？</h3>
+              <p>用n(n＋1)÷2。</p>
+              <div class="answer-row">
+                <input inputmode="numeric" placeholder="填写和" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">6×7÷2。</div>
+            </article>
+            <article
+              class="challenge-card"
+              data-answer="7/8|八分之七"
+              data-explain="1/2＋1/4＋1/8＝4/8＋2/8＋1/8＝7/8。"
+            >
+              <span class="challenge-level">LEVEL 3 · 填补一半</span>
+              <h3>1/2＋1/4＋1/8等于多少？</h3>
+              <p>统一成八分数。</p>
+              <div class="answer-row">
+                <input placeholder="填写分数" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">4/8＋2/8＋1/8。</div>
+            </article>
+          </div>
+          <div class="score-bar">
+            <strong>本页得分：<b data-score>0</b> / 3</strong
+            ><span data-score-text></span
+            ><button class="reset-quiz" type="button">重新作答</button>
+          </div>
+        </section>
+      </main>
+      <footer class="lesson-footer">
+        <span
+          ><b>一句话记住：</b
+          >把新增、配对和剩余画出来，数列公式就不再是凭空记忆。</span
+        ><span>六年级上册 · 数与形</span>
+      </footer>
     </div>
-
-    <div class="readout" id="readout"></div>
-
-    <div class="formula" id="formula"></div>
-    <div class="hint" id="hint"></div>
-
-    <div class="scene" id="scene"></div>
-    <div class="legend" id="legend"></div>
-
-    <div class="controls" id="controls">
-      <button class="btn primary" id="btnAdd">加下一个奇数 ＋</button>
-      <button class="btn ghost" id="btnBack">退一层 −</button>
-      <button class="btn ghost" id="btnReset">重来</button>
-    </div>
-
-    <div class="chips" id="chips"></div>
-
-    <div class="ledger" id="ledger"></div>
-  </section>
-
-  <section class="why">
-    <h2><span class="dot"></span>为什么“奇数一路加下去”正好是正方形？</h2>
-    <p>看图就懂了：一个 <b class="blue">n×n 的正方形</b>，想让它长大一圈变成 <b>(n+1)×(n+1)</b>，只要在<b>右边补一列、上面补一行，再补上拐角那一个点</b>——正好是一个 <b class="acc">“L 形”</b>。这个 L 形有多少个点呢？右边 n 个、上面 n 个、拐角 1 个，一共 <b class="acc">2n＋1</b> 个，<b>而这恰好是下一个奇数！</b></p>
-    <div class="diagram" id="dgLshape"></div>
-    <p>所以每加一个奇数，就是给正方形补上一个 L 形，让它变成更大的正方形。第 1 个正方形是 <b class="grn">1²</b>，加上第 2 个奇数（3）变成 <b class="grn">2²</b>，再加第 3 个奇数（5）变成 <b class="grn">3²</b>……于是：<b class="acc">1＋3＋5＋…＋(2n−1)</b> ＝ <b class="grn">n²</b>。这就是<b>用形，帮我们发现并记住数的规律</b>。</p>
-    <p><b class="gold">反过来也成立：</b>正方形的点，总能一层层拆成奇数。25 个点的正方形，从里到外拆开就是 1＋3＋5＋7＋9，五层，正好 5²。形里藏着数，数里也藏着形——这就是<b>“数形结合”</b>。</p>
-  </section>
-
-  <script>
-  (function(){
-    "use strict";
-
-    /* ===== 与 verify_numshape.mjs 完全一致的核心逻辑（整数运算） ===== */
-    function oddN(n){ return 2*n - 1; }            // 第 n 个奇数
-    function square(n){ return n*n; }              // n 的平方
-    function sumOdds(n){                            // 前 n 个奇数之和（逐项累加）
-      var s=0; for(var i=1;i<=n;i++) s+=oddN(i); return s;
-    }
-    function triN(n){                              // 前 n 个自然数之和（三角形数）
-      var s=0; for(var i=1;i<=n;i++) s+=i; return s;
-    }
-    // 第 n 层 L 形的点数 = n² − (n−1)² = 2n−1 = 第 n 个奇数
-    function layerDots(n){ return square(n) - (n===1?0:square(n-1)); }
-
-    var MAX_N = 10;              // 奇数和视图最多 10 层（10×10 点阵）
-    var MAX_TRI = 8;            // 三角形数视图最多 8 层
-    var MAX_HALF = 8;          // 二分视图最多切 8 次
-
-    var state = { mode:"odd", n:1, tri:1, half:1 };
-
-    var el = {
-      mode:document.getElementById("mode"),
-      readout:document.getElementById("readout"),
-      formula:document.getElementById("formula"),
-      hint:document.getElementById("hint"),
-      scene:document.getElementById("scene"),
-      legend:document.getElementById("legend"),
-      controls:document.getElementById("controls"),
-      btnAdd:document.getElementById("btnAdd"),
-      btnBack:document.getElementById("btnBack"),
-      btnReset:document.getElementById("btnReset"),
-      chips:document.getElementById("chips"),
-      ledger:document.getElementById("ledger"),
-      dgLshape:document.getElementById("dgLshape")
-    };
-
-    /* ---------- SVG 小工具 ---------- */
-    function svgTag(w,h,inner){
-      return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="max-width:'+w+'px" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>';
-    }
-
-    /* ==========================================================
-       视图一：奇数和 = 正方形（点阵 + L 形高亮）—— 灵魂交互
-       ========================================================== */
-    function renderOdd(){
-      var n = state.n;
-
-      // 读数
-      el.readout.innerHTML =
-        '<div class="stat"><span class="lab">已加到第几个奇数</span><span class="num acc">'+n+'</span><span class="unit">个</span></div>'+
-        '<div class="stat"><span class="lab">刚补上的奇数</span><span class="num acc">'+oddN(n)+'</span><span class="unit">个点</span></div>'+
-        '<div class="stat"><span class="lab">正方形边长</span><span class="num blue">'+n+'</span><span class="unit">×'+n+'</span></div>'+
-        '<div class="stat"><span class="lab">点的总数</span><span class="num grn">'+square(n)+'</span><span class="unit">＝'+n+'²</span></div>';
-
-      // 公式：1 + 3 + 5 + ... + (2n-1) = n²，最后一项高亮
-      var terms=[];
-      for(var i=1;i<=n;i++){
-        if(i===n) terms.push('<span class="g">'+oddN(i)+'</span>');
-        else terms.push(oddN(i));
-      }
-      el.formula.innerHTML = terms.join(' <span class="op">+</span> ') +
-        ' <span class="op">=</span> <span class="k">'+square(n)+'</span>' +
-        ' <span class="op">=</span> <span class="k">'+n+'²</span>';
-
-      if(n===1){
-        el.hint.innerHTML = '这是第 1 个正方形：只有 <b class="grn">1</b> 个点，就是 <b class="grn">1²</b>。点“加下一个奇数”，看它怎么长大。';
-      } else {
-        el.hint.innerHTML = '橙色是刚补上的 <b class="acc">L 形</b>，正好 <b class="acc">'+oddN(n)+'</b> 个点（第 '+n+' 个奇数）；补上后，'+(n-1)+'² 就长成了 <b class="grn">'+n+'²</b>。';
-      }
-
-      // 点阵
-      var pad=28, cell=Math.min(38, Math.floor((760-2*pad)/MAX_N)); // 每格像素
-      var r = Math.max(6, Math.round(cell*0.30));
-      var W = pad*2 + cell*(MAX_N-1) + 40;   // 固定宽，便于横向滚动稳定
-      var gridW = cell*(n-1);
-      var H = pad*2 + cell*(MAX_N-1) + 40;
-      var inner = "";
-      var ox = pad+16, oy = pad+16;
-
-      // 金色正方形轮廓（外框，边长 = n 个点跨度）
-      var frameSize = cell*(n-1) + 2*r + 14;
-      var fx = ox - r - 7, fy = oy - r - 7;
-      inner += '<rect class="frame" x="'+fx+'" y="'+fy+'" width="'+frameSize+'" height="'+frameSize+'" rx="10" '+
-               'fill="none" stroke="var(--gold)" stroke-width="3" stroke-dasharray="6 5"/>';
-
-      // 逐点：0..n-1 行列。判定是否属于"当前最外层 L 形"（行==n-1 或 列==n-1）
-      for(var row=0; row<n; row++){
-        for(var col=0; col<n; col++){
-          var cx = ox + col*cell;
-          var cy = oy + (n-1-row)*cell;   // 让第 0 行在底部，向上生长
-          var isNewLayer = (row===n-1 || col===n-1);
-          if(isNewLayer && n>1){
-            var idx = (row===n-1? col : (n-1)) + (col===n-1? row : (n-1)); // 仅用于错开动画
-            inner += '<circle class="dot-new" style="animation-delay:'+(idx*28)+'ms;transform-origin:'+cx+'px '+cy+'px" '+
-                     'cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="var(--accent)"/>';
-          } else if(isNewLayer && n===1){
-            inner += '<circle class="dot-new" style="transform-origin:'+cx+'px '+cy+'px" cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="var(--green)"/>';
-          } else {
-            inner += '<circle class="dot-old" cx="'+cx+'" cy="'+cy+'" r="'+r+'"/>';
+    <script src="../assets/ordinary-lesson.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        let n = 3;
+        function renderOdd() {
+          $("oddSquare").style.setProperty("--odd-size", n);
+          $("oddSquare").innerHTML = Array.from(
+            { length: n * n },
+            (_, i) => {
+              const row = Math.floor(i / n),
+                column = i % n,
+                isLayer = row === n - 1 || column === n - 1;
+              return `<button type="button" class="odd-cell${isLayer ? " new-layer" : ""}" data-odd-cell="${i}"></button>`;
+            },
+          ).join("");
+          const odds = Array.from({ length: n }, (_, i) => 2 * i + 1);
+          $("oddStage").textContent = `${n}×${n}`;
+          $("oddN").textContent = n;
+          $("nextOdd").textContent = 2 * n + 1;
+          $("oddTotal").textContent = n * n;
+          $("oddFormula").textContent = `${odds.join("＋")}＝${n * n}＝${n}²`;
+          $("oddMessage").textContent =
+            `点方格补上${2 * n + 1}个点，正方形会长成${n + 1}×${n + 1}。`;
+        }
+        $("oddSquare").addEventListener("click", (event) => {
+          if (!event.target.closest("[data-odd-cell]")) return;
+          n = n >= 8 ? 1 : n + 1;
+          renderOdd();
+        });
+        $("oddBack").addEventListener("click", () => {
+          n = Math.max(1, n - 1);
+          renderOdd();
+        });
+        $("oddReset").addEventListener("click", () => {
+          n = 1;
+          renderOdd();
+        });
+        let triangleN = 5,
+          fractionCount = 0;
+        const fractions = ["1/2", "1/4", "1/8", "1/16"];
+        function fractionText(count) {
+          if (!count) return "0";
+          const denominator = 2 ** count;
+          return `${denominator - 1}/${denominator}`;
+        }
+        function renderPatterns() {
+          $("triangleDots").innerHTML = Array.from(
+            { length: triangleN },
+            (_, row) =>
+              `<button type="button" class="triangle-row" data-triangle-level="${row + 1}" aria-label="${row + 1}层">${Array.from({ length: row + 1 }, () => "<i></i>").join("")}</button>`,
+          ).join("");
+          $("fractionPieces").innerHTML = fractions
+            .map(
+              (f, i) =>
+                `<button type="button" class="fraction-piece${i < fractionCount ? " active" : ""}" style="flex:${8 / 2 ** i}" data-fraction-piece="${i}">${f}</button>`,
+            )
+            .join("");
+          const total = (triangleN * (triangleN + 1)) / 2;
+          $("triangleN").textContent = triangleN;
+          $("triangleTotal").textContent = total;
+          $("fractionSum").textContent = fractionText(fractionCount);
+          $("patternStage").textContent = `三角形数${total}`;
+          $("patternFormula").textContent =
+            `1＋2＋…＋${triangleN}＝${triangleN}×${triangleN + 1}÷2＝${total}`;
+        }
+        $("patternWorkbench").addEventListener("click", (event) => {
+          const row = event.target.closest("[data-triangle-level]"),
+            piece = event.target.closest("[data-fraction-piece]");
+          if (row) {
+            triangleN = Number(row.dataset.triangleLevel);
+            renderPatterns();
           }
-        }
-      }
-
-      // 边长标注（下方 n 与 右侧 n）
-      if(n>=1){
-        var bottomY = oy + (n-1)*cell + r + 22;
-        inner += '<text x="'+(ox + gridW/2)+'" y="'+bottomY+'" text-anchor="middle" font-size="15" font-weight="800" fill="var(--blue)">'+n+'</text>';
-        var rightX = ox + gridW + r + 20;
-        inner += '<text x="'+rightX+'" y="'+(oy + gridW/2 + 5)+'" text-anchor="middle" font-size="15" font-weight="800" fill="var(--blue)">'+n+'</text>';
-      }
-
-      el.scene.innerHTML = svgTag(W,H,inner);
-
-      el.legend.innerHTML =
-        '<span><i class="old"></i>原来的点</span>'+
-        '<span><i class="new"></i>新补的奇数（L 形）</span>'+
-        '<span><i class="frame"></i>拼成的正方形</span>';
-
-      // 账本表
-      renderLedgerOdd();
-
-      // 按钮态
-      el.btnAdd.textContent = (n>=MAX_N) ? '已到 10² 啦' : '加下一个奇数 ＋';
-      el.btnAdd.disabled = (n>=MAX_N);
-      el.btnBack.disabled = (n<=1);
-    }
-
-    function renderLedgerOdd(){
-      var rows = '';
-      for(var i=1;i<=state.n;i++){
-        var cls = (i===state.n) ? ' class="cur"' : '';
-        rows += '<tr'+cls+'>'+
-          '<td>'+i+'</td>'+
-          '<td class="newodd">'+oddN(i)+'</td>'+
-          '<td>'+sumOdds(i)+'</td>'+
-          '<td class="sq">'+i+'² = '+square(i)+'</td>'+
-        '</tr>';
-      }
-      el.ledger.innerHTML =
-        '<table><thead><tr>'+
-        '<th>第几层</th><th>补上的奇数</th><th>点数合计</th><th>正好是</th>'+
-        '</tr></thead><tbody>'+rows+'</tbody></table>';
-    }
-
-    /* ==========================================================
-       视图二：三角形数 1,3,6,10 …（T(n)=n(n+1)/2）
-       ========================================================== */
-    function renderTri(){
-      var n = state.tri;
-
-      el.readout.innerHTML =
-        '<div class="stat"><span class="lab">第几个三角形数</span><span class="num blue">'+n+'</span><span class="unit">层</span></div>'+
-        '<div class="stat"><span class="lab">最新一层</span><span class="num acc">'+n+'</span><span class="unit">个点</span></div>'+
-        '<div class="stat"><span class="lab">点的总数 T('+n+')</span><span class="num grn">'+triN(n)+'</span><span class="unit">个</span></div>';
-
-      var terms=[];
-      for(var i=1;i<=n;i++){
-        if(i===n) terms.push('<span class="g">'+i+'</span>');
-        else terms.push(i);
-      }
-      el.formula.innerHTML = terms.join(' <span class="op">+</span> ') +
-        ' <span class="op">=</span> <span class="k">'+triN(n)+'</span>' +
-        ' <span class="op">=</span> <span class="b">'+n+'×'+(n+1)+'÷2</span>';
-
-      el.hint.innerHTML = '每层比上一层多 1 个点，堆成一个<b class="grn">三角形</b>：1、3、6、10……两个一样的三角形拼起来，正好是 <b class="acc">'+n+'×'+(n+1)+'</b> 的长方形，所以 T(n)＝<b class="grn">n×(n+1)÷2</b>。';
-
-      // 三角点阵（第 i 行有 i 个点，最新行橙色）
-      var cell = Math.min(40, Math.floor((760-56)/MAX_TRI));
-      var r = Math.max(6, Math.round(cell*0.30));
-      var pad=28;
-      var W = pad*2 + cell*(MAX_TRI-1) + 40;
-      var H = pad*2 + cell*(MAX_TRI-1) + 30;
-      var inner="";
-      var oy = pad+10;
-      var topX = W/2;   // 顶点居中
-
-      for(var row=0; row<n; row++){
-        var cnt = row+1;                       // 该行点数
-        var y = oy + row*cell;
-        var startX = topX - (cnt-1)*cell/2;
-        for(var c=0;c<cnt;c++){
-          var x = startX + c*cell;
-          if(row===n-1){
-            inner += '<circle class="dot-new" style="animation-delay:'+(c*30)+'ms;transform-origin:'+x+'px '+y+'px" cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--accent)"/>';
-          } else {
-            inner += '<circle class="dot-old" cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+          if (piece) {
+            fractionCount = Number(piece.dataset.fractionPiece) + 1;
+            renderPatterns();
+            $("patternMessage").textContent =
+              `前${fractionCount}块合计${fractionText(fractionCount)}，还差1/${2 ** fractionCount}填满整体。`;
           }
-        }
-      }
-      el.scene.innerHTML = svgTag(W,H,inner);
-
-      el.legend.innerHTML =
-        '<span><i class="old"></i>原来的点</span>'+
-        '<span><i class="new"></i>新增的一层（第 '+n+' 层 = '+n+' 个点）</span>';
-
-      // 账本
-      var rows='';
-      for(var k=1;k<=n;k++){
-        var cls=(k===n)?' class="cur"':'';
-        rows += '<tr'+cls+'><td>'+k+'</td><td class="newodd">'+k+'</td><td class="sq">'+triN(k)+'</td></tr>';
-      }
-      el.ledger.innerHTML='<table><thead><tr><th>第几层</th><th>这层点数</th><th>合计 T(n)</th></tr></thead><tbody>'+rows+'</tbody></table>';
-
-      el.btnAdd.textContent = (n>=MAX_TRI)?'已到第 8 层':'加下一层 ＋';
-      el.btnAdd.disabled = (n>=MAX_TRI);
-      el.btnBack.disabled = (n<=1);
-    }
-
-    /* ==========================================================
-       视图三：1/2+1/4+1/8+… → 1（面积不断取一半）
-       ========================================================== */
-    function renderHalf(){
-      var k = state.half;   // 已经切了 k 次
-
-      // 分数与"整数账"：用分母 2^k 表示。已填面积 = (2^k - 1)/2^k
-      var denom = Math.pow(2,k);
-      var filled = denom - 1;   // 分子
-
-      el.readout.innerHTML =
-        '<div class="stat"><span class="lab">已经加到</span><span class="num acc">1/'+denom+'</span><span class="unit">这一块</span></div>'+
-        '<div class="stat"><span class="lab">填满了</span><span class="num grn">'+filled+'/'+denom+'</span><span class="unit">个整体</span></div>'+
-        '<div class="stat"><span class="lab">还剩空白</span><span class="num blue">1/'+denom+'</span><span class="unit">个整体</span></div>';
-
-      var terms=[];
-      for(var i=1;i<=k;i++){
-        if(i===k) terms.push('<span class="g">1/'+Math.pow(2,i)+'</span>');
-        else terms.push('1/'+Math.pow(2,i));
-      }
-      el.formula.innerHTML = terms.join(' <span class="op">+</span> ') +
-        ' <span class="op">=</span> <span class="k">'+filled+'/'+denom+'</span>';
-
-      el.hint.innerHTML = '把一个正方形对半分，涂一半（1/2）；剩下的再对半，涂一半（1/4）；一直下去。涂过的合起来是 <b class="grn">'+filled+'/'+denom+'</b>，<b>只差最后那一小块 1/'+denom+'</b>——越切越接近 <b class="gold">1</b>，但每次只填掉空白的一半。';
-
-      // 一个 300×300 正方形，反复取剩余区域的一半
-      var S=300, pad=40;
-      var W = S + pad*2, H = S + pad*2 + 24;
-      var inner="";
-      var x=pad, y=pad, w=S, h=S;
-      var horizontal=true;  // 交替横竖切，图形更好看
-
-      inner += '<rect x="'+pad+'" y="'+pad+'" width="'+S+'" height="'+S+'" fill="#fdfaf3" stroke="var(--ink-faint)" stroke-width="2" rx="6"/>';
-
-      for(var step=1; step<=k; step++){
-        var fillW, fillH, fx=x, fy=y;
-        // 取当前剩余矩形的一半
-        if(horizontal){
-          fillW = w/2; fillH = h;
-          // 新块颜色：最后一块高亮橙，其余蓝
-          var col1 = (step===k)?'var(--accent)':'var(--blue)';
-          var op1  = (step===k)?0.95:(0.30 + step*0.06);
-          inner += '<rect class="'+(step===k?'dot-new':'')+'" x="'+fx+'" y="'+fy+'" width="'+fillW+'" height="'+fillH+'" fill="'+col1+'" opacity="'+op1+'"/>';
-          // 剩余区域移到右半
-          x = x + w/2; w = w/2;
-        } else {
-          fillW = w; fillH = h/2;
-          var col2 = (step===k)?'var(--accent)':'var(--blue)';
-          var op2  = (step===k)?0.95:(0.30 + step*0.06);
-          inner += '<rect class="'+(step===k?'dot-new':'')+'" x="'+fx+'" y="'+fy+'" width="'+fillW+'" height="'+fillH+'" fill="'+col2+'" opacity="'+op2+'"/>';
-          y = y + h/2; h = h/2;
-        }
-        horizontal = !horizontal;
-      }
-      // 剩余空白描边（提示"还差这一块"）
-      inner += '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-dasharray="5 4"/>';
-      inner += '<text x="'+(pad+S/2)+'" y="'+(pad+S+20)+'" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink-soft)">整个正方形 = 1</text>';
-
-      el.scene.innerHTML = svgTag(W,H,inner);
-
-      el.legend.innerHTML =
-        '<span><i class="new"></i>最新加的一半</span>'+
-        '<span><i class="old"></i>之前填的</span>'+
-        '<span><i class="frame"></i>还剩的空白（1/'+denom+'）</span>';
-
-      // 账本
-      var rows='';
-      for(var m=1;m<=k;m++){
-        var d=Math.pow(2,m), fnum=d-1, cls=(m===k)?' class="cur"':'';
-        rows += '<tr'+cls+'><td>'+m+'</td><td class="newodd">1/'+d+'</td><td class="sq">'+fnum+'/'+d+'</td><td>1/'+d+'</td></tr>';
-      }
-      el.ledger.innerHTML='<table><thead><tr><th>第几次</th><th>加上的一块</th><th>合计</th><th>剩余空白</th></tr></thead><tbody>'+rows+'</tbody></table>';
-
-      el.btnAdd.textContent = (k>=MAX_HALF)?'已切 8 次':'再取一半 ＋';
-      el.btnAdd.disabled = (k>=MAX_HALF);
-      el.btnBack.disabled = (k<=1);
-    }
-
-    /* ---------- L 形讲解图（静态，讲解卡内） ---------- */
-    function renderLshapeDiagram(){
-      // 展示 3×3 正方形 补成 4×4：原 9 点蓝，L 形 7 点橙
-      var n=3;
-      var cell=42, r=13, pad=30;
-      var W = pad*2 + cell*n + 120, H = pad*2 + cell*n + 20;
-      var inner="";
-      var ox=pad+r, oy=pad+r;
-      // 4×4 全部点
-      for(var row=0;row<n+1;row++){
-        for(var col=0;col<n+1;col++){
-          var cx=ox+col*cell, cy=oy+(n-row)*cell;
-          var isL=(row===n || col===n);
-          inner += '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="'+(isL?'var(--accent)':'var(--blue)')+'"/>';
-        }
-      }
-      // 说明括注
-      var tx = ox + cell*n + 34;
-      inner += '<text x="'+tx+'" y="'+(oy+8)+'" font-size="14" font-weight="800" fill="var(--accent)">L 形</text>';
-      inner += '<text x="'+tx+'" y="'+(oy+30)+'" font-size="13" font-weight="700" fill="var(--accent)">= 3+3+1</text>';
-      inner += '<text x="'+tx+'" y="'+(oy+50)+'" font-size="13" font-weight="700" fill="var(--accent)">= 7（第4个奇数）</text>';
-      inner += '<text x="'+tx+'" y="'+(oy+cell*n-6)+'" font-size="14" font-weight="800" fill="var(--blue)">原 3² = 9</text>';
-      inner += '<text x="'+tx+'" y="'+(oy+cell*n+14)+'" font-size="13" font-weight="700" fill="var(--green)">9+7 = 16 = 4²</text>';
-      el.dgLshape.innerHTML = svgTag(W,H,inner);
-    }
-
-    /* ---------- 预设 chips ---------- */
-    function renderChips(){
-      var label, items, cur, apply;
-      if(state.mode==="odd"){
-        label="快速跳到："; cur=state.n;
-        items=[{v:1,t:"1²"},{v:2,t:"2²"},{v:3,t:"3²"},{v:5,t:"5²"},{v:7,t:"7²"},{v:10,t:"10²"}];
-        apply=function(v){ state.n=v; };
-      } else if(state.mode==="tri"){
-        label="快速跳到："; cur=state.tri;
-        items=[{v:1,t:"T1"},{v:2,t:"T2"},{v:3,t:"T3"},{v:4,t:"T4"},{v:6,t:"T6"},{v:8,t:"T8"}];
-        apply=function(v){ state.tri=v; };
-      } else {
-        label="快速跳到："; cur=state.half;
-        items=[{v:1,t:"1/2"},{v:2,t:"3/4"},{v:3,t:"7/8"},{v:5,t:"31/32"},{v:8,t:"255/256"}];
-        apply=function(v){ state.half=v; };
-      }
-      el.chips.innerHTML = '<div class="cl">'+label+'</div>' + items.map(function(it){
-        return '<button class="chip'+(it.v===cur?' on':'')+'" data-v="'+it.v+'">'+it.t+'</button>';
-      }).join("");
-      Array.prototype.forEach.call(el.chips.querySelectorAll(".chip"), function(c){
-        c.addEventListener("click", function(){ apply(+c.getAttribute("data-v")); render(); });
-      });
-    }
-
-    /* ---------- 主刷新 ---------- */
-    function render(){
-      if(state.mode==="odd") renderOdd();
-      else if(state.mode==="tri") renderTri();
-      else renderHalf();
-      renderChips();
-    }
-
-    /* ---------- 加 / 退 / 重来 ---------- */
-    function step(delta){
-      if(state.mode==="odd"){
-        state.n = Math.max(1, Math.min(MAX_N, state.n+delta));
-      } else if(state.mode==="tri"){
-        state.tri = Math.max(1, Math.min(MAX_TRI, state.tri+delta));
-      } else {
-        state.half = Math.max(1, Math.min(MAX_HALF, state.half+delta));
-      }
-      render();
-    }
-    function resetCur(){
-      if(state.mode==="odd") state.n=1;
-      else if(state.mode==="tri") state.tri=1;
-      else state.half=1;
-      render();
-    }
-
-    /* ---------- 视图切换 ---------- */
-    function setMode(m){
-      state.mode=m;
-      Array.prototype.forEach.call(el.mode.querySelectorAll("button"), function(b){
-        b.classList.toggle("on", b.getAttribute("data-mode")===m);
-      });
-      render();
-    }
-
-    /* ---------- 事件 ---------- */
-    Array.prototype.forEach.call(el.mode.querySelectorAll("button"), function(b){
-      b.addEventListener("click", function(){ setMode(b.getAttribute("data-mode")); });
-    });
-    el.btnAdd.addEventListener("click", function(){ step(+1); });
-    el.btnBack.addEventListener("click", function(){ step(-1); });
-    el.btnReset.addEventListener("click", resetCur);
-
-    // 键盘：→ / 空格 加一层，← 退一层
-    document.addEventListener("keydown", function(e){
-      if(e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); step(+1); }
-      else if(e.key==="ArrowLeft"){ e.preventDefault(); step(-1); }
-    });
-
-    renderLshapeDiagram();
-    render();
-  })();
-  </script>
-<script src="侧边目录.js"></script>
-</body>
+        });
+        renderOdd();
+        renderPatterns();
+      })();
+    </script>
+    <script src="侧边目录.js"></script>
+  </body>
 </html>

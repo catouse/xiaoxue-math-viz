@@ -1,855 +1,358 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>圆柱与圆锥 · 看得见的数学</title>
-<style>
-  :root{
-    --paper:#f5efe3; --paper-line:#e7ddc9;
-    --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
-    --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
-    --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
-    --shadow: 20px 20px 40px rgba(43,58,85,.10);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
-    background:radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%), var(--paper);
-    color:var(--ink); min-height:100vh; padding:clamp(24px,5vw,60px) 20px 90px;
-    -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:1080px;margin:0 auto}
-
-  .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
-    text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
-    border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
-    transition:all .22s cubic-bezier(.22,1,.36,1)}
-  .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
-
-  header{margin-bottom:clamp(20px,3.5vw,32px);padding-top:clamp(8px,2vw,20px)}
-  .kicker{font-size:.82rem;letter-spacing:.3em;text-transform:uppercase;
-    color:var(--accent);font-weight:700;margin-bottom:12px}
-  h1{font-size:clamp(2rem,5.4vw,3rem);font-weight:800;letter-spacing:-.01em;line-height:1.08}
-  h1 em{font-style:normal;color:var(--accent);position:relative;white-space:nowrap}
-  h1 em::after{content:"";position:absolute;left:-2%;right:-2%;bottom:.06em;height:.16em;
-    background:var(--accent-wash);z-index:-1;border-radius:2px}
-  .sub{margin-top:14px;color:var(--ink-soft);font-size:1.06rem;line-height:1.6;max-width:680px}
-
-  /* ---- 三段切换 ---- */
-  .switch{display:flex;flex-wrap:wrap;gap:10px;margin:clamp(18px,3vw,26px) 0 0}
-  .switch button{
-    font-family:inherit;cursor:pointer;font-weight:800;font-size:1rem;
-    padding:11px 20px;border-radius:999px;border:1px solid var(--paper-line);
-    background:#fdfaf3;color:var(--ink-soft);box-shadow:0 3px 10px rgba(43,58,85,.06);
-    transition:all .2s cubic-bezier(.22,1,.36,1);
-  }
-  .switch button:hover{transform:translateY(-2px);color:var(--accent);border-color:var(--accent-soft)}
-  .switch button.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 16px rgba(217,97,59,.28)}
-
-  /* ---- 主舞台 ---- */
-  .stage{
-    margin-top:18px;padding:clamp(18px,3vw,30px);
-    background:linear-gradient(180deg,rgba(253,250,243,.92),rgba(247,241,230,.9));
-    border:1px solid var(--paper-line);border-radius:26px;box-shadow:var(--shadow);
-    display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:clamp(18px,3vw,30px);
-  }
-  .stage-main{min-width:0;display:flex;flex-direction:column}
-  .stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
-  .stage-head h2{font-size:clamp(1.25rem,2.6vw,1.6rem);font-weight:900;line-height:1.2}
-  .step-tag{flex:0 0 auto;font-size:.82rem;font-weight:800;color:var(--blue);
-    background:var(--blue-wash);border-radius:999px;padding:5px 12px;white-space:nowrap}
-
-  .canvas-wrap{
-    position:relative;width:100%;margin-top:10px;
-    border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9;
-    overflow:hidden;
-  }
-  svg{display:block;width:100%;height:auto}
-
-  /* SVG 语义色 */
-  .body-fill{fill:var(--blue-wash);stroke:var(--blue);stroke-width:2.4}
-  .body-fill-soft{fill:rgba(63,120,181,.16);stroke:var(--blue);stroke-width:2}
-  .top-ellipse{fill:#e4eef8;stroke:var(--blue);stroke-width:2.4}
-  .bottom-ellipse{fill:rgba(63,120,181,.10);stroke:var(--blue);stroke-width:2.4}
-  .hidden-arc{fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:6 5;opacity:.7}
-  .lateral-rect{fill:rgba(217,97,59,.26);stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
-  .lateral-band{fill:rgba(217,97,59,.30);stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
-  .base-disc{fill:rgba(63,120,181,.30);stroke:var(--blue);stroke-width:2}
-  .axis-line{stroke:var(--ink-soft);stroke-width:1.6;stroke-dasharray:5 5;opacity:.6}
-  .radius-line{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
-  .height-line{stroke:var(--green);stroke-width:3;stroke-linecap:round}
-  .center-dot{fill:var(--ink)}
-  .end-dot{fill:var(--accent)}
-  .water{fill:var(--gold);opacity:.9}
-  .water-top{fill:#e0b45f}
-  .glass{fill:rgba(63,120,181,.06);stroke:var(--blue);stroke-width:2.4}
-  .glass-top{fill:none;stroke:var(--blue);stroke-width:2.4}
-  .cone-fill{fill:var(--blue-wash);stroke:var(--blue);stroke-width:2.4;stroke-linejoin:round}
-  .dim-line-g{stroke:var(--green);stroke-width:2;stroke-dasharray:6 5}
-  .dim-line-a{stroke:var(--accent);stroke-width:2;stroke-dasharray:6 5}
-  .dim-cap-g{stroke:var(--green);stroke-width:2}
-  .dim-cap-a{stroke:var(--accent);stroke-width:2}
-  .svg-label{font-size:15px;font-weight:800;paint-order:stroke;stroke:#fffdf9;stroke-width:4px;stroke-linejoin:round}
-  .lb-ink{fill:var(--ink)} .lb-acc{fill:var(--accent)} .lb-blue{fill:var(--blue)}
-  .lb-gold{fill:#a9761f} .lb-green{fill:var(--green)}
-  .small-lb{font-size:13px;font-weight:800;paint-order:stroke;stroke:#fffdf9;stroke-width:3.5px}
-  .cup-count{font-size:14px;font-weight:900;paint-order:stroke;stroke:#fffdf9;stroke-width:3.5px;fill:var(--ink)}
-
-  /* ---- 控制面板 ---- */
-  .panel{display:flex;flex-direction:column;gap:14px}
-  .formula-card{padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;background:#fffdf9}
-  .formula-card .lead{font-size:.86rem;font-weight:800;color:var(--ink-soft);margin-bottom:8px;letter-spacing:.02em}
-  .formula{font-size:1.06rem;font-weight:800;line-height:1.72;color:var(--ink)}
-  .formula .b{color:var(--blue)} .formula .a{color:var(--accent)} .formula .g{color:var(--green)}
-  .formula .pi{color:var(--accent);font-style:italic}
-  .formula .third{color:var(--gold);font-weight:900}
-  .result-big{margin-top:12px;font-size:clamp(1.55rem,4.4vw,2.15rem);font-weight:1000;line-height:1.12}
-  .result-big span{color:var(--accent)}
-  .result-unit{font-size:.92rem;font-weight:800;color:var(--ink-soft);margin-left:4px}
-  .result-sub{margin-top:8px;font-size:.9rem;font-weight:800;color:var(--ink-soft);line-height:1.5}
-  .result-sub b{color:var(--blue)}
-
-  .ranges{display:grid;gap:14px;padding:16px 18px;border:1px solid var(--paper-line);
-    border-radius:18px;background:rgba(247,241,229,.55)}
-  .range-row{display:grid;grid-template-columns:4.6rem minmax(0,1fr) 2.9rem;gap:10px;align-items:center}
-  .range-row label{font-weight:900;font-size:.92rem}
-  .rl-a{color:var(--accent)} .rl-h{color:var(--green)}
-  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
-  .range-row .val{text-align:right;font-weight:1000;font-size:1.12rem}
-  .rv-a{color:var(--accent)} .rv-h{color:var(--green)}
-
-  .actions{display:grid;gap:10px}
-  .play-btn{
-    font-family:inherit;cursor:pointer;font-weight:900;font-size:1.04rem;
-    padding:14px;border-radius:16px;border:none;color:#fff;
-    background:linear-gradient(180deg,var(--accent),#c8532f);
-    box-shadow:0 8px 20px rgba(217,97,59,.30);transition:transform .16s,box-shadow .2s;
-  }
-  .play-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(217,97,59,.36)}
-  .play-btn:active{transform:translateY(0)}
-  .play-btn:disabled{opacity:.55;cursor:default;transform:none;box-shadow:0 4px 10px rgba(217,97,59,.18)}
-  .ghost-btn{
-    font-family:inherit;cursor:pointer;font-weight:800;font-size:.96rem;
-    padding:11px;border-radius:14px;border:1px solid var(--paper-line);
-    background:#fffdf9;color:var(--ink-soft);transition:all .18s;
-  }
-  .ghost-btn:hover{color:var(--accent);border-color:var(--accent-soft)}
-
-  .live-note{
-    padding:13px 16px;border-radius:16px;background:var(--blue-wash);
-    color:#2c5f92;font-weight:700;line-height:1.55;font-size:.93rem;min-height:3.4em;
-    display:flex;align-items:center;
-  }
-  .live-note.gold{background:#f6ead1;color:#8a6516}
-  .live-note.green{background:rgba(92,154,106,.16);color:#3f7150}
-
-  /* 灌水计数小徽章 */
-  .cup-badge{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--paper-line);
-    border-radius:18px;background:#fffdf9}
-  .cup-badge .lead{font-size:.84rem;font-weight:800;color:var(--ink-soft)}
-  .cup-dots{display:flex;gap:8px;align-items:center}
-  .cup-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--gold);
-    background:#fffdf9;display:flex;align-items:center;justify-content:center;
-    font-weight:900;font-size:.9rem;color:var(--gold);transition:all .25s}
-  .cup-dot.filled{background:var(--gold);color:#fff;box-shadow:0 4px 10px rgba(200,150,62,.35)}
-  .cup-badge .big{font-size:1.25rem;font-weight:1000;color:var(--gold);line-height:1.1}
-  .cup-badge .big small{font-size:.62em;color:var(--ink-soft);font-weight:800}
-
-  /* ---- 结论条 ---- */
-  .takeaways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
-  .take{
-    padding:16px 18px;border:1px solid var(--paper-line);border-radius:18px;
-    background:linear-gradient(180deg,#fdfaf3,#f7f1e6);color:var(--ink-soft);
-    line-height:1.55;font-weight:600;font-size:.92rem;box-shadow:0 6px 16px rgba(43,58,85,.05);
-  }
-  .take b{display:block;color:var(--ink);font-size:1.02rem;font-weight:900;margin-bottom:6px}
-  .take .eq{color:var(--accent);font-weight:900}
-
-  footer{margin-top:44px;text-align:center;color:var(--ink-faint);font-size:.85rem;line-height:1.6}
-
-  @media(max-width:860px){
-    .stage{grid-template-columns:1fr}
-    .takeaways{grid-template-columns:1fr}
-    .back-link{position:static;display:inline-block;margin-bottom:18px}
-  }
-</style>
-</head>
-<body>
-  <a href="../目录.html" class="back-link">← 返回目录</a>
-
-  <div class="wrap">
-    <header>
-      <div class="kicker">六年级下册 · 圆柱与圆锥</div>
-      <h1>把侧面<em>展开</em>，把圆锥装满，倒<em>三分之一</em></h1>
-      <p class="sub">圆柱的表面积不用死记：把侧面沿高剪开，卷开就是一个长方形，长正好是底面周长。圆锥的体积也不用背：拿一个等底等高的圆柱，用圆锥灌水，倒满三次刚好装满——所以圆锥是圆柱的三分之一。跟着动手看，公式自己就长出来了。</p>
-
-      <div class="switch" id="switch">
-        <button data-tab="surface" class="active">圆柱 · 侧面展开</button>
-        <button data-tab="volume">圆柱 · 体积</button>
-        <button data-tab="cone">圆锥 · 体积是⅓</button>
-      </div>
-    </header>
-
-    <section class="stage">
-      <div class="stage-main">
-        <div class="stage-head">
-          <h2 id="stageTitle">圆柱的表面积</h2>
-          <div class="step-tag" id="stepTag">侧面 + 两个底面</div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="六年级圆柱与圆锥互动课件：侧面展开、表面积、体积填层与圆锥三次倒满。"
+    />
+    <title>圆柱与圆锥｜看得见的数学</title>
+    <link rel="stylesheet" href="../assets/ordinary-lesson.css" />
+    <link rel="stylesheet" href="../assets/ordinary-upper-models.css" />
+  </head>
+  <body>
+    <div class="lesson-shell">
+      <a class="back-link" href="../目录.html">← 返回目录</a>
+      <header class="lesson-hero reveal">
+        <div>
+          <p class="lesson-kicker">六年级下册 · 圆柱与圆锥</p>
+          <h1>展开侧面看表面积，倒满三次看<em>三分之一</em></h1>
+          <p class="lesson-lead">
+            圆柱侧面沿高剪开是长方形，长等于底面周长、宽等于高；体积是底面积乘高。等底等高的圆锥装满三次，恰好倒满圆柱。
+          </p>
         </div>
-        <div class="canvas-wrap">
-          <svg id="board" viewBox="0 0 620 420" role="img" aria-label="圆柱与圆锥演示画面">
-            <g id="layerBg"></g>
-            <g id="layerMain"></g>
-            <g id="layerMove"></g>
-            <g id="layerDim"></g>
-          </svg>
-        </div>
-      </div>
-
-      <aside class="panel">
-        <div class="formula-card">
-          <div class="lead" id="formulaLead">圆柱的表面积</div>
-          <div class="formula" id="formula"></div>
-          <div class="result-big" id="resultBig"></div>
-          <div class="result-sub" id="resultSub"></div>
-        </div>
-
-        <div class="cup-badge" id="cupBadge" style="display:none">
-          <div class="lead">圆锥往圆柱里倒</div>
-          <div class="cup-dots" id="cupDots"></div>
-          <div class="big"><span id="cupText">0</span> <small>次 → 装满</small></div>
-        </div>
-
-        <div class="ranges">
-          <div class="range-row">
-            <label class="rl-a" for="rng-r">半径 r</label>
-            <input id="rng-r" type="range" min="1" max="6" step="0.5" value="2">
-            <span class="val rv-a" id="val-r">2</span>
+        <div class="lesson-stamp">侧面展开<br />圆锥倒三次</div>
+      </header>
+      <main>
+        <section class="lesson-section reveal" aria-labelledby="net-title">
+          <div class="section-heading">
+            <div class="section-number">01</div>
+            <div>
+              <h2 id="net-title">圆柱侧面展开，长方形的长从哪里来？</h2>
+              <p>
+                沿圆柱的一条高剪开侧面，展开得到长方形；长是底面周长2πr，宽是圆柱高h，所以侧面积＝2πrh。
+              </p>
+            </div>
           </div>
-          <div class="range-row">
-            <label class="rl-h" for="rng-h">高 h</label>
-            <input id="rng-h" type="range" min="1" max="8" step="0.5" value="5">
-            <span class="val rv-h" id="val-h">5</span>
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>侧面展开台</h3>
+              <p>直接点击右侧圆柱，在立体与展开图之间切换。</p>
+              <div class="control-tabs">
+                <button type="button" id="cylinderReset">恢复立体</button>
+              </div>
+              <div class="control-note">
+                圆柱表面积＝侧面积＋两个底面积＝2πrh＋2πr²。计算无盖圆柱时要按实际情况少算一个底面。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>半径r＝2，高h＝5</span><b id="netStage">等待展开</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="cylinder-net-unfold"
+              >
+                <div class="upper-workbench">
+                  <div id="cylinderNetWorkbench">
+                    <div
+                      class="cylinder-model"
+                  data-cylinder-model
+                      role="button"
+                      tabindex="0"
+                      aria-label="点击展开圆柱"
+                    ></div>
+                  </div>
+                  <div class="formula-proof" id="surfaceFormula">
+                    侧面积＝2×3.14×2×5＝62.8
+                  </div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>底面周长</span><b>12.56</b></div>
+                <div><span>侧面积</span><b>62.8</b></div>
+                <div><span>表面积</span><b>87.92</b></div>
+              </div>
+              <div class="stage-message" id="netMessage">
+                点圆柱，观察两个圆与一个长方形。
+              </div>
+            </div>
           </div>
-        </div>
-
-        <div class="actions" id="actions">
-          <button class="play-btn" id="playBtn">▶ 展开</button>
-          <button class="ghost-btn" id="resetBtn">↺ 复位</button>
-        </div>
-
-        <div class="live-note" id="liveNote"></div>
-      </aside>
-    </section>
-
-    <section class="takeaways" id="takeaways"></section>
-
-    <footer>
-      圆柱侧面积 = 底面周长 × 高 = 2πr·h；表面积 = 侧面积 + 两个底面 = 2πrh + 2πr²；体积 = 底面积 × 高 = πr²h。<br>
-      等底等高时，圆锥体积正好是圆柱的三分之一：V<sub>锥</sub> = ⅓πr²h（用圆锥灌水，倒 3 次刚好倒满圆柱）。
-    </footer>
-  </div>
-
-<script>
-(() => {
-  "use strict";
-
-  const PI = Math.PI;
-  const VB = { w: 620, h: 420 };
-
-  const els = {
-    switch: document.getElementById("switch"),
-    layerBg: document.getElementById("layerBg"),
-    layerMain: document.getElementById("layerMain"),
-    layerMove: document.getElementById("layerMove"),
-    layerDim: document.getElementById("layerDim"),
-    stageTitle: document.getElementById("stageTitle"),
-    stepTag: document.getElementById("stepTag"),
-    formulaLead: document.getElementById("formulaLead"),
-    formula: document.getElementById("formula"),
-    resultBig: document.getElementById("resultBig"),
-    resultSub: document.getElementById("resultSub"),
-    cupBadge: document.getElementById("cupBadge"),
-    cupDots: document.getElementById("cupDots"),
-    cupText: document.getElementById("cupText"),
-    rngR: document.getElementById("rng-r"),
-    rngH: document.getElementById("rng-h"),
-    valR: document.getElementById("val-r"),
-    valH: document.getElementById("val-h"),
-    actions: document.getElementById("actions"),
-    playBtn: document.getElementById("playBtn"),
-    resetBtn: document.getElementById("resetBtn"),
-    liveNote: document.getElementById("liveNote"),
-    takeaways: document.getElementById("takeaways"),
-  };
-
-  const state = {
-    tab: "surface",   // surface | volume | cone
-    r: 2,             // 底面半径（逻辑单位）
-    h: 5,             // 高（逻辑单位）
-    phase: 0,         // 动画进度 0..1
-    playing: false,
-    animId: null,
-  };
-
-  // ================= 纯数学（与 verify_cylinder.mjs 完全一致） =================
-  const lateralArea = (r, h) => 2 * PI * r * h;                 // 圆柱侧面积
-  const baseArea    = (r)    => PI * r * r;                     // 一个底面
-  const surfaceArea = (r, h) => 2 * PI * r * h + 2 * PI * r * r;// 圆柱表面积
-  const cylinderVol = (r, h) => PI * r * r * h;                 // 圆柱体积
-  const coneVol     = (r, h) => (PI * r * r * h) / 3;           // 圆锥体积
-  const circumference = (r)  => 2 * PI * r;                     // 底面周长
-
-  const fmt = (x, k = 2) => {
-    const s = x.toFixed(k);
-    return s.replace(/\.?0+$/, m => m.includes(".") ? "" : m);
-  };
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-
-  function stopAnim() {
-    if (state.animId) { cancelAnimationFrame(state.animId); state.animId = null; }
-    state.playing = false;
-    els.playBtn.disabled = false;
-  }
-
-  // 像素缩放：底面半径像素 与 高像素，随 r,h 自适应，保证不出画布
-  //  ellipse 的竖直半轴 ry = rx * ellK （透视压扁）
-  const ellK = 0.32;
-  function scaleFor() {
-    // 侧面展开页：展开后长方形长 = 2πr(像素)，要能放进画面 → 限制 rx
-    // 体积/圆锥页：圆柱本体（宽=2rx，高=h*uh + 2ry）要放进画面
-    const r = state.r, h = state.h;
-    if (state.tab === "surface") {
-      // 展开总宽 = 2π·rx 需 ≤ ~520；圆柱本体高 h*uh 需 ≤ ~200
-      const rx = Math.min(40, 520 / (2 * PI * r));
-      const uh = Math.min(26, 190 / h);
-      return { rx, ry: rx * ellK, uh };
-    } else {
-      // 圆柱本体：竖直方向 = h*uh + 2ry ≤ ~300；水平 2rx ≤ ~230（并排两个图还要留空）
-      const rx = Math.min(52, 150 / r);
-      const uh = Math.min(30, 240 / h);
-      return { rx, ry: rx * ellK, uh };
-    }
-  }
-
-  /* ==================================================================
-     画一个圆柱（等距椭圆顶）——返回 SVG 字符串
-     cx,botY = 底面椭圆中心；rx,ry = 椭圆半轴；bodyH = 柱身像素高
-     water = 0..1 灌水比例（>0 时画金色水，只在“空玻璃杯”模式用）
-  ================================================================== */
-  function cylinderSVG(cx, botY, rx, ry, bodyH, opts = {}) {
-    const topY = botY - bodyH;
-    const cls = opts.soft ? "body-fill-soft" : "body-fill";
-    let s = "";
-    // 后侧底弧（虚线）
-    s += `<path class="hidden-arc" d="M ${cx - rx} ${botY} A ${rx} ${ry} 0 0 1 ${cx + rx} ${botY}"/>`;
-    // 柱身矩形（两条竖边 + 前底弧 + 顶）
-    s += `<path class="${cls}" d="M ${cx - rx} ${topY} L ${cx - rx} ${botY} A ${rx} ${ry} 0 0 0 ${cx + rx} ${botY} L ${cx + rx} ${topY} Z"/>`;
-    // 顶椭圆
-    s += `<ellipse class="top-ellipse" cx="${cx}" cy="${topY}" rx="${rx}" ry="${ry}"/>`;
-    return { svg: s, topY };
-  }
-
-  /* ==================================================================
-     TAB 1 · 圆柱 · 侧面展开
-     phase 0 = 完整圆柱；phase 1 = 侧面卷开成长方形 + 两底摊在两侧
-  ================================================================== */
-  const SURFACE = {
-    render() {
-      const r = state.r, h = state.h;
-      const t = state.phase;
-      const sc = scaleFor();
-      const rx = sc.rx, ry = sc.ry, uh = sc.uh;
-      const bodyH = h * uh;
-
-      els.layerBg.innerHTML = "";
-      els.layerMain.innerHTML = "";
-      els.layerMove.innerHTML = "";
-      els.layerDim.innerHTML = "";
-
-      // 圆柱本体放在左侧；展开的长方形往右铺开。
-      const cylCx = 118;
-      const cylBotY = 250 + bodyH / 2 * 0;          // 基准
-      const botY = 232 + bodyH * 0.5;                // 让整体竖直居中
-      const cBot = 232 + bodyH / 2;
-      const cTop = cBot - bodyH;
-
-      // ---- 圆柱本体（t 越大越淡，把“镜头”让给展开图）----
-      const bodyOpacity = (1 - 0.55 * t).toFixed(2);
-      let main = `<g opacity="${bodyOpacity}">`;
-      const cyl = cylinderSVG(cylCx, cBot, rx, ry, bodyH);
-      main += cyl.svg;
-      // 底面周长高亮（前底弧橙色，强调“它就是展开后的长”）
-      main += `<path fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" d="M ${cylCx - rx} ${cBot} A ${rx} ${ry} 0 0 0 ${cylCx + rx} ${cBot}"/>`;
-      main += `<path class="hidden-arc" stroke="var(--accent)" opacity="0.9" d="M ${cylCx - rx} ${cBot} A ${rx} ${ry} 0 0 1 ${cylCx + rx} ${cBot}"/>`;
-      main += `</g>`;
-      els.layerMain.innerHTML = main;
-
-      // ---- 展开的侧面长方形 ----
-      // 目标：长方形长 = 2πr（像素 2π·rx），宽 = h（像素 bodyH），左上角贴在圆柱右侧
-      const rectFullLen = circumference(r) * rx;     // 2π·rx
-      const rectH = bodyH;
-      const rectX0 = cylCx + rx + 26;                // 展开图起点 x
-      const rectY0 = cTop;                            // 顶对齐柱顶
-      // 卷开动画：宽度从 0（贴着圆柱）逐渐展开到 rectFullLen
-      const curLen = rectFullLen * t;
-      // 用一条“卷动的带子”：已展开部分是平的矩形，前沿画一小段椭圆残卷（示意还卷着的）
-      let dim = "";
-      if (t > 0.001) {
-        // 已展开长方形
-        dim += `<rect class="lateral-rect" x="${rectX0}" y="${rectY0}" width="${curLen.toFixed(1)}" height="${rectH.toFixed(1)}" rx="2"/>`;
-        // 内部竖直纹理线（示意“沿高剪开、卷开”）——每 1 个逻辑单位一条
-        const stepPx = (rectFullLen) / (circumference(r));   // = rx，即每 1 单位长
-        let gx = rectX0 + stepPx;
-        let tick = "";
-        while (gx < rectX0 + curLen - 1) {
-          tick += `<line x1="${gx.toFixed(1)}" y1="${rectY0}" x2="${gx.toFixed(1)}" y2="${(rectY0 + rectH).toFixed(1)}" stroke="var(--accent)" stroke-width="1" opacity="0.28"/>`;
-          gx += stepPx;
+        </section>
+        <section class="lesson-section reveal" aria-labelledby="volume-title">
+          <div class="section-heading">
+            <div class="section-number">02</div>
+            <div>
+              <h2 id="volume-title">底面积铺一层，高决定有多少层</h2>
+              <p>
+                圆柱可以看成相同圆形底面沿高度叠起来，所以V柱＝底面积×高＝πr²h。
+              </p>
+            </div>
+          </div>
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>逐层填充圆柱</h3>
+              <p>直接点击右侧每一层，把4层从下到上填满或取出。</p>
+              <div class="control-note">
+                每层底面积相同。半径扩大2倍，底面积扩大4倍；高不变时体积也扩大4倍。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>每层底面积π×3²＝28.26</span><b id="volumeStage">0层</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="cylinder-volume-layers"
+              >
+                <div class="upper-workbench">
+                  <div class="volume-layers" id="cylinderLayers"></div>
+                  <div class="formula-proof" id="volumeFormula">
+                    V＝28.26×已填层数
+                  </div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>半径</span><b>3</b></div>
+                <div><span>总高度</span><b>4</b></div>
+                <div><span>装满体积</span><b>113.04</b></div>
+              </div>
+              <div class="stage-message" id="volumeMessage">
+                每点一层，就增加一份相同的底面积。
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="lesson-section reveal" aria-labelledby="cone-title">
+          <div class="section-heading">
+            <div class="section-number">03</div>
+            <div>
+              <h2 id="cone-title">等底等高，圆锥为什么只有圆柱的1/3？</h2>
+              <p>
+                用等底等高的圆锥容器向圆柱倒水，连续倒3次恰好装满，说明V锥＝1/3V柱＝1/3πr²h。
+              </p>
+            </div>
+          </div>
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>三次倒满实验</h3>
+              <p>直接点击右侧三个三分之一水层，按顺序倒入圆柱。</p>
+              <div class="control-tabs">
+                <button type="button" id="pourReset">倒空重来</button>
+              </div>
+              <div class="control-note">
+                “三分之一”必须在等底等高条件下成立；如果底面积或高度不同，不能直接说任何圆锥都是任何圆柱的1/3。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>圆锥与圆柱等底等高</span><b id="pourStage">已倒0次</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="cone-pour-volume"
+              >
+                <div class="upper-workbench">
+                  <div class="pour-meter" id="pourMeter">
+                    <button type="button" class="pour-third" data-pour="1">
+                      第1次</button
+                    ><button type="button" class="pour-third" data-pour="2">
+                      第2次</button
+                    ><button type="button" class="pour-third" data-pour="3">
+                      第3次
+                    </button>
+                  </div>
+                  <div class="formula-proof" id="pourFormula">0/3＝0</div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>已倒次数</span><b id="pourCount">0</b></div>
+                <div><span>圆柱装入</span><b id="pourFraction">0</b></div>
+                <div><span>圆锥体积</span><b>1/3圆柱</b></div>
+              </div>
+              <div class="stage-message" id="pourMessage">
+                每只圆锥装同样多的水，第三次刚好满。
+              </div>
+            </div>
+          </div>
+        </section>
+        <section
+          class="lesson-section reveal"
+          aria-labelledby="quiz-title"
+          data-quiz
+        >
+          <div class="section-heading">
+            <div class="section-number">04</div>
+            <div>
+              <h2 id="quiz-title">三关：侧面积、圆柱体积、圆锥体积</h2>
+              <p>π统一取3.14。</p>
+            </div>
+          </div>
+          <div class="challenge-grid">
+            <article
+              class="challenge-card"
+              data-answer="62.8"
+              data-explain="侧面积＝2πrh＝2×3.14×2×5＝62.8。"
+            >
+              <span class="challenge-level">LEVEL 1 · 侧面积</span>
+              <h3>圆柱r＝2、h＝5，侧面积是多少？</h3>
+              <p>底面周长乘高。</p>
+              <div class="answer-row">
+                <input inputmode="decimal" placeholder="填写面积" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">2×3.14×2×5。</div>
+            </article>
+            <article
+              class="challenge-card"
+              data-answer="113.04"
+              data-explain="V＝πr²h＝3.14×3²×4＝113.04。"
+            >
+              <span class="challenge-level">LEVEL 2 · 圆柱体积</span>
+              <h3>圆柱r＝3、h＝4，体积是多少？</h3>
+              <p>底面积乘高。</p>
+              <div class="answer-row">
+                <input inputmode="decimal" placeholder="填写体积" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">3.14×9×4。</div>
+            </article>
+            <article
+              class="challenge-card"
+              data-answer="37.68"
+              data-explain="等底等高圆锥体积是圆柱的1/3，113.04÷3＝37.68。"
+            >
+              <span class="challenge-level">LEVEL 3 · 圆锥体积</span>
+              <h3>与上一题圆柱等底等高的圆锥，体积是多少？</h3>
+              <p>除以3。</p>
+              <div class="answer-row">
+                <input inputmode="decimal" placeholder="填写体积" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">113.04÷3。</div>
+            </article>
+          </div>
+          <div class="score-bar">
+            <strong>本页得分：<b data-score>0</b> / 3</strong
+            ><span data-score-text></span
+            ><button class="reset-quiz" type="button">重新作答</button>
+          </div>
+        </section>
+      </main>
+      <footer class="lesson-footer">
+        <span
+          ><b>一句话记住：</b
+          >展开侧面得2πrh，叠底面得πr²h，等底等高圆锥再除以3。</span
+        ><span>六年级下册 · 圆柱与圆锥</span>
+      </footer>
+    </div>
+    <script src="../assets/ordinary-lesson.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        let unfolded = false;
+        function renderNet() {
+          $("cylinderNetWorkbench").innerHTML = unfolded
+              ? '<div class="cylinder-net-view" data-cylinder-model role="button" tabindex="0"><i class="cylinder-circle"></i><i class="cylinder-rectangle"></i><i class="cylinder-circle"></i></div>'
+              : '<div class="cylinder-model" data-cylinder-model role="button" tabindex="0" aria-label="点击展开圆柱"></div>';
+          $("netStage").textContent = unfolded ? "侧面已展开" : "等待展开";
+          $("netMessage").textContent = unfolded
+            ? "长方形长12.56、宽5，旁边两个圆是上下底面。"
+            : "点圆柱，观察两个圆与一个长方形。";
         }
-        dim += tick;
-      }
-
-      // ---- 展开后（t 足够大）标注 长=2πr、宽=h、面积=2πrh ----
-      if (t > 0.55) {
-        const op = ((t - 0.55) / 0.45).toFixed(2);
-        const rectRight = rectX0 + rectFullLen;
-        const yL = rectY0 + rectH + 22;
-        dim += `<g opacity="${op}">`;
-        // 长（底部量线）
-        dim += `<line class="dim-line-a" x1="${rectX0}" y1="${yL}" x2="${rectRight}" y2="${yL}"/>`;
-        dim += `<line class="dim-cap-a" x1="${rectX0}" y1="${yL - 6}" x2="${rectX0}" y2="${yL + 6}"/>`;
-        dim += `<line class="dim-cap-a" x1="${rectRight}" y1="${yL - 6}" x2="${rectRight}" y2="${yL + 6}"/>`;
-        dim += `<text class="svg-label lb-acc" x="${(rectX0 + rectRight) / 2}" y="${yL + 20}" text-anchor="middle">长 = 底面周长 = 2πr = ${fmt(circumference(r))}</text>`;
-        // 宽（右侧量线）
-        const xW = rectRight + 14;
-        dim += `<line class="dim-line-g" x1="${xW}" y1="${rectY0}" x2="${xW}" y2="${rectY0 + rectH}"/>`;
-        dim += `<line class="dim-cap-g" x1="${xW - 6}" y1="${rectY0}" x2="${xW + 6}" y2="${rectY0}"/>`;
-        dim += `<line class="dim-cap-g" x1="${xW - 6}" y1="${rectY0 + rectH}" x2="${xW + 6}" y2="${rectY0 + rectH}"/>`;
-        dim += `<text class="svg-label lb-green" x="${xW + 8}" y="${rectY0 + rectH / 2 + 5}" text-anchor="start">宽 = 高 h = ${fmt(h)}</text>`;
-        // 面积标签（矩形中心）
-        dim += `<text class="svg-label lb-acc" x="${rectX0 + rectFullLen / 2}" y="${rectY0 + rectH / 2 + 5}" text-anchor="middle">侧面积 = 2πrh = ${fmt(lateralArea(r, h))}</text>`;
-        dim += `</g>`;
-      } else if (t <= 0.55 && t > 0.001) {
-        // 展开中提示
-        dim += `<text class="small-lb lb-acc" x="${rectX0 + 4}" y="${rectY0 - 8}" text-anchor="start" opacity="${Math.min(1, t * 2).toFixed(2)}">侧面正卷开…</text>`;
-      }
-
-      // ---- 两个底面圆（t 后期淡入，摆在长方形上下方，凑成表面积）----
-      if (t > 0.7) {
-        const op = ((t - 0.7) / 0.3).toFixed(2);
-        const discR = rx * 1.05;
-        const discCx = rectX0 + rectFullLen / 2;
-        const discTopY = rectY0 - discR - 16;
-        const discBotY = rectY0 + rectH + 54 + discR;
-        dim += `<g opacity="${op}">`;
-        dim += `<circle class="base-disc" cx="${discCx}" cy="${discTopY}" r="${discR}"/>`;
-        dim += `<text class="small-lb lb-blue" x="${discCx}" y="${discTopY + 4}" text-anchor="middle">底 πr²</text>`;
-        dim += `<circle class="base-disc" cx="${discCx}" cy="${discBotY}" r="${discR}"/>`;
-        dim += `<text class="small-lb lb-blue" x="${discCx}" y="${discBotY + 4}" text-anchor="middle">底 πr²</text>`;
-        dim += `</g>`;
-      }
-
-      els.layerDim.innerHTML = dim;
-
-      // 顶部小标：初始态提示
-      if (t <= 0.001) {
-        els.layerMove.innerHTML =
-          `<text class="svg-label lb-acc" x="${cylCx}" y="${cTop - ry - 14}" text-anchor="middle">沿高剪开 →</text>`;
-      }
-    }
-  };
-
-  /* ==================================================================
-     TAB 2 · 圆柱 · 体积（底面圆一层层叠高 = 底面积×高）
-     phase 决定叠到的高度比例
-  ================================================================== */
-  const VOLUME = {
-    render() {
-      const r = state.r, h = state.h;
-      const t = state.phase;
-      const sc = scaleFor();
-      const rx = sc.rx, ry = sc.ry, uh = sc.uh;
-      const bodyH = h * uh;
-
-      els.layerBg.innerHTML = "";
-      els.layerMain.innerHTML = "";
-      els.layerMove.innerHTML = "";
-      els.layerDim.innerHTML = "";
-
-      const cx = 250;
-      const cBot = 236 + bodyH / 2;
-      const cTop = cBot - bodyH;
-
-      // 半透明外壳（要填满的空间）
-      const shell = cylinderSVG(cx, cBot, rx, ry, bodyH, { soft: true });
-      let main = `<g opacity="0.55">${shell.svg}</g>`;
-
-      // 已叠高度（金色圆盘一层层）——用“底面积那一片”从底往上扫
-      // 显示为：底面积 disc 从 cBot 扫到 curTopY
-      const filledH = bodyH * t;
-      const curTopY = cBot - filledH;
-
-      if (filledH > 0.5) {
-        // 已填充的柱体（蓝实心 + 顶椭圆在当前高度）
-        main += `<path class="body-fill" d="M ${cx - rx} ${curTopY} L ${cx - rx} ${cBot} A ${rx} ${ry} 0 0 0 ${cx + rx} ${cBot} L ${cx + rx} ${curTopY} Z"/>`;
-        main += `<ellipse class="top-ellipse" cx="${cx}" cy="${curTopY}" rx="${rx}" ry="${ry}"/>`;
-        // 底面积高亮（金色前底弧）——强调“就是这一片底面积在往上叠”
-        main += `<path fill="none" stroke="var(--gold)" stroke-width="3" d="M ${cx - rx} ${cBot} A ${rx} ${ry} 0 0 0 ${cx + rx} ${cBot}"/>`;
-      }
-      els.layerMain.innerHTML = main;
-
-      // 标注：半径 r（顶面上）、高 h（右侧）、底面积
-      let dim = "";
-      // 半径：顶椭圆圆心到右端
-      dim += `<circle class="center-dot" cx="${cx}" cy="${cTop}" r="3.5"/>`;
-      dim += `<line class="radius-line" x1="${cx}" y1="${cTop}" x2="${cx + rx}" y2="${cTop}"/>`;
-      dim += `<text class="small-lb lb-acc" x="${cx + rx / 2}" y="${cTop - 8}" text-anchor="middle">r = ${fmt(r)}</text>`;
-      // 高：右侧量线
-      const xH = cx + rx + 24;
-      dim += `<line class="dim-line-g" x1="${xH}" y1="${cTop}" x2="${xH}" y2="${cBot}"/>`;
-      dim += `<line class="dim-cap-g" x1="${xH - 6}" y1="${cTop}" x2="${xH + 6}" y2="${cTop}"/>`;
-      dim += `<line class="dim-cap-g" x1="${xH - 6}" y1="${cBot}" x2="${xH + 6}" y2="${cBot}"/>`;
-      dim += `<text class="svg-label lb-green" x="${xH + 8}" y="${(cTop + cBot) / 2 + 5}" text-anchor="start">高 h = ${fmt(h)}</text>`;
-      // 底面积标签（底部）
-      dim += `<text class="svg-label lb-blue" x="${cx}" y="${cBot + ry + 30}" text-anchor="middle">底面积 = πr² = ${fmt(baseArea(r))}</text>`;
-      els.layerDim.innerHTML = dim;
-
-      // 当前已填体积（顶部右）
-      const shownH = h * t;
-      els.layerMove.innerHTML =
-        `<text class="svg-label lb-gold" x="${VB.w - 16}" y="28" text-anchor="end">${
-          t >= 0.999 ? `装满 = πr²h = ${fmt(cylinderVol(r, h))}` : `已装到高 ${fmt(shownH)}`
-        }</text>`;
-    }
-  };
-
-  /* ==================================================================
-     TAB 3 · 圆锥 · 体积是⅓（三锥灌一柱：圆锥灌水倒进圆柱，3 次装满）
-     左边一个等底等高的圆锥（水随灌水下降），右边等底等高的圆柱（水随倒入上升）。
-     phase 0..1 映射到“已倒入的圆锥杯数”0..3。
-  ================================================================== */
-  const CONE = {
-    render() {
-      const r = state.r, h = state.h;
-      const t = state.phase;            // 0..1 → 倒 0..3 杯
-      const sc = scaleFor();
-      const rx = sc.rx, ry = sc.ry, uh = sc.uh;
-      const bodyH = h * uh;
-      const cupsExact = t * 3;          // 已倒杯数（连续）
-
-      els.layerBg.innerHTML = "";
-      els.layerMain.innerHTML = "";
-      els.layerMove.innerHTML = "";
-      els.layerDim.innerHTML = "";
-
-      // 布局：左=圆锥(水杯)，右=圆柱(接水)
-      const coneCx = 158;
-      const cylCx  = 452;
-      const baseY  = 236 + bodyH / 2;   // 两者底面同一水平线
-      const topY   = baseY - bodyH;
-
-      // ---------- 右：圆柱（玻璃杯，接水）----------
-      // 玻璃外壳
-      let main = "";
-      main += `<path class="hidden-arc" d="M ${cylCx - rx} ${baseY} A ${rx} ${ry} 0 0 1 ${cylCx + rx} ${baseY}"/>`;
-      main += `<path class="glass" d="M ${cylCx - rx} ${topY} L ${cylCx - rx} ${baseY} A ${rx} ${ry} 0 0 0 ${cylCx + rx} ${baseY} L ${cylCx + rx} ${topY}"/>`;
-      main += `<ellipse class="glass-top" cx="${cylCx}" cy="${topY}" rx="${rx}" ry="${ry}"/>`;
-      main += `<ellipse fill="none" stroke="var(--blue)" stroke-width="2.4" cx="${cylCx}" cy="${baseY}" rx="${rx}" ry="${ry}" opacity="0"/>`;
-
-      // 圆柱里的水位：倒满 3 杯 = 满。水高比例 = min(cupsExact/3, 1)
-      const cylWaterFrac = Math.min(cupsExact / 3, 1);
-      const cylWaterH = bodyH * cylWaterFrac;
-      if (cylWaterH > 0.5) {
-        const wy = baseY - cylWaterH;
-        // 水体（矩形 + 前底弧）
-        main += `<path class="water" d="M ${cylCx - rx} ${wy} L ${cylCx - rx} ${baseY} A ${rx} ${ry} 0 0 0 ${cylCx + rx} ${baseY} L ${cylCx + rx} ${wy} A ${rx} ${ry} 0 0 1 ${cylCx - rx} ${wy} Z"/>`;
-        // 水面椭圆
-        main += `<ellipse class="water-top" cx="${cylCx}" cy="${wy}" rx="${rx}" ry="${ry}"/>`;
-      }
-
-      // ---------- 左：圆锥（尖朝下的水杯，随倒出而下降）----------
-      // 圆锥：顶面椭圆在 topY，尖顶在 baseY（尖朝下）。等底等高 → 底半径 rx、高 bodyH。
-      const apexY = baseY;              // 尖（朝下）
-      const coneTopY = topY;            // 开口（朝上）在顶
-      // 圆锥外壳：左母线 + 右母线 + 顶椭圆
-      main += `<path class="hidden-arc" d="M ${coneCx - rx} ${coneTopY} A ${rx} ${ry} 0 0 1 ${coneCx + rx} ${coneTopY}"/>`;
-      main += `<path class="cone-fill" fill="rgba(63,120,181,.10)" d="M ${coneCx - rx} ${coneTopY} L ${coneCx} ${apexY} L ${coneCx + rx} ${coneTopY} A ${rx} ${ry} 0 0 0 ${coneCx - rx} ${coneTopY} Z"/>`;
-      main += `<ellipse class="top-ellipse" fill="rgba(63,120,181,.06)" cx="${coneCx}" cy="${coneTopY}" rx="${rx}" ry="${ry}"/>`;
-
-      // 圆锥内的水：每一“杯”倒出后回满、再倒。coneFillFrac = 当前这一杯剩余比例
-      // 倒水节奏：cupsExact 的小数部分 = 当前正在倒的这杯已倒出比例
-      // 圆锥水位从满(1)降到空(0)，然后瞬间回满进入下一杯。
-      let coneFillFrac;
-      const whole = Math.floor(cupsExact + 1e-9);
-      const frac = cupsExact - whole;
-      if (cupsExact >= 3 - 1e-9) {
-        coneFillFrac = 0;                 // 三杯倒完，圆锥空
-      } else {
-        coneFillFrac = 1 - frac;          // 正在倒：从满降到空
-      }
-      // 圆锥里水的形状：一个缩小的相似圆锥（尖也在 apexY）。
-      // 水占体积比例 = coneFillFrac；相似圆锥体积比 = (线性比)³ → 线性比 = frac^(1/3)。
-      // 但水是“从上往下减少”视觉上更直观按“水面高度”线性也可接受；
-      // 用体积正确的相似缩放：水面高度 hw 使 (hw/H)³ = coneFillFrac。
-      if (coneFillFrac > 0.001) {
-        const lin = Math.cbrt(coneFillFrac);       // 线性比
-        const wRx = rx * lin, wRy = ry * lin;
-        const wTopY = apexY - bodyH * lin;         // 水面所在高度（从尖往上量）
-        // 水体：尖(apexY) → 水面椭圆
-        main += `<path class="water" d="M ${(coneCx - wRx).toFixed(1)} ${wTopY.toFixed(1)} L ${coneCx} ${apexY} L ${(coneCx + wRx).toFixed(1)} ${wTopY.toFixed(1)} A ${wRx.toFixed(1)} ${wRy.toFixed(1)} 0 0 0 ${(coneCx - wRx).toFixed(1)} ${wTopY.toFixed(1)} Z"/>`;
-        main += `<ellipse class="water-top" cx="${coneCx}" cy="${wTopY.toFixed(1)}" rx="${wRx.toFixed(1)}" ry="${wRy.toFixed(1)}"/>`;
-      }
-
-      // ---------- 倒水的“水流”（在两者之间，倒的过程中显现）----------
-      if (state.playing && cupsExact < 3 - 1e-9 && coneFillFrac < 0.999 && coneFillFrac > 0.001) {
-        const streamX1 = coneCx + rx * 0.2;
-        const streamX2 = cylCx - rx * 0.6;
-        const sy = topY - 6;
-        main += `<path fill="none" stroke="var(--gold)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 6" opacity="0.85" d="M ${streamX1} ${sy} Q ${(streamX1 + streamX2) / 2} ${sy - 24} ${streamX2} ${sy}"/>`;
-      }
-      els.layerMain.innerHTML = main;
-
-      // ---------- 标注 ----------
-      let dim = "";
-      // 圆锥标签
-      dim += `<text class="svg-label lb-blue" x="${coneCx}" y="${apexY + 30}" text-anchor="middle">圆锥</text>`;
-      // 圆柱标签
-      dim += `<text class="svg-label lb-blue" x="${cylCx}" y="${baseY + 30}" text-anchor="middle">圆柱（等底等高）</text>`;
-      // 共同高 h（画在圆锥左侧）
-      const xH = coneCx - rx - 20;
-      dim += `<line class="dim-line-g" x1="${xH}" y1="${topY}" x2="${xH}" y2="${baseY}"/>`;
-      dim += `<line class="dim-cap-g" x1="${xH - 6}" y1="${topY}" x2="${xH + 6}" y2="${topY}"/>`;
-      dim += `<line class="dim-cap-g" x1="${xH - 6}" y1="${baseY}" x2="${xH + 6}" y2="${baseY}"/>`;
-      dim += `<text class="svg-label lb-green" x="${xH - 8}" y="${(topY + baseY) / 2 + 5}" text-anchor="end">h = ${fmt(h)}</text>`;
-      // 半径（圆锥顶）
-      dim += `<line class="radius-line" x1="${coneCx}" y1="${coneTopY}" x2="${coneCx + rx}" y2="${coneTopY}"/>`;
-      dim += `<circle class="center-dot" cx="${coneCx}" cy="${coneTopY}" r="3"/>`;
-      dim += `<text class="small-lb lb-acc" x="${coneCx + rx / 2}" y="${coneTopY - 8}" text-anchor="middle">r = ${fmt(r)}</text>`;
-      els.layerDim.innerHTML = dim;
-
-      // 顶部：已倒杯数
-      const doneCups = Math.min(3, Math.floor(cupsExact + 1e-6));
-      els.layerMove.innerHTML =
-        `<text class="svg-label lb-gold" x="${VB.w - 16}" y="28" text-anchor="end">${
-          cupsExact >= 3 - 1e-6 ? `倒满 3 杯 → 圆柱装满` : `已倒 ${cupsExact.toFixed(2)} 杯`
-        }</text>`;
-
-      // 更新徽章圆点
-      updateCupDots(cupsExact);
-    }
-  };
-
-  function updateCupDots(cupsExact) {
-    const dots = els.cupDots.querySelectorAll(".cup-dot");
-    dots.forEach((d, i) => {
-      d.classList.toggle("filled", cupsExact >= i + 1 - 1e-6);
-    });
-    els.cupText.textContent = Math.min(3, cupsExact).toFixed(cupsExact >= 3 - 1e-6 ? 0 : 2);
-  }
-
-  /* ==================================================================
-     面板文案 / 公式配置
-  ================================================================== */
-  const CONFIG = {
-    surface: {
-      title: "圆柱的表面积",
-      step: "侧面 + 两个底面",
-      lead: "圆柱的表面积",
-      play: "unroll",
-      showCup: false,
-      formula: () => `侧面积 = 底面周长 × 高 = 2<span class="pi">π</span><span class="a">r</span>·<span class="g">h</span><br>表面积 = 侧面积 + 2 个底面 = 2<span class="pi">π</span><span class="a">r</span><span class="g">h</span> + 2<span class="pi">π</span><span class="a">r²</span>`,
-      result: () => ({
-        big: `S<sub>表</sub> ≈ <span>${fmt(surfaceArea(state.r, state.h))}</span>`,
-        unit: `平方单位`,
-        sub: `侧面积 ≈ <b>${fmt(lateralArea(state.r, state.h))}</b> ，两个底面 ≈ <b>${fmt(2 * baseArea(state.r))}</b>`
-      }),
-      note: () => state.phase >= 0.999
-        ? `侧面卷开就是一个长方形：长 = 底面周长 = 2πr = ${fmt(circumference(state.r))}，宽 = 高 = ${fmt(state.h)}。所以侧面积 = 2πr × h = ${fmt(lateralArea(state.r, state.h))}。再加上、下两个底面（各 πr²），就是整个表面积。`
-        : (state.phase <= 0.001
-          ? `圆柱的侧面沿着高剪开。点“展开”，看它卷成一个长方形——长边正好是底面转一圈的长（橙色那圈）。`
-          : `正在展开……弯的侧面被“摊平”成长方形。`),
-      noteCls: () => state.phase >= 0.999 ? "gold" : "",
-      takeaways: [
-        ["剪开就看见", "圆柱侧面沿高剪开、卷平，得到一个长方形——这就是它的侧面。"],
-        ["长 = 底面周长", `长方形的长正好是底面绕一圈：<span class="eq">2πr</span>；宽就是高 h。`],
-        ["得到公式", `侧面积 <span class="eq">= 2πrh</span>，表面积 <span class="eq">= 2πrh + 2πr²</span>。`],
-      ],
-    },
-    volume: {
-      title: "圆柱的体积",
-      step: "底面积 × 高",
-      lead: "圆柱的体积",
-      play: "stack",
-      showCup: false,
-      formula: () => `体积 = 底面积 × 高<br>V = <span class="pi">π</span><span class="a">r²</span> × <span class="g">h</span> = <span class="pi">π</span><span class="a">r²</span><span class="g">h</span>`,
-      result: () => ({
-        big: `V<sub>柱</sub> ≈ <span>${fmt(cylinderVol(state.r, state.h))}</span>`,
-        unit: `立方单位`,
-        sub: `底面积 πr² ≈ <b>${fmt(baseArea(state.r))}</b> ，共叠高 <b>${fmt(state.h)}</b>`
-      }),
-      note: () => state.phase >= 0.999
-        ? `底面是一个圆，面积 πr² = ${fmt(baseArea(state.r))}。把这个底面一层层往上叠，叠到高 h = ${fmt(state.h)}，就是圆柱的体积 = πr²h = ${fmt(cylinderVol(state.r, state.h))}。`
-        : (state.phase <= 0.001
-          ? `圆柱的体积 = 底面积 × 高。点“叠高”，让底面这一片圆（金色）从底往上填满整个圆柱。`
-          : `正在叠高……底面积那一片圆往上堆，堆多高就乘多少。`),
-      noteCls: () => state.phase >= 0.999 ? "gold" : "",
-      takeaways: [
-        ["和长方体一样", "都是“底面积 × 高”——只不过圆柱的底面是圆。"],
-        ["底面积 = πr²", `先算底面圆的面积 <span class="eq">πr²</span>，这是每一层的大小。`],
-        ["得到公式", `体积 <span class="eq">V = πr²h</span> = 底面积 × 高。`],
-      ],
-    },
-    cone: {
-      title: "圆锥的体积 = 圆柱的 ⅓",
-      step: "三锥灌一柱：倒 3 次装满",
-      lead: "圆锥的体积（等底等高）",
-      play: "pour",
-      showCup: true,
-      formula: () => `V<sub>锥</sub> = <span class="third">⅓</span> × 圆柱体积 = <span class="third">⅓</span> × <span class="pi">π</span><span class="a">r²</span><span class="g">h</span><br>= <span class="third">⅓</span><span class="pi">π</span><span class="a">r²</span><span class="g">h</span>`,
-      result: () => ({
-        big: `V<sub>锥</sub> ≈ <span>${fmt(coneVol(state.r, state.h))}</span>`,
-        unit: `立方单位`,
-        sub: `等底等高圆柱 = <b>${fmt(cylinderVol(state.r, state.h))}</b> ，它的 ⅓ = <b>${fmt(cylinderVol(state.r, state.h) / 3)}</b>`
-      }),
-      note: () => state.phase >= 0.999
-        ? `倒满 3 次，圆柱刚好装满！所以圆锥装的水只有圆柱的 ⅓。等底等高时：圆锥体积 = ⅓ × πr²h = ${fmt(coneVol(state.r, state.h))}，正好是圆柱 ${fmt(cylinderVol(state.r, state.h))} 的三分之一。`
-        : (state.phase <= 0.001
-          ? `左边圆锥、右边圆柱，底一样大、一样高。点“灌水”，用装满水的圆锥往圆柱里倒——数一数要倒几次才装满。`
-          : `正在倒……圆锥空了就再装满再倒，看要几杯才把圆柱填平。`),
-      noteCls: () => state.phase >= 0.999 ? "gold" : "",
-      takeaways: [
-        ["倒 3 次装满", "等底等高的圆锥，装满水倒进圆柱，倒 3 次刚好装满——亲眼看见 ⅓。"],
-        ["少个 ⅓", `圆锥体积是圆柱的三分之一：<span class="eq">V锥 = ⅓ πr²h</span>。`],
-        ["千万别丢 ⅓", `记住那个 <span class="eq">⅓</span>：只有等底、等高，这个关系才成立。`],
-      ],
-    },
-  };
-
-  /* ==================================================================
-     渲染
-  ================================================================== */
-  function renderBoard() {
-    if (state.tab === "surface") SURFACE.render();
-    else if (state.tab === "volume") VOLUME.render();
-    else CONE.render();
-  }
-
-  function renderPanelText() {
-    const cfg = CONFIG[state.tab];
-    els.stageTitle.textContent = cfg.title;
-    els.stepTag.textContent = cfg.step;
-    els.formulaLead.textContent = cfg.lead;
-    els.formula.innerHTML = cfg.formula();
-    const res = cfg.result();
-    els.resultBig.innerHTML = res.big + `<span class="result-unit">${res.unit}</span>`;
-    els.resultSub.innerHTML = res.sub || "";
-    els.cupBadge.style.display = cfg.showCup ? "grid" : "none";
-  }
-
-  function renderNote() {
-    const cfg = CONFIG[state.tab];
-    els.liveNote.className = "live-note " + cfg.noteCls();
-    els.liveNote.textContent = cfg.note();
-  }
-
-  function renderTakeaways() {
-    const cfg = CONFIG[state.tab];
-    els.takeaways.innerHTML = cfg.takeaways.map(([h, b]) =>
-      `<div class="take"><b>${h}</b>${b}</div>`
-    ).join("");
-  }
-
-  function renderActions() {
-    const cfg = CONFIG[state.tab];
-    const done = state.phase >= 0.999;
-    const labels = {
-      unroll: done ? "▶ 再展开一次" : "▶ 展开",
-      stack:  done ? "▶ 再叠一次"   : "▶ 叠高",
-      pour:   done ? "▶ 再灌一次"   : "▶ 灌水（倒 3 杯）",
-    };
-    els.playBtn.textContent = labels[cfg.play];
-  }
-
-  function renderAll() {
-    renderBoard();
-    renderPanelText();
-    renderNote();
-    renderTakeaways();
-    renderActions();
-  }
-
-  /* ==================================================================
-     动画
-  ================================================================== */
-  function play() {
-    stopAnim();
-    if (state.phase >= 0.999) state.phase = 0;
-    state.playing = true;
-    els.playBtn.disabled = true;
-    // 圆锥灌水时长长一点（要看 3 杯）；展开/叠高中等
-    const dur = state.tab === "cone" ? 3600 : (state.tab === "volume" ? Math.max(1400, 320 * state.h) : 1900);
-    const start = performance.now();
-    function frame(now) {
-      const raw = Math.min(1, (now - start) / dur);
-      // 圆锥灌水用线性推进（杯数均匀），其余用缓动
-      state.phase = state.tab === "cone" ? raw : easeInOut(raw);
-      renderBoard();
-      renderNote();
-      if (raw < 1) {
-        state.animId = requestAnimationFrame(frame);
-      } else {
-        state.phase = 1;
-        stopAnim();
-        renderAll();
-      }
-    }
-    state.animId = requestAnimationFrame(frame);
-  }
-
-  function reset() {
-    stopAnim();
-    state.phase = 0;
-    renderAll();
-  }
-
-  /* ==================================================================
-     滑块 / Tab
-  ================================================================== */
-  function onRange() {
-    const r = Number(els.rngR.value);
-    const h = Number(els.rngH.value);
-    state.r = r; state.h = h;
-    els.valR.textContent = fmt(r);
-    els.valH.textContent = fmt(h);
-    stopAnim();
-    state.phase = 0;
-    renderAll();
-  }
-  els.rngR.addEventListener("input", onRange);
-  els.rngH.addEventListener("input", onRange);
-  els.playBtn.addEventListener("click", play);
-  els.resetBtn.addEventListener("click", reset);
-
-  els.switch.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    els.switch.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
-    state.tab = btn.dataset.tab;
-    stopAnim();
-    state.phase = 0;
-    renderAll();
-  });
-
-  // 初始化灌水徽章圆点
-  els.cupDots.innerHTML = [1, 2, 3].map(i => `<div class="cup-dot">${i}</div>`).join("")
-    + `<span style="font-weight:900;color:var(--ink-soft);margin-left:2px">杯</span>`;
-
-  // 初始化
-  renderAll();
-})();
-</script>
-<script src="侧边目录.js"></script>
-</body>
+        function toggleNet() {
+          unfolded = !unfolded;
+          renderNet();
+        }
+        $("cylinderNetWorkbench").addEventListener("click", (event) => {
+          if (event.target.closest("[data-cylinder-model]")) toggleNet();
+        });
+        $("cylinderNetWorkbench").addEventListener("keydown", (event) => {
+          if (
+            (event.key === "Enter" || event.key === " ") &&
+            event.target.closest("[data-cylinder-model]")
+          ) {
+            event.preventDefault();
+            toggleNet();
+          }
+        });
+        $("cylinderReset").addEventListener("click", () => {
+          unfolded = false;
+          renderNet();
+        });
+        let layers = Array(4).fill(false);
+        function renderLayers() {
+          $("cylinderLayers").innerHTML = layers
+            .map(
+              (filled, i) =>
+                `<button type="button" class="volume-layer${filled ? " filled" : ""}" data-cylinder-layer="${i}">第${4 - i}层</button>`,
+            )
+            .join("");
+          const count = layers.filter(Boolean).length;
+          $("volumeStage").textContent = `${count}层`;
+          $("volumeFormula").textContent =
+            `V＝28.26×${count}＝${(28.26 * count).toFixed(2)}`;
+          $("volumeMessage").textContent =
+            `已填${count}层，当前体积${(28.26 * count).toFixed(2)}。`;
+        }
+        $("cylinderLayers").addEventListener("click", (event) => {
+          const layer = event.target.closest("[data-cylinder-layer]");
+          if (!layer) return;
+          const i = Number(layer.dataset.cylinderLayer);
+          layers[i] = !layers[i];
+          renderLayers();
+        });
+        let pours = 0;
+        function renderPours() {
+          document
+            .querySelectorAll("[data-pour]")
+            .forEach((item, i) => item.classList.toggle("filled", i < pours));
+          $("pourStage").textContent = `已倒${pours}次`;
+          $("pourCount").textContent = pours;
+          $("pourFraction").textContent =
+            pours === 0 ? "0" : pours === 3 ? "1" : `${pours}/3`;
+          $("pourFormula").textContent =
+            pours === 3 ? "3/3＝1，圆柱装满" : `${pours}/3`;
+          $("pourMessage").textContent =
+            pours === 3
+              ? "三只等底等高圆锥的水刚好装满圆柱。"
+              : "继续点击下一层，每次增加圆柱容积的1/3。";
+        }
+        $("pourMeter").addEventListener("click", (event) => {
+          const third = event.target.closest("[data-pour]");
+          if (!third) return;
+          pours = Math.max(pours, Number(third.dataset.pour));
+          renderPours();
+        });
+        $("pourReset").addEventListener("click", () => {
+          pours = 0;
+          renderPours();
+        });
+        renderNet();
+        renderLayers();
+        renderPours();
+      })();
+    </script>
+    <script src="侧边目录.js"></script>
+  </body>
 </html>

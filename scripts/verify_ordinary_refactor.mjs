@@ -89,6 +89,14 @@ const pages = [
   { file: "小学/图形的运动三.html", answers: ["4,7|（4，7）|(4,7)", "3,4|（3，4）|(3,4)", "不变|相等"], requiredTopics: ["旋转中心", "旋转方向", "旋转角度", "三要素", "顺时针", "逆时针", "形状和大小都不变", "到旋转中心的距离"] },
   { file: "小学/折线统计图.html", answers: ["上升", "4", "乙"], requiredTopics: ["描点", "连线", "上升", "下降", "平稳", "横轴通常表示时间", "单式", "复式", "谁高谁低", "谁变得快"] },
   { file: "小学/打电话.html", answers: ["3", "4", "16"], requiredTopics: ["每个已经知道", "翻倍", "2ᵗ", "一个个打", "线性", "2ᵗ≥n＋1", "别闲着"] },
+  { file: "小学/比.html", answers: ["2:3|2∶3", "3:2|3∶2", "12"], requiredTopics: ["前项", "后项", "比值", "后项不能是0", "同一个数（0除外）", "最大公因数", "最简整数比", "总份数"] },
+  { file: "小学/比例.html", answers: ["8", "12", "20"], requiredTopics: ["内项", "外项", "ad＝bc", "正比例", "经过原点", "反比例", "双曲线", "比例尺", "统一单位"] },
+  { file: "小学/鸽巢问题.html", answers: ["2", "2", "3"], requiredTopics: ["⌈m÷n⌉", "尽量平均", "反证", "同月生日", "总有一个"] },
+  { file: "小学/扇形统计图.html", answers: ["90", "20", "扇形图|扇形统计图"], requiredTopics: ["100%", "360°", "部分与整体", "圆心角", "条形图", "折线图"] },
+  { file: "小学/数与形.html", answers: ["25", "21", "7/8|八分之七"], requiredTopics: ["2n－1", "n²", "三角形数", "n(n＋1)÷2", "1/2＋1/4＋1/8", "无限接近1", "数形结合"] },
+  { file: "小学/位置与方向二.html", answers: ["5", "南偏西30°|南偏西30度", "东偏北30°|东偏北30度"], requiredTopics: ["北偏东30°", "方向加距离", "方向相反、距离相同", "北偏东60°", "东偏北30°", "比例尺"] },
+  { file: "小学/圆.html", answers: ["10", "31.4", "50.24"], requiredTopics: ["圆心", "半径", "直径", "d＝2r", "π≈3.14159", "C＝πd", "S＝πr²", "面积守恒"] },
+  { file: "小学/圆柱与圆锥.html", answers: ["62.8", "113.04", "37.68"], requiredTopics: ["侧面", "2πrh", "2πr²", "πr²h", "1/3πr²h", "等底等高", "倒3次"] },
 ];
 
 let failures = 0;
@@ -357,6 +365,21 @@ for (let dividend = 1; dividend <= 100; dividend++) for (let divisor = 1; diviso
 for (let value = -10; value <= 10; value++) {
   assert(-(-value) === value && Math.abs(value) === Math.abs(-value), `${value} and its opposite should be symmetric around zero`);
 }
+
+// Final upper-grade contracts: odd-square layers, proportions, circle, and solids.
+for (let n = 1; n <= 20; n++) {
+  const newLayer = Array.from({ length: n * n }, (_, index) => {
+    const row = Math.floor(index / n), column = index % n;
+    return row === n - 1 || column === n - 1;
+  }).filter(Boolean).length;
+  assert(newLayer === 2 * n - 1, `${n} by ${n} square should add an L-layer of ${2 * n - 1}`);
+  assert(Array.from({ length: n }, (_, i) => 2 * i + 1).reduce((sum, value) => sum + value, 0) === n * n, `first ${n} odd numbers should sum to ${n} squared`);
+}
+for (const [a, b, c, d] of [[3, 4, 6, 8], [2, 5, 4, 10], [1, 2, 2, 3]]) {
+  assert((a / b === c / d) === (a * d === b * c), `${a}:${b} and ${c}:${d} should agree with cross products`);
+}
+assert(Math.abs(3.14 * 5 * 5 - 78.5) < 1e-10, "circle area should use pi times radius squared");
+assert(Math.abs(3.14 * 3 * 3 * 4 / 3 - 37.68) < 1e-10, "equal-base-height cone should be one third of its cylinder");
 
 if (failures) process.exit(1);
 console.log(`ordinary-refactor verification passed: ${pages.length} pages, ${pages.length * 3} challenges`);
