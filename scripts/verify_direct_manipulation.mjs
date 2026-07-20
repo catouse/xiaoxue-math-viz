@@ -205,6 +205,58 @@ const pilots = [
     contracts: ["data-trial-guess", "guess=null", 'trialScale").addEventListener("click"'],
     forbidden: ['id="quotientResult">商6', 'id="quotientStat">6'],
   },
+  {
+    file: "小学/混合运算.html",
+    marker: 'data-direct-manipulation="operator-order-choice"',
+    contracts: ["data-order-choice", "progress=0", 'orderTrack").addEventListener("click"'],
+    forbidden: ['id="finalResult">20', 'id="resultStat">20'],
+  },
+  {
+    file: "小学/四则运算.html",
+    marker: 'data-direct-manipulation="expression-tree-steps"',
+    contracts: ["data-tree-step", "progress=0", 'treeSteps").addEventListener("click"'],
+    forbidden: ['id="finalResult">36', 'id="resultStat">36'],
+  },
+  {
+    file: "小学/运算定律.html",
+    marker: 'data-direct-manipulation="law-balance-transform"',
+    contracts: ["applied=false", 'rightSide").addEventListener("click"'],
+    forbidden: ['id="lawResult">100', 'id="resultStat">100'],
+  },
+  {
+    file: "小学/分数是什么.html",
+    marker: 'data-direct-manipulation="fraction-strip-paint"',
+    contracts: ["data-fraction-cell", "selected=new Set", 'fractionStrip").addEventListener("click"'],
+  },
+  {
+    file: "小学/分数的意义和性质.html",
+    marker: 'data-direct-manipulation="equivalent-fraction-factor"',
+    contracts: ["data-equivalent-factor", "applied=false", 'equivalentStack").addEventListener("click"'],
+    forbidden: ['id="fractionResult">6/9', 'id="newStat">6/9'],
+  },
+  {
+    file: "小学/分数的加法和减法.html",
+    marker: 'data-direct-manipulation="common-denominator-workflow"',
+    contracts: ["data-common-action", "progress=0", 'commonBoard").addEventListener("click"'],
+    forbidden: ['id="fractionResult">5/6', 'id="resultStat">5/6'],
+  },
+  {
+    file: "小学/分数乘法.html",
+    marker: 'data-direct-manipulation="fraction-area-overlap"',
+    contracts: ["data-area-action", "stage=0", 'areaActions").addEventListener("click"'],
+    forbidden: ['id="fractionResult">3/8', 'id="resultStat">3/8'],
+  },
+  {
+    file: "小学/分数除法.html",
+    marker: 'data-direct-manipulation="reciprocal-card-workflow"',
+    contracts: ["data-division-calculate", "flipped=false", "solved=false", 'divisorCard").addEventListener("click"', 'divisionChain").addEventListener("click"'],
+    forbidden: ['id="fractionResult">5/6', 'id="resultStat">5/6'],
+  },
+  {
+    file: "小学/百分数二.html",
+    marker: 'data-direct-manipulation="hundred-grid-rate-picker"',
+    contracts: ["data-percent-rate", 'percentGrid").addEventListener("click"'],
+  },
 ];
 
 let failures = 0;
