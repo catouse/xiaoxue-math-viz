@@ -59,6 +59,37 @@ const pilots = [
     marker: 'data-direct-manipulation="vertical-columns"',
     contracts: ["data-column-action", "vertical-action", 'verticalGrid").addEventListener("click"'],
   },
+  {
+    file: "小学/表内乘法一.html",
+    marker: 'data-direct-manipulation="array-groups"',
+    contracts: ["data-array-action", "data-remove-group", 'arrayActions").addEventListener("click"'],
+  },
+  {
+    file: "小学/表内乘法二.html",
+    marker: 'data-direct-manipulation="multiplication-ladder"',
+    contracts: ["data-rung", 'factLadder").addEventListener("click"'],
+  },
+  {
+    file: "小学/表内除法一.html",
+    marker: 'data-direct-manipulation="fair-sharing"',
+    contracts: ["data-distribute", "data-return-share", "distributed", 'shareBoard").addEventListener("click"'],
+  },
+  {
+    file: "小学/表内除法二.html",
+    marker: 'data-direct-manipulation="division-trial"',
+    contracts: ["data-guess", "guess===quotient", 'familyCandidates").addEventListener("click"'],
+    forbidden: ['id="quotientOut"', 'id="quotientRange" type="range"'],
+  },
+  {
+    file: "小学/有余数的除法.html",
+    marker: 'data-direct-manipulation="remainder-grouping"',
+    contracts: ["data-pack-token", "data-unpack-token", "packed", 'remainderSource").addEventListener("click"'],
+  },
+  {
+    file: "小学/倍的认识.html",
+    marker: 'data-direct-manipulation="multiple-segments"',
+    contracts: ["data-add-segment", "data-remove-segment", 'compareTrack").addEventListener("click"'],
+  },
 ];
 
 let failures = 0;
@@ -72,11 +103,25 @@ for (const pilot of pilots) {
   const html = fs.readFileSync(path.join(root, pilot.file), "utf8");
   assert(html.includes(pilot.marker), `${pilot.file}: missing direct-manipulation marker`);
   for (const contract of pilot.contracts) assert(html.includes(contract), `${pilot.file}: missing interaction contract ${contract}`);
+  for (const forbidden of pilot.forbidden || []) assert(!html.includes(forbidden), `${pilot.file}: forbidden answer leak ${forbidden}`);
   const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(match => match[1]);
   for (const [index, code] of inlineScripts.entries()) {
     try { new Function(code); }
     catch (error) { assert(false, `${pilot.file}: inline script ${index + 1} syntax error: ${error.message}`); }
   }
+}
+
+// Direct-distribution state contracts: completing the clicks must produce equal groups,
+// while remainder grouping must stop before an incomplete extra group.
+for (const [total, known] of [[12, 3], [18, 6], [20, 5], [24, 4], [30, 6]]) {
+  const groups = Array(known).fill(0);
+  for (let distributed = 0; distributed < total; distributed++) groups[distributed % known]++;
+  assert(groups.every(count => count === total / known), `${total} shared into ${known} groups should finish equally`);
+}
+for (let total = 7; total <= 30; total++) for (let divisor = 2; divisor <= 9; divisor++) {
+  const capacity = Math.floor(total / divisor) * divisor;
+  const remainder = total - capacity;
+  assert(capacity % divisor === 0 && remainder < divisor, `${total} grouped by ${divisor} should stop at a valid remainder`);
 }
 
 if (failures) process.exit(1);
