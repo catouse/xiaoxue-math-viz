@@ -150,7 +150,7 @@ const pilots = [
   {
     file: "小学/观察物体一.html",
     marker: 'data-direct-manipulation="projection-turntable"',
-    contracts: ["data-stage-view", 'viewDial").addEventListener("click"', 'cubeStack").addEventListener("pointerdown"', 'cubeStack").addEventListener("keydown"'],
+    contracts: ["data-stage-view", 'ordinary-cube-observer.js', 'OrdinaryCubeObserver.create', 'observation-cube-workbench', 'viewDial").addEventListener("click"', 'cubeStack").addEventListener("keydown"'],
   },
   {
     file: "小学/万以内数的认识.html",
@@ -373,7 +373,7 @@ const pilots = [
   {
     file: "小学/观察物体二.html",
     marker: 'data-direct-manipulation="multi-view-projection"',
-    contracts: ["data-view", "visited=new Set", "viewPoints').addEventListener('click'", 'data-direct-manipulation="solid-view-comparison"', "compareViews').addEventListener('click'"],
+    contracts: ["data-view", "visited=new Set", 'ordinary-cube-observer.js', 'OrdinaryCubeObserver.create', 'observation-cube-workbench', 'viewPoints").addEventListener("click"', 'data-direct-manipulation="solid-view-comparison"', "compareViews').addEventListener('click'"],
   },
   {
     file: "小学/三角形.html",
@@ -423,7 +423,7 @@ const pilots = [
   {
     file: "小学/观察物体三.html",
     marker: 'data-direct-manipulation="three-view-cube-builder"',
-    contracts: ['heightGrid").addEventListener("click"', 'ordinaryCubeCanvas', 'renderCubeScene', 'data-cube-layer', 'data-cube-view', 'canvas.addEventListener("pointerdown"', 'data-direct-manipulation="view-ambiguity-cases"', 'ambiguityBuilds").addEventListener("click"'],
+    contracts: ['heightGrid").addEventListener("click"', 'ordinaryCubeCanvas', 'renderCubeScene', 'data-cube-layer', 'data-cube-view', 'side:[Math.PI/2,.001]', 'top:[0,1.569]', 'canvas.addEventListener("pointerdown"', 'data-direct-manipulation="view-ambiguity-cases"', 'ambiguityBuilds").addEventListener("click"'],
   },
   {
     file: "小学/因数与倍数.html",
