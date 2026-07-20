@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="../assets/ordinary-lesson.css">
   <style>
     .number-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.number-pad button{min-height:42px;border:1px solid rgba(255,255,255,.3);background:transparent;color:white;cursor:pointer;font-weight:900}.number-pad button:hover{background:var(--gold);color:var(--forest)}
-    .tens-scene{width:min(680px,100%);display:grid;gap:18px}.bundle-grid{min-height:190px;display:grid;grid-template-columns:repeat(5,minmax(54px,1fr));gap:12px;padding:18px;border:1px dashed var(--line);background:#fbf4e6}.ten-bundle{position:relative;min-width:0;height:74px;display:flex;justify-content:center;gap:2px;padding:7px 6px;border:3px solid #bc4734;background:#fff7df;box-shadow:0 5px 0 rgba(139,96,56,.13)}.ten-bundle::after{content:"10";position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--gold);color:var(--forest);font-size:.72rem;font-weight:900}.tiny-stick{width:4px;height:56px;background:linear-gradient(90deg,#d89c43,#f2ca76,#c78231)}
-    .ones-tray{min-height:82px;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px;border:1px dashed var(--line);background:#f1f5f4}.one-stick{width:8px;height:58px;border-radius:3px;background:linear-gradient(90deg,#397da6,#7ab2cf,#2e6989)}.empty-note{color:var(--ink-soft);font-weight:800}
+    .tens-scene{width:min(680px,100%);display:grid;gap:18px}.bundle-grid{min-height:190px;display:grid;grid-template-columns:repeat(5,minmax(54px,1fr));gap:12px;padding:18px;border:1px dashed var(--line);background:#fbf4e6}.ten-bundle{position:relative;min-width:0;height:74px;display:flex;justify-content:center;gap:2px;padding:7px 6px;border:3px solid #bc4734;background:#fff7df;box-shadow:0 5px 0 rgba(139,96,56,.13);cursor:pointer}.ten-bundle:hover{transform:translateY(-3px);opacity:.72}.ten-bundle:disabled{cursor:not-allowed;opacity:.4}.ten-bundle::after{content:"10";position:absolute;right:-7px;top:-9px;min-width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:var(--gold);color:var(--forest);font-size:.72rem;font-weight:900}.tiny-stick{width:4px;height:56px;background:linear-gradient(90deg,#d89c43,#f2ca76,#c78231);pointer-events:none}.add-bundle-slot{height:74px;border:3px dashed #bc4734;background:#fff9e9;color:#bc4734;cursor:pointer;font-weight:900}.add-bundle-slot:hover{background:var(--gold);color:var(--forest)}
+    .ones-tray{min-height:82px;display:flex;align-items:center;justify-content:center;gap:9px;padding:12px;border:1px dashed var(--line);background:#f1f5f4}.one-stick{width:12px;height:58px;padding:0;border:0;border-radius:3px;background:linear-gradient(90deg,#397da6,#7ab2cf,#2e6989);cursor:pointer}.one-stick:hover{transform:translateY(-4px);opacity:.7}.one-stick:disabled{cursor:not-allowed;opacity:.38}.add-one-slot{width:34px;height:58px;border:2px dashed var(--blue);background:white;color:var(--blue);cursor:pointer;font-size:1.3rem;font-weight:900}.add-one-slot:hover{background:var(--gold);color:var(--forest)}.empty-note{color:var(--ink-soft);font-weight:800}
     .decompose-line{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:15px;background:white;border:1px solid var(--line);font-weight:900}.decompose-line strong{font:900 2rem Georgia,serif;color:var(--accent)}.decompose-line span{color:var(--ink-soft)}
     .hundred-wrap{width:min(650px,100%)}.hundred-grid{display:grid;grid-template-columns:repeat(10,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line);background:white}.hundred-cell{aspect-ratio:1;min-width:0;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:white;color:var(--ink);cursor:pointer;font-size:clamp(.63rem,1.5vw,.88rem);font-weight:800}.hundred-cell:hover{background:#fff0cb}.hundred-cell.same-row{background:#f8edd4}.hundred-cell.same-col{background:#e8f0ed}.hundred-cell.active{position:relative;z-index:1;background:var(--accent);color:white;outline:3px solid var(--forest);outline-offset:-3px}.hundred-rule{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:12px}.hundred-rule span{padding:10px 12px;background:var(--forest);color:white;font-size:.8rem;font-weight:900}.hundred-rule b{color:var(--gold)}
     .mini-place{display:grid;grid-template-columns:1fr 1fr;margin:8px 0 14px;border:1px solid var(--line)}.mini-place div{text-align:center}.mini-place div+div{border-left:1px solid var(--line)}.mini-place span{display:block;padding:6px;background:var(--forest);color:white;font-size:.74rem;font-weight:900}.mini-place b{display:block;padding:10px;color:var(--accent);font:900 1.8rem Georgia,serif}.mini-hundred{display:grid;grid-template-columns:repeat(10,1fr);margin:8px 0 14px;border-top:1px solid var(--line);border-left:1px solid var(--line)}.mini-hundred i{aspect-ratio:1;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:white}.mini-hundred i.from{background:var(--blue)}.mini-hundred i.to{background:var(--accent)}
@@ -42,7 +42,7 @@
 
           <div class="lab-stage">
             <div class="stage-topline"><span id="stageTask">把十根捆成一捆</span><b id="stageLabel">46＝4个十＋6个一</b></div>
-            <div class="stage-canvas">
+            <div class="stage-canvas" data-direct-manipulation="sticks-and-hundred-chart">
               <div class="tens-scene" id="sticksStage"><div class="bundle-grid" id="bundleGrid"></div><div class="ones-tray" id="onesTray"></div><div class="decompose-line"><strong id="bigNumber">46</strong><span>＝</span><b id="decomposeText">4 个十 ＋ 6 个一</b></div></div>
               <div class="hundred-wrap" id="tableStage" hidden><div class="hundred-grid" id="hundredGrid" aria-label="1到100的百数表"></div><div class="hundred-rule"><span>左右相邻：相差 <b>1</b></span><span>上下相邻：相差 <b>10</b></span></div></div>
             </div>
@@ -82,15 +82,17 @@
     const $ = id => document.getElementById(id);
     const range = $("numberRange");
     let mode = "sticks";
-    const bundleMarkup = () => `<span class="ten-bundle" aria-label="一捆十根小棒">${Array.from({length:10}, () => '<i class="tiny-stick"></i>').join("")}</span>`;
+    const bundleMarkup = n => `<button type="button" class="ten-bundle" data-remove-ten aria-label="拿走一捆十根小棒" ${n <= 10 ? "disabled" : ""}>${Array.from({length:10}, () => '<i class="tiny-stick"></i>').join("")}</button>`;
 
     function current() { return Number(range.value); }
     function setMessage(text) { $("stageMessage").textContent = text; }
 
     function renderSticks(n) {
       const tens = Math.floor(n / 10), ones = n % 10;
-      $("bundleGrid").innerHTML = Array.from({length:tens}, bundleMarkup).join("") || '<span class="empty-note">还没有凑成一个十</span>';
-      $("onesTray").innerHTML = Array.from({length:ones}, () => '<i class="one-stick"></i>').join("") || '<span class="empty-note">没有零散的小棒</span>';
+      const bundles = Array.from({length:tens}, () => bundleMarkup(n)).join("");
+      $("bundleGrid").innerHTML = `${bundles || '<span class="empty-note">还没有凑成一个十</span>'}${n <= 90 ? '<button type="button" class="add-bundle-slot" data-add-ten>＋ 放一捆</button>' : ""}`;
+      const loose = Array.from({length:ones}, () => `<button type="button" class="one-stick" data-remove-one aria-label="拿走一根小棒" ${n === 1 ? "disabled" : ""}></button>`).join("");
+      $("onesTray").innerHTML = `${loose || '<span class="empty-note">没有零散的小棒</span>'}${n < 100 ? '<button type="button" class="add-one-slot" data-add-one aria-label="放入一根小棒">＋</button>' : ""}`;
       $("bigNumber").textContent = n;
       $("decomposeText").textContent = `${tens} 个十 ＋ ${ones} 个一`;
       $("stageLabel").textContent = `${n}＝${tens}个十＋${ones}个一`;
@@ -126,12 +128,18 @@
       mode = next;
       document.querySelectorAll("[data-mode]").forEach(button => button.classList.toggle("active", button.dataset.mode === mode));
       $("sticksStage").hidden = mode !== "sticks"; $("tableStage").hidden = mode !== "table";
-      $("stageTask").textContent = mode === "sticks" ? "把十根捆成一捆" : "点一个数，看同排同列";
+      $("stageTask").textContent = mode === "sticks" ? "点虚线位置放小棒；点已有小棒把它拿走" : "直接点百数表中的数，看同排同列";
       render();
     }
 
     $("hundredGrid").innerHTML = Array.from({length:100}, (_, index) => `<button type="button" class="hundred-cell" data-value="${index + 1}">${index + 1}</button>`).join("");
     $("hundredGrid").addEventListener("click", event => { const cell = event.target.closest("[data-value]"); if (cell) setNumber(cell.dataset.value); });
+    $("sticksStage").addEventListener("click", event => {
+      if (event.target.closest("[data-add-ten]")) setNumber(current() + 10);
+      else if (event.target.closest("[data-remove-ten]")) setNumber(current() - 10);
+      else if (event.target.closest("[data-add-one]")) setNumber(current() + 1);
+      else if (event.target.closest("[data-remove-one]")) setNumber(current() - 1);
+    });
     $("miniHundred").innerHTML = Array.from({length:20}, (_, index) => { const value = 31 + index; return `<i class="${value === 36 ? "from" : value === 46 ? "to" : ""}"></i>`; }).join("");
     range.addEventListener("input", render);
     document.querySelectorAll("[data-step]").forEach(button => button.addEventListener("click", () => setNumber(current() + Number(button.dataset.step))));
