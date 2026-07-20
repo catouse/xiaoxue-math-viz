@@ -152,6 +152,59 @@ const pilots = [
     marker: 'data-direct-manipulation="projection-turntable"',
     contracts: ["data-stage-view", 'viewDial").addEventListener("click"', 'cubeStack").addEventListener("pointerdown"', 'cubeStack").addEventListener("keydown"'],
   },
+  {
+    file: "小学/万以内数的认识.html",
+    marker: 'data-direct-manipulation="four-place-digit-builder"',
+    contracts: ["data-digit-action", "data-place", 'digitHouse").addEventListener("click"'],
+  },
+  {
+    file: "小学/大数的认识.html",
+    marker: 'data-direct-manipulation="four-digit-level-cuts"',
+    contracts: ["data-level-cut", "cuts=new Set", "correctCuts", 'levelMachine").addEventListener("click"'],
+    forbidden: ['id="levelStat">3', 'id="highestStat">亿级'],
+  },
+  {
+    file: "小学/万以内加减法一.html",
+    marker: 'data-direct-manipulation="two-hop-number-line"',
+    contracts: ["data-hop-action", "progress=0", 'numberLine").addEventListener("click"'],
+    forbidden: ['id="result">630', 'id="exactStat">630'],
+  },
+  {
+    file: "小学/万以内加减法二.html",
+    marker: 'data-direct-manipulation="four-column-algorithm"',
+    contracts: ["data-column-work", "worked=0", 'algorithmGrid").addEventListener("click"'],
+    forbidden: ['id="resultStat">713', 'id="regroupStat">2'],
+  },
+  {
+    file: "小学/多位数乘一位数.html",
+    marker: 'data-direct-manipulation="place-value-partial-products"',
+    contracts: ["data-partial-place", "revealed=new Set", 'areaParts").addEventListener("click"'],
+    forbidden: ['id="productResult">936', 'id="hundredStat">800'],
+  },
+  {
+    file: "小学/除数是一位数的除法.html",
+    marker: 'data-direct-manipulation="long-division-belt"',
+    contracts: ["data-division-step", "progress=0", 'divisionBelt").addEventListener("click"'],
+    forbidden: ['id="stageLabel">936÷3＝312', 'id="digitStat">3'],
+  },
+  {
+    file: "小学/两位数乘两位数.html",
+    marker: 'data-direct-manipulation="four-area-partials"',
+    contracts: ["data-product-cell", "revealed=new Set", 'productGrid").addEventListener("click"'],
+    forbidden: ['id="productResult">322', 'id="productStat">322'],
+  },
+  {
+    file: "小学/三位数乘两位数.html",
+    marker: 'data-direct-manipulation="partial-product-stack"',
+    contracts: ["data-partial-step", "progress=0", 'partialStack").addEventListener("click"'],
+    forbidden: ['id="productResult">1740', 'id="productStat">1740'],
+  },
+  {
+    file: "小学/除数是两位数的除法.html",
+    marker: 'data-direct-manipulation="two-digit-divisor-trial"',
+    contracts: ["data-trial-guess", "guess=null", 'trialScale").addEventListener("click"'],
+    forbidden: ['id="quotientResult">商6', 'id="quotientStat">6'],
+  },
 ];
 
 let failures = 0;
