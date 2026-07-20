@@ -65,6 +65,14 @@ const pages = [
   { file: "小学/集合.html", answers: ["2", "8", "4"] },
   { file: "小学/位置与方向一.html", answers: ["东|东方|东面", "北|北方|北面", "西|西方|西面"] },
   { file: "小学/复式统计表.html", answers: ["14", "7", "33"] },
+  { file: "小学/面积.html", answers: ["12", "15", "24"] },
+  { file: "小学/年月日.html", answers: ["7", "28", "366"] },
+  { file: "小学/搭配二.html", answers: ["6", "12", "6"] },
+  { file: "小学/公顷和平方千米.html", answers: ["10000", "100", "300"] },
+  { file: "小学/角的度量.html", answers: ["60", "钝角", "180"] },
+  { file: "小学/平行四边形和梯形.html", answers: ["2", "1", "2"] },
+  { file: "小学/条形统计图.html", answers: ["8", "23", "4"] },
+  { file: "小学/优化.html", answers: ["14", "9", "9"] },
 ];
 
 let failures = 0;

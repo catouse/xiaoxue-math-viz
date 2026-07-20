@@ -330,6 +330,46 @@ const pilots = [
     marker: 'data-direct-manipulation="double-entry-table-fill"',
     contracts: ["data-table-value", "progress=0", "numberPalette').addEventListener('click'"],
   },
+  {
+    file: "小学/面积.html",
+    marker: 'data-direct-manipulation="area-unit-square-paint"',
+    contracts: ["data-area-cell", "painted=new Set", "areaGrid').addEventListener('click'"],
+  },
+  {
+    file: "小学/年月日.html",
+    marker: 'data-direct-manipulation="calendar-month-sort"',
+    contracts: ["data-month-bin", "placed=new Map", "monthPool').addEventListener('click'", "monthBins').addEventListener('click'"],
+  },
+  {
+    file: "小学/搭配二.html",
+    marker: 'data-direct-manipulation="permutation-number-builder"',
+    contracts: ["data-digit-card", "found=new Set", "digitCards').addEventListener('click'"],
+  },
+  {
+    file: "小学/公顷和平方千米.html",
+    marker: 'data-direct-manipulation="land-scale-strips"',
+    contracts: ["data-land-strip", "filled=new Set", "landGrid').addEventListener('click'"],
+  },
+  {
+    file: "小学/角的度量.html",
+    marker: 'data-direct-manipulation="protractor-degree-choice"',
+    contracts: ["data-degree", "chosen=null", "protractor').addEventListener('click'"],
+  },
+  {
+    file: "小学/平行四边形和梯形.html",
+    marker: 'data-direct-manipulation="parallel-side-pairs"',
+    contracts: ["data-side", "completed=new Set", "parallelShape').addEventListener('click'"],
+  },
+  {
+    file: "小学/条形统计图.html",
+    marker: 'data-direct-manipulation="bar-height-builder"',
+    contracts: ["data-bar-value", "heights=[0,0,0,0]", "barChart').addEventListener('click'"],
+  },
+  {
+    file: "小学/优化.html",
+    marker: 'data-direct-manipulation="shortest-job-first-order"',
+    contracts: ["data-job", "order=[]", "orderCards').addEventListener('click'"],
+  },
 ];
 
 let failures = 0;
