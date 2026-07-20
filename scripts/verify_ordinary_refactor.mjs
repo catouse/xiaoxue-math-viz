@@ -57,6 +57,14 @@ const pages = [
   { file: "小学/小数乘法.html", answers: ["3.6", "0.42", "7.5"] },
   { file: "小学/小数除法.html", answers: ["2.5", "1.2", "4"] },
   { file: "小学/负数.html", answers: ["-3|－3", "5", "-2|－2"] },
+  { file: "小学/分类与整理.html", answers: ["2", "3", "颜色"] },
+  { file: "小学/找规律.html", answers: ["蓝色|蓝", "8", "圆形|圆"] },
+  { file: "小学/搭配.html", answers: ["6", "12", "4"] },
+  { file: "小学/数据收集整理.html", answers: ["10", "2", "8"] },
+  { file: "小学/推理.html", answers: ["小红", "篮球", "小明"] },
+  { file: "小学/集合.html", answers: ["2", "8", "4"] },
+  { file: "小学/位置与方向一.html", answers: ["东|东方|东面", "北|北方|北面", "西|西方|西面"] },
+  { file: "小学/复式统计表.html", answers: ["14", "7", "33"] },
 ];
 
 let failures = 0;

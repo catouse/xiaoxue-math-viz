@@ -290,6 +290,46 @@ const pilots = [
     marker: 'data-direct-manipulation="signed-number-line-drag"',
     contracts: ["setFromPointer", 'axis.addEventListener("pointerdown"', 'axis.addEventListener("pointermove"', "setPointerCapture", 'marker.addEventListener("keydown"'],
   },
+  {
+    file: "小学/分类与整理.html",
+    marker: 'data-direct-manipulation="classification-sorter"',
+    contracts: ["data-sort-item", "data-sort-bin", "placed=new Map", "objectPool').addEventListener('click'", "sortBins').addEventListener('click'"],
+  },
+  {
+    file: "小学/找规律.html",
+    marker: 'data-direct-manipulation="pattern-sequence-fill"',
+    contracts: ["data-pattern-choice", "progress=0", "choicePalette').addEventListener('click'"],
+  },
+  {
+    file: "小学/搭配.html",
+    marker: 'data-direct-manipulation="combination-pair-builder"',
+    contracts: ["data-wardrobe-piece", "combos=new Set", "tops').addEventListener('click'", "bottoms').addEventListener('click'"],
+  },
+  {
+    file: "小学/数据收集整理.html",
+    marker: 'data-direct-manipulation="tally-data-collector"',
+    contracts: ["data-record", "data-tally-bin", "placed=new Set", "dataPool').addEventListener('click'", "tallyBoard').addEventListener('click'"],
+  },
+  {
+    file: "小学/推理.html",
+    marker: 'data-direct-manipulation="logic-grid-elimination"',
+    contracts: ["data-logic-cell", "cells=Array(9)", "logicGrid').addEventListener('click'"],
+  },
+  {
+    file: "小学/集合.html",
+    marker: 'data-direct-manipulation="venn-set-placement"',
+    contracts: ["data-venn-number", "data-venn-zone", "placed=new Map", "vennPool').addEventListener('click'", "vennBoard').addEventListener('click'"],
+  },
+  {
+    file: "小学/位置与方向一.html",
+    marker: 'data-direct-manipulation="compass-route-steps"',
+    contracts: ["data-direction", "progress=0", "compassPad').addEventListener('click'"],
+  },
+  {
+    file: "小学/复式统计表.html",
+    marker: 'data-direct-manipulation="double-entry-table-fill"',
+    contracts: ["data-table-value", "progress=0", "numberPalette').addEventListener('click'"],
+  },
 ];
 
 let failures = 0;
