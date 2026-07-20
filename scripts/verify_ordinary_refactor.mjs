@@ -45,6 +45,12 @@ const pages = [
   { file: "小学/混合运算.html", answers: ["20", "13", "8"] },
   { file: "小学/四则运算.html", answers: ["36", "12", "95"] },
   { file: "小学/运算定律.html", answers: ["100", "100", "1000"] },
+  { file: "小学/分数是什么.html", answers: ["3/4|四分之三", "5", "4"] },
+  { file: "小学/分数的意义和性质.html", answers: ["4", "2", "相等|一样大|="] },
+  { file: "小学/分数的加法和减法.html", answers: ["5/6|六分之五", "7/12|十二分之七", "1/2|二分之一"] },
+  { file: "小学/分数乘法.html", answers: ["3/8|八分之三", "6", "1/4|四分之一"] },
+  { file: "小学/分数除法.html", answers: ["5/6|六分之五", "3/2|二分之三|1.5", "4"] },
+  { file: "小学/百分数二.html", answers: ["160", "600", "30"] },
 ];
 
 let failures = 0;
@@ -270,6 +276,27 @@ for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) for (let c = 0; c <=
   assert(a + b === b + a && a * b === b * a, `commutative laws should hold for ${a},${b}`);
   assert((a + b) + c === a + (b + c) && (a * b) * c === a * (b * c), `associative laws should hold for ${a},${b},${c}`);
   assert(a * (b + c) === a * b + a * c, `distributive law should hold for ${a},${b},${c}`);
+}
+
+// Fraction equivalence, operations, reciprocal, and percentage contracts.
+const fractionGcd = (a, b) => b ? fractionGcd(b, a % b) : Math.abs(a);
+const reduceFraction = (n, d) => { const g = fractionGcd(n, d); return [n / g, d / g]; };
+for (let denominator = 2; denominator <= 12; denominator++) for (let numerator = 1; numerator < denominator; numerator++) {
+  for (let factor = 1; factor <= 6; factor++) {
+    assert(numerator * (denominator * factor) === denominator * (numerator * factor), `${numerator}/${denominator} equivalent scaling by ${factor}`);
+  }
+}
+for (let b = 2; b <= 10; b++) for (let d = 2; d <= 10; d++) {
+  for (let a = 1; a < b; a++) for (let c = 1; c < d; c++) {
+    const product = reduceFraction(a * c, b * d);
+    assert(product[0] * b * d === product[1] * a * c, `${a}/${b}×${c}/${d} reduced product should preserve value`);
+    const quotient = reduceFraction(a * d, b * c);
+    assert(quotient[0] * b * c === quotient[1] * a * d, `${a}/${b}÷${c}/${d} reciprocal product should preserve value`);
+  }
+}
+for (let base = 100; base <= 1000; base += 50) for (let rate = 1; rate <= 100; rate++) {
+  const amount = base * rate / 100;
+  assert(amount / base === rate / 100, `${rate}% of ${base} should preserve the rate`);
 }
 
 if (failures) process.exit(1);
