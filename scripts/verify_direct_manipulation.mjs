@@ -72,12 +72,12 @@ const pilots = [
   {
     file: "小学/表内除法一.html",
     marker: 'data-direct-manipulation="fair-sharing"',
-    contracts: ["data-distribute", "data-return-share", "distributed", 'shareBoard").addEventListener("click"'],
+    contracts: ["data-distribute", "data-return-share", "distributed", 'shareBoard").addEventListener("click"', 'data-direct-manipulation="multiplication-division-inverse"', 'inverseFamily").addEventListener("click"'],
   },
   {
     file: "小学/表内除法二.html",
     marker: 'data-direct-manipulation="division-trial"',
-    contracts: ["data-guess", "guess===quotient", 'familyCandidates").addEventListener("click"'],
+    contracts: ["data-guess", "guess===quotient", 'familyCandidates").addEventListener("click"', 'data-direct-manipulation="division-fact-table-and-stories"', 'divisionFactWorkbench").addEventListener("click"'],
     forbidden: ['id="quotientOut"', 'id="quotientRange" type="range"'],
   },
   {
@@ -93,12 +93,12 @@ const pilots = [
   {
     file: "小学/长度单位.html",
     marker: 'data-direct-manipulation="ruler-object"',
-    contracts: ["data-ruler-handle", "pointerTick", 'measuredObject").addEventListener("pointerdown"', "setPointerCapture"],
+    contracts: ["data-ruler-handle", "pointerTick", 'measuredObject").addEventListener("pointerdown"', "setPointerCapture", 'data-direct-manipulation="meter-centimeter-conversion"', 'meterWorkbench").addEventListener("click"'],
   },
   {
     file: "小学/测量.html",
     marker: 'data-direct-manipulation="unit-ladder"',
-    contracts: ["data-unit-target", "chosenTo", 'unitLadder").addEventListener("click"'],
+    contracts: ["data-unit-target", "chosenTo", 'unitLadder").addEventListener("click"', 'data-direct-manipulation="mass-unit-ladder"', 'massLadder").addEventListener("click"'],
   },
   {
     file: "小学/克和千克.html",
@@ -155,7 +155,7 @@ const pilots = [
   {
     file: "小学/万以内数的认识.html",
     marker: 'data-direct-manipulation="four-place-digit-builder"',
-    contracts: ["data-digit-action", "data-place", 'digitHouse").addEventListener("click"'],
+    contracts: ["data-digit-action", "data-place", 'digitHouse").addEventListener("click"', 'data-direct-manipulation="four-digit-compare-read"', 'numberCompareWorkbench").addEventListener("click"'],
   },
   {
     file: "小学/大数的认识.html",
@@ -202,7 +202,7 @@ const pilots = [
   {
     file: "小学/除数是两位数的除法.html",
     marker: 'data-direct-manipulation="two-digit-divisor-trial"',
-    contracts: ["data-trial-guess", "guess=null", 'trialScale").addEventListener("click"'],
+    contracts: ["data-trial-guess", "guess=null", 'trialScale").addEventListener("click"', 'data-direct-manipulation="two-digit-long-division-adjustment"', 'divisionAdjustBoard").addEventListener("click"'],
     forbidden: ['id="quotientResult">商6', 'id="quotientStat">6'],
   },
   {
@@ -293,7 +293,7 @@ const pilots = [
   {
     file: "小学/分类与整理.html",
     marker: 'data-direct-manipulation="classification-sorter"',
-    contracts: ["data-sort-item", "data-sort-bin", "placed=new Map", "objectPool').addEventListener('click'", "sortBins').addEventListener('click'"],
+    contracts: ["data-sort-item", "data-sort-bin", "placed=new Map", "objectPool').addEventListener('click'", "sortBins').addEventListener('click'", 'data-direct-manipulation="pictogram-reading"', 'pictogramBoard").addEventListener("click"'],
   },
   {
     file: "小学/找规律.html",
@@ -323,7 +323,7 @@ const pilots = [
   {
     file: "小学/位置与方向一.html",
     marker: 'data-direct-manipulation="compass-route-steps"',
-    contracts: ["data-direction", "progress=0", "compassPad').addEventListener('click'"],
+    contracts: ["data-direction", "progress=0", "compassPad').addEventListener('click'", 'data-direct-manipulation="eight-direction-compass-map"', 'eightCompass").addEventListener("click"'],
   },
   {
     file: "小学/复式统计表.html",
