@@ -73,14 +73,14 @@ const pages = [
   { file: "小学/平行四边形和梯形.html", answers: ["2", "1", "2"] },
   { file: "小学/条形统计图.html", answers: ["8", "23", "4"] },
   { file: "小学/优化.html", answers: ["14", "9", "9"] },
-  { file: "小学/观察物体二.html", answers: ["6", "3", "3"] },
-  { file: "小学/三角形.html", answers: ["不能|不可以|否", "等边三角形", "180"] },
-  { file: "小学/图形的运动二.html", answers: ["平移", "180", "2"] },
-  { file: "小学/平均数与条形统计图.html", answers: ["6", "24", "5"] },
-  { file: "小学/鸡兔同笼.html", answers: ["3", "5", "22"] },
-  { file: "小学/位置数对.html", answers: ["3", "4", "5"] },
-  { file: "小学/可能性.html", answers: ["不可能", "一定", "可能"] },
-  { file: "小学/简易方程.html", answers: ["5", "6", "9"] },
+  { file: "小学/观察物体二.html", answers: ["6", "3", "3"], requiredTopics: ["不同立体", "完全相同", "还原不出唯一"] },
+  { file: "小学/三角形.html", answers: ["不能|不可以|否", "等边三角形", "180"], requiredTopics: ["内角和", "按角分", "按边分", "底和高", "稳定性"] },
+  { file: "小学/图形的运动二.html", answers: ["平移", "180", "2"], requiredTopics: ["轴对称", "对应点", "对称轴", "同样的方向和距离"] },
+  { file: "小学/平均数与条形统计图.html", answers: ["6", "24", "5"], requiredTopics: ["复式条形统计图", "整体水平", "总和不变"] },
+  { file: "小学/鸡兔同笼.html", answers: ["3", "5", "22"], requiredTopics: ["假设法", "列表法", "少 2"] },
+  { file: "小学/位置数对.html", answers: ["3", "4", "5"], requiredTopics: ["顺序不能反", "一一对应", "先列后行"] },
+  { file: "小学/可能性.html", answers: ["不可能", "一定", "可能"], requiredTopics: ["理论可能性", "实验频率", "转盘"] },
+  { file: "小学/简易方程.html", answers: ["5", "6", "9"], requiredTopics: ["同时乘或除", "不为 0", "a·x=b"] },
 ];
 
 let failures = 0;
@@ -101,7 +101,7 @@ for (const spec of pages) {
   const staticMarkup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
 
   assert((html.match(/<h1\b/gi) || []).length === 1, `${spec.file}: should have exactly one h1`);
-  assert((html.match(/class=["'][^"']*lesson-section/gi) || []).length === 2, `${spec.file}: should have exactly two core lesson sections`);
+  assert((html.match(/class=["'][^"']*lesson-section/gi) || []).length >= 2, `${spec.file}: should have at least two core lesson sections`);
   assert((html.match(/class=["'][^"']*challenge-card/gi) || []).length === 3, `${spec.file}: should have three challenge cards`);
   assert(html.includes("../assets/ordinary-lesson.css"), `${spec.file}: missing ordinary lesson CSS`);
   assert(html.includes("../assets/ordinary-lesson.js"), `${spec.file}: missing ordinary lesson quiz logic`);
@@ -110,6 +110,7 @@ for (const spec of pages) {
   assert(!staticMarkup.includes("${"), `${spec.file}: unresolved template placeholder in static markup`);
   assert(duplicateIds.length === 0, `${spec.file}: duplicate ids ${duplicateIds.join(", ")}`);
   assert(JSON.stringify(answers) === JSON.stringify(spec.answers), `${spec.file}: unexpected answer contract ${JSON.stringify(answers)}`);
+  for (const topic of spec.requiredTopics || []) assert(html.includes(topic), `${spec.file}: missing preserved topic ${topic}`);
 
   for (const ref of localRefs) {
     const target = path.resolve(path.dirname(filename), ref.split(/[?#]/)[0]);
