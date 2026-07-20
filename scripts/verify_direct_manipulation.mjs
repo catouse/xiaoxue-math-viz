@@ -90,6 +90,36 @@ const pilots = [
     marker: 'data-direct-manipulation="multiple-segments"',
     contracts: ["data-add-segment", "data-remove-segment", 'compareTrack").addEventListener("click"'],
   },
+  {
+    file: "小学/长度单位.html",
+    marker: 'data-direct-manipulation="ruler-object"',
+    contracts: ["data-ruler-handle", "pointerTick", 'measuredObject").addEventListener("pointerdown"', "setPointerCapture"],
+  },
+  {
+    file: "小学/测量.html",
+    marker: 'data-direct-manipulation="unit-ladder"',
+    contracts: ["data-unit-target", "chosenTo", 'unitLadder").addEventListener("click"'],
+  },
+  {
+    file: "小学/克和千克.html",
+    marker: 'data-direct-manipulation="balance-weights"',
+    contracts: ["data-add-weight", "data-remove-weight", "placed", 'weightRack").addEventListener("click"'],
+  },
+  {
+    file: "小学/认识人民币.html",
+    marker: 'data-direct-manipulation="cash-tray"',
+    contracts: ["data-denom", "data-remove-wallet", 'walletTotal").addEventListener("click"'],
+  },
+  {
+    file: "小学/认识时间.html",
+    marker: 'data-direct-manipulation="clock-time-hands"',
+    contracts: ["dragHand", "data-minute-value", 'clockFace.addEventListener("pointerdown"', "setPointerCapture"],
+  },
+  {
+    file: "小学/时分秒.html",
+    marker: 'data-direct-manipulation="duration-timeline"',
+    contracts: ["setFromPointer", 'timeline").addEventListener("pointerdown"', 'timeline").addEventListener("pointermove"', "setPointerCapture"],
+  },
 ];
 
 let failures = 0;
