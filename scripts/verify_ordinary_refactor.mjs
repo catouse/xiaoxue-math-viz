@@ -106,6 +106,13 @@ const assert = (condition, message) => {
   console.error(`FAIL: ${message}`);
 };
 
+const commonLessonCss = fs.readFileSync(path.join(root, "assets/ordinary-lesson.css"), "utf8");
+const preservedModelCss = fs.readFileSync(path.join(root, "assets/ordinary-model-experiments.css"), "utf8");
+assert(commonLessonCss.includes('@import url("./ordinary-model-experiments.css")'), "ordinary lesson CSS should load the preserved follow-up model styles");
+for (const selector of [".coverage-grid", ".decimal-grid-100", ".fraction-world", ".calendar-mini", ".land-nesting", ".summary-table"]) {
+  assert(preservedModelCss.includes(selector), `preserved model CSS should define ${selector}`);
+}
+
 for (const spec of pages) {
   const filename = path.join(root, spec.file);
   const html = fs.readFileSync(filename, "utf8");

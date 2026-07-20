@@ -3,6 +3,24 @@
 
   const normalize = value => String(value ?? "").trim().replace(/\s+/g, "").toLowerCase();
 
+  function ensureInteractiveNames(root = document) {
+    const candidates = [];
+    if (root instanceof Element && root.matches("button, [role='button']")) candidates.push(root);
+    root.querySelectorAll?.("button, [role='button']").forEach(element => candidates.push(element));
+    candidates.forEach((element, index) => {
+      const existing = element.getAttribute("aria-label") || element.getAttribute("title") || element.textContent?.trim();
+      if (existing) return;
+      const section = element.closest(".lesson-section");
+      const context = section?.querySelector("h2")?.textContent?.trim() || "数学模型";
+      const action = element.classList.contains("odd-cell") ? "切换方格层"
+        : element.classList.contains("result") ? "计算这一数位"
+          : element.classList.contains("angle-dial") ? "切换圆心角"
+            : element.disabled ? "空白模型格"
+              : "操作模型对象";
+      element.setAttribute("aria-label", `${action}：${context}（${index + 1}）`);
+    });
+  }
+
   function accepted(card, value) {
     const answers = (card.dataset.answer || "").split("|").map(normalize);
     const given = normalize(value);
@@ -27,6 +45,19 @@
       if (scoreText) scoreText.textContent = solved === cards.length ? "三关通过，已经会用了。" : solved ? "继续，把方法用到下一关。" : "先观察，再动手作答。";
     };
 
+    const ensureAccessibleNames = (card, index) => {
+      const title = card.querySelector("h3")?.textContent?.trim() || `第 ${index + 1} 题`;
+      const input = card.querySelector("input");
+      if (input && !input.labels?.length && !input.getAttribute("aria-label")) input.setAttribute("aria-label", `作答：${title}`);
+      const hintButton = card.querySelector(".hint-toggle");
+      const hint = card.querySelector(".challenge-hint");
+      if (hintButton && hint) {
+        if (!hint.id) hint.id = `ordinary-hint-${index + 1}`;
+        hintButton.setAttribute("aria-controls", hint.id);
+        if (!hintButton.hasAttribute("aria-expanded")) hintButton.setAttribute("aria-expanded", "false");
+      }
+    };
+
     const judge = (card, value, button) => {
       const feedback = card.querySelector(".answer-feedback");
       const ok = accepted(card, value);
@@ -42,7 +73,8 @@
       updateScore();
     };
 
-    cards.forEach(card => {
+    cards.forEach((card, index) => {
+      ensureAccessibleNames(card, index);
       const input = card.querySelector("input");
       const check = card.querySelector(".check-answer");
       if (check && input) {
@@ -76,9 +108,18 @@
     });
 
     updateScore();
+    ensureInteractiveNames(root);
   }
 
-  window.OrdinaryLesson = { mountQuiz };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => mountQuiz());
-  else mountQuiz();
+  function boot() {
+    mountQuiz();
+    ensureInteractiveNames();
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE) ensureInteractiveNames(node);
+    }))).observe(document.body, { childList: true, subtree: true });
+  }
+
+  window.OrdinaryLesson = { mountQuiz, ensureInteractiveNames };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
