@@ -39,6 +39,12 @@ const pages = [
   { file: "小学/万以内加减法二.html", answers: ["713", "247", "782"] },
   { file: "小学/多位数乘一位数.html", answers: ["936", "1208", "2400"] },
   { file: "小学/除数是一位数的除法.html", answers: ["312", "101", "2"] },
+  { file: "小学/两位数乘两位数.html", answers: ["322", "672", "540"] },
+  { file: "小学/三位数乘两位数.html", answers: ["1740", "7072", "8000"] },
+  { file: "小学/除数是两位数的除法.html", answers: ["6", "8", "9"] },
+  { file: "小学/混合运算.html", answers: ["20", "13", "8"] },
+  { file: "小学/四则运算.html", answers: ["36", "12", "95"] },
+  { file: "小学/运算定律.html", answers: ["100", "100", "1000"] },
 ];
 
 let failures = 0;
@@ -240,6 +246,30 @@ for (let number = 100; number <= 999; number++) for (let factor = 2; factor <= 9
 for (let dividend = 100; dividend <= 999; dividend++) for (let divisor = 2; divisor <= 9; divisor++) {
   const quotient = Math.floor(dividend / divisor), remainder = dividend % divisor;
   assert(divisor * quotient + remainder === dividend && remainder < divisor, `${dividend}÷${divisor} should reconstruct from quotient and remainder`);
+}
+
+// Higher multiplication, trial division, precedence, and operation-law contracts.
+for (let left = 11; left <= 99; left++) for (let right = 11; right <= 99; right++) {
+  const lt = Math.floor(left / 10) * 10, lo = left % 10, rt = Math.floor(right / 10) * 10, ro = right % 10;
+  assert(lt * rt + lo * rt + lt * ro + lo * ro === left * right, `${left}×${right} four area parts should recombine`);
+}
+for (let left = 100; left <= 999; left += 7) for (let right = 10; right <= 99; right += 3) {
+  const ones = right % 10, tens = Math.floor(right / 10) * 10;
+  assert(left * ones + left * tens === left * right, `${left}×${right} two partial products should recombine`);
+}
+for (let dividend = 100; dividend <= 999; dividend += 3) for (let divisor = 10; divisor <= 99; divisor += 2) {
+  const quotient = Math.floor(dividend / divisor), remainder = dividend % divisor;
+  assert(divisor * quotient + remainder === dividend && remainder < divisor, `${dividend}÷${divisor} trial quotient should be valid`);
+}
+assert(8 + 4 * 3 === 20, "multiplication should precede addition");
+assert(36 / 6 + 7 === 13, "division should precede addition");
+assert((8 + 4) * 3 === 36, "parentheses should precede multiplication");
+assert(72 / (9 - 3) === 12, "parenthesized divisor should be evaluated first");
+assert(100 - (24 + 16) / 8 === 95, "nested operation order should remain correct");
+for (let a = 0; a <= 20; a++) for (let b = 0; b <= 20; b++) for (let c = 0; c <= 10; c++) {
+  assert(a + b === b + a && a * b === b * a, `commutative laws should hold for ${a},${b}`);
+  assert((a + b) + c === a + (b + c) && (a * b) * c === a * (b * c), `associative laws should hold for ${a},${b},${c}`);
+  assert(a * (b + c) === a * b + a * c, `distributive law should hold for ${a},${b},${c}`);
 }
 
 if (failures) process.exit(1);
