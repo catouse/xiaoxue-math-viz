@@ -113,7 +113,7 @@ const pilots = [
   {
     file: "小学/认识时间.html",
     marker: 'data-direct-manipulation="clock-time-hands"',
-    contracts: ["dragHand", "data-minute-value", 'clockFace.addEventListener("pointerdown"', "setPointerCapture"],
+    contracts: ["dragHand", "data-minute-value", 'clockFace.addEventListener("pointerdown"', "setPointerCapture", 'data-direct-manipulation="clock-quarter-names"', 'quarterClock").addEventListener("click"'],
   },
   {
     file: "小学/时分秒.html",
@@ -123,7 +123,7 @@ const pilots = [
   {
     file: "小学/认识图形一.html",
     marker: 'data-direct-manipulation="solid-property-tests"',
-    contracts: ["data-solid-test", "tested={roll:false,stack:false}", 'solidShelf").addEventListener("pointerdown"', "elementFromPoint"],
+    contracts: ["data-solid-test", "tested={roll:false,stack:false}", 'solidShelf").addEventListener("pointerdown"', "elementFromPoint", 'data-direct-manipulation="solid-object-classification"', 'solidClassificationBoard").addEventListener("click"'],
     forbidden: ['id="rollStat">不能', 'id="stackStat">能'],
   },
   {
@@ -178,7 +178,7 @@ const pilots = [
   {
     file: "小学/多位数乘一位数.html",
     marker: 'data-direct-manipulation="place-value-partial-products"',
-    contracts: ["data-partial-place", "revealed=new Set", 'areaParts").addEventListener("click"'],
+    contracts: ["data-partial-place", "revealed=new Set", 'areaParts").addEventListener("click"', 'data-direct-manipulation="single-digit-carry-vertical"', 'carryVertical").addEventListener("click"'],
     forbidden: ['id="productResult">936', 'id="hundredStat">800'],
   },
   {
@@ -190,7 +190,7 @@ const pilots = [
   {
     file: "小学/两位数乘两位数.html",
     marker: 'data-direct-manipulation="four-area-partials"',
-    contracts: ["data-product-cell", "revealed=new Set", 'productGrid").addEventListener("click"'],
+    contracts: ["data-product-cell", "revealed=new Set", 'productGrid").addEventListener("click"', 'data-direct-manipulation="two-digit-vertical-partials"', 'twoDigitVertical").addEventListener("click"'],
     forbidden: ['id="productResult">322', 'id="productStat">322'],
   },
   {
@@ -208,7 +208,7 @@ const pilots = [
   {
     file: "小学/混合运算.html",
     marker: 'data-direct-manipulation="operator-order-choice"',
-    contracts: ["data-order-choice", "progress=0", 'orderTrack").addEventListener("click"'],
+    contracts: ["data-order-choice", "progress=0", 'orderTrack").addEventListener("click"', 'data-direct-manipulation="mixed-parentheses-order"', 'parenthesesWorkbench").addEventListener("click"'],
     forbidden: ['id="finalResult">20', 'id="resultStat">20'],
   },
   {
@@ -237,7 +237,7 @@ const pilots = [
   {
     file: "小学/分数的加法和减法.html",
     marker: 'data-direct-manipulation="common-denominator-workflow"',
-    contracts: ["data-common-action", "progress=0", 'commonBoard").addEventListener("click"'],
+    contracts: ["data-common-action", "progress=0", 'commonBoard").addEventListener("click"', 'data-direct-manipulation="same-denominator-strip"', 'sameDenominatorWorkbench").addEventListener("click"'],
     forbidden: ['id="fractionResult">5/6', 'id="resultStat">5/6'],
   },
   {
@@ -270,7 +270,7 @@ const pilots = [
   {
     file: "小学/小数加减法.html",
     marker: 'data-direct-manipulation="decimal-column-algorithm"',
-    contracts: ["data-decimal-column", "progress=0", 'decimalGrid").addEventListener("click"'],
+    contracts: ["data-decimal-column", "progress=0", 'decimalGrid").addEventListener("click"', 'data-direct-manipulation="decimal-inverse-check"', 'decimalCheckChain").addEventListener("click"'],
     forbidden: ['id="decimalResult">6.25', 'id="resultStat">6.25'],
   },
   {
@@ -328,7 +328,7 @@ const pilots = [
   {
     file: "小学/复式统计表.html",
     marker: 'data-direct-manipulation="double-entry-table-fill"',
-    contracts: ["data-table-value", "progress=0", "numberPalette').addEventListener('click'"],
+    contracts: ["data-table-value", "progress=0", "numberPalette').addEventListener('click'", 'data-direct-manipulation="single-tables-merge"', 'tableMergeWorkbench").addEventListener("click"'],
   },
   {
     file: "小学/面积.html",
