@@ -257,6 +257,39 @@ const pilots = [
     marker: 'data-direct-manipulation="hundred-grid-rate-picker"',
     contracts: ["data-percent-rate", 'percentGrid").addEventListener("click"'],
   },
+  {
+    file: "小学/小数的初步认识.html",
+    marker: 'data-direct-manipulation="decimal-tenths-paint"',
+    contracts: ["data-tenths-cell", "selected=new Set", 'tenthsStrip").addEventListener("click"'],
+  },
+  {
+    file: "小学/小数的意义和性质.html",
+    marker: 'data-direct-manipulation="decimal-place-value-builder"',
+    contracts: ["data-place-value", 'decimalHouse").addEventListener("click"'],
+  },
+  {
+    file: "小学/小数加减法.html",
+    marker: 'data-direct-manipulation="decimal-column-algorithm"',
+    contracts: ["data-decimal-column", "progress=0", 'decimalGrid").addEventListener("click"'],
+    forbidden: ['id="decimalResult">6.25', 'id="resultStat">6.25'],
+  },
+  {
+    file: "小学/小数乘法.html",
+    marker: 'data-direct-manipulation="decimal-product-point-placement"',
+    contracts: ["data-point-slot", "solved=false", 'integerRibbon").addEventListener("click"'],
+    forbidden: ['id="decimalResult">3.6', 'id="resultStat">3.6'],
+  },
+  {
+    file: "小学/小数除法.html",
+    marker: 'data-direct-manipulation="synchronized-decimal-shift"',
+    contracts: ["data-shift-calculate", "dividendShift=0", "divisorShift=0", 'dividendLane").addEventListener("click"', 'divisorLane").addEventListener("click"'],
+    forbidden: ['id="decimalResult">4', 'id="resultStat">4'],
+  },
+  {
+    file: "小学/负数.html",
+    marker: 'data-direct-manipulation="signed-number-line-drag"',
+    contracts: ["setFromPointer", 'axis.addEventListener("pointerdown"', 'axis.addEventListener("pointermove"', "setPointerCapture", 'marker.addEventListener("keydown"'],
+  },
 ];
 
 let failures = 0;
