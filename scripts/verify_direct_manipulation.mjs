@@ -410,6 +410,46 @@ const pilots = [
     marker: 'data-direct-manipulation="equation-balance-removal"',
     contracts: ["data-paired-remove", "removed=0", "balanceBoard').addEventListener('click'", 'data-direct-manipulation="multiplication-equation-division"', "divideGroups').addEventListener('click'"],
   },
+  {
+    file: "小学/多边形的面积.html",
+    marker: 'data-direct-manipulation="polygon-cut-transform"',
+    contracts: ['polygonTransform").addEventListener("click"', 'data-direct-manipulation="polygon-formula-cases"', 'formulaCases").addEventListener("click"'],
+  },
+  {
+    file: "小学/植树问题.html",
+    marker: 'data-direct-manipulation="planting-endpoint-model"',
+    contracts: ['endpointWorkbench").addEventListener("click"', 'data-direct-manipulation="planting-case-calculation"', 'plantCalcCases").addEventListener("click"'],
+  },
+  {
+    file: "小学/观察物体三.html",
+    marker: 'data-direct-manipulation="three-view-cube-builder"',
+    contracts: ['heightGrid").addEventListener("click"', 'data-direct-manipulation="view-ambiguity-cases"', 'ambiguityBuilds").addEventListener("click"'],
+  },
+  {
+    file: "小学/因数与倍数.html",
+    marker: 'data-direct-manipulation="factor-pair-rectangles"',
+    contracts: ['factorPairs").addEventListener("click"', 'data-direct-manipulation="number-theory-hundred-chart"', 'numberTheoryWorkbench").addEventListener("click"'],
+  },
+  {
+    file: "小学/长方体和正方体.html",
+    marker: 'data-direct-manipulation="cuboid-net-surface"',
+    contracts: ['cuboidNet").addEventListener("click"', 'data-direct-manipulation="cuboid-volume-fill"', 'volumeFill").addEventListener("click"'],
+  },
+  {
+    file: "小学/图形的运动三.html",
+    marker: 'data-direct-manipulation="coordinate-rotation-grid"',
+    contracts: ['rotationWorkbench").addEventListener("click"', 'data-direct-manipulation="rotation-invariant-windmill"', 'windmill").addEventListener("click"'],
+  },
+  {
+    file: "小学/折线统计图.html",
+    marker: 'data-direct-manipulation="line-chart-point-adjustment"',
+    contracts: ['lineChart").addEventListener("click"', 'data-direct-manipulation="double-line-comparison"', 'doubleLineChart").addEventListener("click"'],
+  },
+  {
+    file: "小学/打电话.html",
+    marker: 'data-direct-manipulation="telephone-tree-growth"',
+    contracts: ['phoneTree").addEventListener("click"', 'data-direct-manipulation="telephone-strategy-comparison"', 'strategyWorkbench").addEventListener("click"'],
+  },
 ];
 
 let failures = 0;

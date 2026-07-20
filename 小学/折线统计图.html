@@ -1,669 +1,310 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>折线统计图</title>
-  <style>
-    :root {
-      --paper:#f5efe3; --paper-line:#e7ddc9;
-      --ink:#2b3a55; --ink-soft:#5a6b86; --ink-faint:#9aa6bb;
-      --accent:#d9613b; --accent-soft:#e89a7f; --accent-wash:#f4d9cd;
-      --blue:#3f78b5; --blue-wash:#d3e2f0; --green:#5c9a6a; --gold:#c8963e;
-      --shadow: 20px 20px 40px rgba(43,58,85,.10);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      color: var(--ink);
-      background:
-        radial-gradient(circle at 18% 12%, #fbf6ec 0%, transparent 55%),
-        var(--paper);
-      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .back-link{position:fixed;left:clamp(14px,2.5vw,28px);top:clamp(14px,2.5vw,28px);z-index:10;
-      text-decoration:none;color:var(--ink-soft);font-weight:700;font-size:.92rem;background:#fdfaf3;
-      border:1px solid var(--paper-line);border-radius:999px;padding:8px 16px;box-shadow:0 3px 10px rgba(43,58,85,.10);
-      transition:all .22s cubic-bezier(.22,1,.36,1)}
-    .back-link:hover{color:var(--accent);border-color:var(--accent-soft);transform:translateX(-2px)}
-
-    header {
-      width: min(1120px, calc(100% - 2rem));
-      margin: 0 auto;
-      padding: 4.6rem 0 1.2rem;
-      text-align: center;
-    }
-    .kicker { color: var(--accent); font-size: .95rem; font-weight: 800; letter-spacing: .2em; }
-    h1 {
-      margin: .85rem 0 .6rem;
-      font-size: clamp(2.7rem, 6.6vw, 5.2rem);
-      line-height: 1.02; letter-spacing: .01em;
-    }
-    h1 em {
-      color: var(--accent); font-style: normal; text-decoration: underline;
-      text-decoration-thickness: .16em; text-decoration-color: var(--accent-wash);
-      text-underline-offset: .04em;
-    }
-    .sub {
-      margin: 0 auto; max-width: 800px; color: var(--ink-soft);
-      font-size: clamp(1.02rem, 2.1vw, 1.28rem); font-weight: 600; line-height: 1.68;
-    }
-
-    main {
-      width: min(1160px, calc(100% - 2rem));
-      margin: 1.4rem auto 3.4rem;
-      display: grid; gap: 1.1rem;
-    }
-    .stage {
-      border: 1px solid var(--paper-line);
-      border-radius: 22px; background: #fdfaf3;
-      box-shadow: var(--shadow); overflow: hidden;
-    }
-
-    /* ---------- 模式切换 tab ---------- */
-    .modes {
-      display: flex; flex-wrap: wrap; gap: .55rem;
-      padding: clamp(1rem,2.4vw,1.4rem) clamp(1.1rem,2.6vw,1.6rem) 0;
-    }
-    .mode-btn {
-      flex: 1 1 auto; min-width: 8rem; min-height: 3rem;
-      padding: .7rem 1rem; border: 1px solid var(--paper-line);
-      border-radius: 14px; background: #fffdf7; color: var(--ink-soft);
-      font: inherit; font-weight: 850; font-size: 1rem; cursor: pointer;
-      transition: all .18s ease; text-align: center;
-    }
-    .mode-btn:hover { border-color: var(--accent-soft); transform: translateY(-1px); }
-    .mode-btn.active { color: #fff; background: var(--accent); border-color: var(--accent); box-shadow: 0 4px 12px rgba(217,97,59,.25); }
-
-    .mode-desc {
-      margin: .9rem clamp(1.1rem,2.6vw,1.6rem) 0;
-      padding: .85rem 1.05rem; border-radius: 14px;
-      background: var(--blue-wash); color: #2f6099;
-      font-weight: 750; font-size: .98rem; line-height: 1.55;
-    }
-    .mode-desc b { color: var(--accent); }
-
-    /* ---------- 图区 ---------- */
-    .chart-wrap { padding: clamp(1rem,2.6vw,1.6rem); }
-    .chart-scroll { overflow-x: auto; }
-    svg.chart { display: block; width: 100%; height: auto; min-width: 540px; touch-action: none; }
-
-    /* SVG 内元素样式 */
-    .grid-line { stroke: var(--paper-line); stroke-width: 1; }
-    .axis-line { stroke: var(--ink-soft); stroke-width: 2.4; stroke-linecap: round; }
-    .axis-label { fill: var(--ink-soft); font-size: 15px; font-weight: 700; font-family: inherit; }
-    .axis-title { fill: var(--ink-faint); font-size: 13px; font-weight: 700; font-family: inherit; }
-    .tick-label { fill: var(--ink-faint); font-size: 13px; font-weight: 700; font-family: inherit; }
-
-    .series-line { fill: none; stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
-    .series-a { stroke: var(--blue); }
-    .series-b { stroke: var(--accent); }
-
-    .dot { stroke: #fdfaf3; stroke-width: 2.5; cursor: grab; transition: r .15s ease; }
-    .dot.a { fill: var(--blue); }
-    .dot.b { fill: var(--accent); }
-    .dot.grab { cursor: grabbing; }
-    .dot.hot { r: 9.5; }
-    .dot-halo { fill: none; stroke-width: 3; opacity: 0; }
-
-    .val-label { font-size: 13.5px; font-weight: 800; font-family: inherit; }
-    .val-a { fill: var(--blue); }
-    .val-b { fill: var(--accent); }
-
-    .seg-badge-bg { rx: 7; }
-    .seg-badge-up { fill: #e7f1e9; }
-    .seg-badge-down { fill: #f7ecd6; }
-    .seg-badge-flat { fill: var(--paper-line); }
-    .seg-badge-txt { font-size: 12.5px; font-weight: 850; font-family: inherit; }
-    .seg-txt-up { fill: var(--green); }
-    .seg-txt-down { fill: var(--gold); }
-    .seg-txt-flat { fill: var(--ink-soft); }
-
-    .peak-ring { fill: none; stroke: var(--green); stroke-width: 3; }
-    .valley-ring { fill: none; stroke: var(--gold); stroke-width: 3; }
-    .steep-hi { stroke: var(--green); stroke-width: 7; stroke-linecap: round; opacity: .32; fill: none; }
-    .peak-tag, .valley-tag { font-size: 13px; font-weight: 850; font-family: inherit; }
-    .peak-tag { fill: var(--green); }
-    .valley-tag { fill: var(--gold); }
-
-    /* 拖动提示 */
-    .drag-hint {
-      margin: .2rem clamp(1.1rem,2.6vw,1.6rem) 0;
-      color: var(--ink-faint); font-size: .88rem; font-weight: 650;
-      display: flex; align-items: center; gap: .45rem;
-    }
-    .drag-hint .dotmark { width:.55rem;height:.55rem;border-radius:50%;background:var(--accent);display:inline-block; }
-
-    /* ---------- 结论条 ---------- */
-    .readout {
-      display: grid; gap: .8rem;
-      padding: 0 clamp(1.1rem,2.6vw,1.6rem) clamp(1rem,2.4vw,1.4rem);
-    }
-    .read-row {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
-      gap: .8rem;
-    }
-    .read-card {
-      padding: 1rem 1.1rem; border: 1px solid var(--paper-line);
-      border-radius: 16px; background: rgba(255,253,247,.85);
-    }
-    .read-card .lab { color: var(--ink-faint); font-size: .82rem; font-weight: 800; letter-spacing: .04em; }
-    .read-card .big { margin-top: .25rem; font-size: clamp(1.4rem,3.2vw,1.9rem); font-weight: 900; line-height: 1.1; }
-    .read-card .big.up { color: var(--green); }
-    .read-card .big.down { color: var(--gold); }
-    .read-card .big.flat { color: var(--ink-soft); }
-    .read-card .big.blue { color: var(--blue); }
-    .read-card .big.accent { color: var(--accent); }
-    .read-card .sm { margin-top: .2rem; color: var(--ink-soft); font-size: .88rem; font-weight: 650; line-height: 1.4; }
-
-    .narrate {
-      grid-column: 1 / -1; padding: 1rem 1.15rem; border-radius: 16px;
-      background: #e7f1e9; color: #3f7150; font-weight: 750; font-size: 1rem; line-height: 1.6;
-    }
-    .narrate b { color: var(--green); font-weight: 900; }
-    .narrate .g { color: var(--gold); font-weight: 900; }
-    .narrate .bl { color: var(--blue); font-weight: 900; }
-    .narrate .ac { color: var(--accent); font-weight: 900; }
-
-    /* ---------- 控制区 ---------- */
-    .controls {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem;
-      padding: 0 clamp(1.1rem,2.6vw,1.6rem) clamp(1.1rem,2.6vw,1.6rem);
-    }
-    .control-box {
-      min-width: 0; padding: 1.1rem; border: 1px solid var(--paper-line);
-      border-radius: 16px; background: rgba(255,253,247,.8);
-    }
-    .cb-title { margin: 0 0 .2rem; font-size: 1rem; font-weight: 900; }
-    .cb-hint { margin: 0 0 .8rem; color: var(--ink-faint); font-size: .84rem; font-weight: 620; line-height: 1.45; }
-
-    .chips { display: flex; flex-wrap: wrap; gap: .55rem; }
-    .chip {
-      min-height: 2.6rem; padding: .5rem .9rem; border: 1px solid var(--paper-line);
-      border-radius: 999px; background: #fffdf7; color: var(--ink-soft);
-      font: inherit; font-weight: 850; font-size: .92rem; cursor: pointer; transition: all .18s ease;
-    }
-    .chip:hover { border-color: var(--accent-soft); transform: translateY(-1px); }
-    .chip.active { color: var(--accent); border-color: var(--accent-soft); background: #fff0e8; }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: .55rem; }
-    .action {
-      min-height: 2.7rem; padding: .55rem 1.1rem; border: 1px solid var(--blue);
-      border-radius: 12px; background: var(--blue); color: #fff;
-      font: inherit; font-weight: 850; font-size: .95rem; cursor: pointer; transition: all .18s ease;
-    }
-    .action:hover { filter: brightness(1.06); transform: translateY(-1px); }
-    .action.ghost { background: #fffdf7; color: var(--ink-soft); border-color: var(--paper-line); }
-    .action.ghost:hover { color: var(--accent); border-color: var(--accent-soft); }
-    .action:disabled { opacity: .45; cursor: default; transform: none; filter: none; }
-
-    .legend { display: flex; flex-wrap: wrap; gap: 1.1rem; margin-top: .2rem; }
-    .legend .item { display: flex; align-items: center; gap: .45rem; font-weight: 800; font-size: .92rem; }
-    .legend .swatch { width: 1.5rem; height: .34rem; border-radius: 999px; }
-    .legend .swatch.a { background: var(--blue); }
-    .legend .swatch.b { background: var(--accent); }
-    .legend .name.a { color: var(--blue); }
-    .legend .name.b { color: var(--accent); }
-
-    /* ---------- 底部提示 ---------- */
-    .tips {
-      display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1.1rem;
-      padding: 0 clamp(1.1rem,2.6vw,1.6rem) clamp(1.2rem,2.6vw,1.6rem);
-    }
-    .tip {
-      padding: 1rem 1.1rem; border: 1px solid var(--paper-line); border-radius: 16px;
-      background: rgba(255,253,247,.82); color: var(--ink-soft);
-      font-weight: 620; font-size: .95rem; line-height: 1.58;
-    }
-    .tip strong { display: block; color: var(--ink); margin-bottom: .3rem; font-size: 1.02rem; }
-    .tip em { font-style: normal; color: var(--accent); font-weight: 800; }
-    .tip .g { color: var(--green); font-weight: 800; }
-    .tip .bl { color: var(--blue); font-weight: 800; }
-
-    @media (max-width: 880px) {
-      .back-link { position: static; display: inline-flex; margin: 1rem 0 0 1rem; }
-      header { padding-top: 1.4rem; }
-      .controls, .tips { grid-template-columns: 1fr; }
-    }
-  </style>
-</head>
-<body>
-  <a href="../目录.html" class="back-link">← 返回目录</a>
-
-  <header>
-    <div class="kicker">五年级下册 · 折线统计图</div>
-    <h1>用折线看数据的<em>趋势</em></h1>
-    <p class="sub">折线统计图把数据点连成折线。它最擅长看<b>数据随时间怎么变</b>——是在上升、下降，还是平稳。比条形图更能一眼读出走势。</p>
-  </header>
-
-  <main>
-    <section class="stage">
-      <!-- 模式切换 -->
-      <div class="modes" id="modes">
-        <button class="mode-btn active" data-mode="draw">① 描点连线</button>
-        <button class="mode-btn" data-mode="trend">② 读趋势</button>
-        <button class="mode-btn" data-mode="double">③ 复式折线</button>
-      </div>
-      <div class="mode-desc" id="modeDesc"></div>
-
-      <!-- 图 -->
-      <div class="chart-wrap">
-        <div class="chart-scroll">
-          <svg class="chart" id="chart" viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" aria-label="折线统计图"></svg>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="五年级折线统计图互动课件：描点连线、趋势判断、单式与复式折线图。"
+    />
+    <title>折线统计图｜看得见的数学</title>
+    <link rel="stylesheet" href="../assets/ordinary-lesson.css" />
+    <link rel="stylesheet" href="../assets/ordinary-upper-models.css" />
+  </head>
+  <body>
+    <div class="lesson-shell">
+      <a class="back-link" href="../目录.html">← 返回目录</a>
+      <header class="lesson-hero reveal">
+        <div>
+          <p class="lesson-kicker">五年级下册 · 折线统计图</p>
+          <h1>点记录数量，线讲述<em>变化</em></h1>
+          <p class="lesson-lead">
+            折线统计图先描点再按顺序连线，既能看数量多少，也擅长表现上升、下降与平稳趋势；复式图还能比较两组数据。
+          </p>
         </div>
-      </div>
-      <div class="drag-hint"><span class="dotmark"></span>拖动图上的圆点，可以上下改变数据，折线和结论会实时跟着变。</div>
-
-      <!-- 结论 -->
-      <div class="readout" id="readout"></div>
-
-      <!-- 控制 -->
-      <div class="controls" id="controls"></div>
-
-      <!-- 提示 -->
-      <div class="tips">
-        <div class="tip"><strong>折线看的是"变化"</strong>点的<em>高低</em>是数值，点与点之间的<em>斜线</em>才是重点——线往上=<span class="g">上升</span>，往下=<em>下降</em>，平着=平稳。</div>
-        <div class="tip"><strong>为什么用它</strong>横轴通常是<em>时间</em>（周一到周日、一月到十二月）。想知道"随时间怎么变"，折线图比条形图更直观。</div>
-        <div class="tip"><strong>单式与复式</strong>一条线是<span class="bl">单式</span>；两条线画在一起是<em>复式</em>，能同时比"谁高谁低""谁变得快"。</div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-  (function () {
-    "use strict";
-
-    // ============ 坐标常量（与 verify_linechart.mjs 完全一致）============
-    const VB_W = 720, VB_H = 400;
-    const PAD_LEFT = 62, PAD_RIGHT = 26, PAD_TOP = 28, PAD_BOTTOM = 72;
-    const PLOT_W = VB_W - PAD_LEFT - PAD_RIGHT;   // 632
-    const PLOT_H = VB_H - PAD_TOP - PAD_BOTTOM;   // 300
-    const A_MIN = 0, A_MAX = 40, A_STEP = 5;      // 刻度 0..40，每格 5
-
-    // ---- 已验证的纯逻辑 ----
-    function valueToY(v) { const t = (v - A_MIN) / (A_MAX - A_MIN); return PAD_TOP + (1 - t) * PLOT_H; }
-    function yToValue(y) { const t = 1 - (y - PAD_TOP) / PLOT_H; return Math.round(A_MIN + t * (A_MAX - A_MIN)); }
-    function indexToX(i, n) { return PAD_LEFT + (n === 1 ? PLOT_W / 2 : (i / (n - 1)) * PLOT_W); }
-    function segTrend(p, q) { return q > p ? "up" : q < p ? "down" : "flat"; }
-    function segDelta(p, q) { return q - p; }
-    function argmax(a) { let b = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
-    function argmin(a) { let b = 0; for (let i = 1; i < a.length; i++) if (a[i] < a[b]) b = i; return b; }
-    function steepestRise(a) { let bi = -1, bd = 0; for (let i = 0; i < a.length - 1; i++) { const d = a[i + 1] - a[i]; if (d > bd) { bd = d; bi = i; } } return bi; }
-    function overallTrend(a) { return segTrend(a[0], a[a.length - 1]); }
-
-    const SVGNS = "http://www.w3.org/2000/svg";
-    function el(tag, attrs, text) {
-      const n = document.createElementNS(SVGNS, tag);
-      for (const k in attrs) n.setAttribute(k, attrs[k]);
-      if (text != null) n.textContent = text;
-      return n;
-    }
-    const clampVal = v => Math.max(A_MIN, Math.min(A_MAX, v));
-
-    // ============ 数据 ============
-    const WEEK = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
-    const MONTH6 = ["1月", "3月", "5月", "7月", "9月", "11月"];
-
-    // 单式：某周每天最高气温（℃）
-    const preset = {
-      week: [18, 21, 21, 26, 24, 19, 27],
-      up:   [8, 14, 19, 27, 32, 36, 39],
-      down: [38, 33, 30, 22, 20, 13, 9],
-      wave: [15, 28, 12, 33, 18, 30, 14],
-    };
-    // 复式：甲乙两城一周气温
-    const cityA = [18, 21, 21, 26, 24, 19, 27];
-    const cityB = [15, 16, 20, 22, 26, 21, 23];
-
-    const state = {
-      mode: "draw",
-      labels: WEEK.slice(),
-      data: preset.week.slice(),      // 单式当前数据
-      dataB: cityB.slice(),           // 复式第二组
-      dataA: cityA.slice(),           // 复式第一组
-      unit: "℃",
-      revealN: 7,                     // 描点连线：已描出几个点（动画用）
-      activePreset: "week",
-    };
-
-    const modeDescs = {
-      draw: '一个一个把数据<b>描点</b>，再把点<b>连成折线</b>。每一段都标出比上一天<b>升了还是降了多少</b>。点「播放描点」看它逐个长出来。',
-      trend: '折线的重点是<b>走势</b>。这里高亮出<b>最高点、最低点、上升最快的一段</b>，并说出<b>整体趋势</b>。',
-      double: '把<b>甲、乙两城</b>一周气温画在同一张图上（复式折线）。同一刻度下能直接比：<b>哪天谁更热、谁的变化更大</b>。',
-    };
-
-    // ============ 元素 ============
-    const chart = document.getElementById("chart");
-    const modeDesc = document.getElementById("modeDesc");
-    const readout = document.getElementById("readout");
-    const controls = document.getElementById("controls");
-    const modes = document.getElementById("modes");
-
-    let animTimer = null;
-
-    // ============ 绘图 ============
-    function drawAxes() {
-      // 网格 + y 刻度
-      for (let v = A_MIN; v <= A_MAX; v += A_STEP) {
-        const y = valueToY(v);
-        chart.appendChild(el("line", { class: "grid-line", x1: PAD_LEFT, y1: y, x2: PAD_LEFT + PLOT_W, y2: y }));
-        chart.appendChild(el("text", { class: "tick-label", x: PAD_LEFT - 10, y: y + 4.5, "text-anchor": "end" }, String(v)));
-      }
-      // 轴线
-      chart.appendChild(el("line", { class: "axis-line", x1: PAD_LEFT, y1: PAD_TOP, x2: PAD_LEFT, y2: PAD_TOP + PLOT_H }));
-      chart.appendChild(el("line", { class: "axis-line", x1: PAD_LEFT, y1: PAD_TOP + PLOT_H, x2: PAD_LEFT + PLOT_W, y2: PAD_TOP + PLOT_H }));
-      // y 轴标题（气温/℃）
-      chart.appendChild(el("text", { class: "axis-title", x: PAD_LEFT - 44, y: PAD_TOP - 10 }, "气温/" + state.unit));
-    }
-
-    function drawXLabels(n) {
-      for (let i = 0; i < n; i++) {
-        const x = indexToX(i, n);
-        chart.appendChild(el("text", { class: "axis-label", x: x, y: PAD_TOP + PLOT_H + 26, "text-anchor": "middle" }, state.labels[i]));
-      }
-    }
-
-    // 折线路径（只到 revealN 个点）
-    function polyPath(data, upto) {
-      const n = data.length;
-      let d = "";
-      for (let i = 0; i < upto; i++) {
-        const x = indexToX(i, n), y = valueToY(data[i]);
-        d += (i === 0 ? "M" : "L") + x.toFixed(2) + " " + y.toFixed(2) + " ";
-      }
-      return d.trim();
-    }
-
-    // 段变化量徽标
-    function drawSegBadge(data, i, n) {
-      const x1 = indexToX(i, n), y1 = valueToY(data[i]);
-      const x2 = indexToX(i + 1, n), y2 = valueToY(data[i + 1]);
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-      const d = segDelta(data[i], data[i + 1]);
-      const t = segTrend(data[i], data[i + 1]);
-      const txt = d > 0 ? "↑ +" + d : d < 0 ? "↓ " + d : "→ 0";
-      const w = txt.length * 8.4 + 14;
-      const bx = mx - w / 2, by = my - 26;
-      chart.appendChild(el("rect", { class: "seg-badge-bg seg-badge-" + t, x: bx, y: by, width: w, height: 20 }));
-      chart.appendChild(el("text", { class: "seg-badge-txt seg-txt-" + t, x: mx, y: by + 14.5, "text-anchor": "middle" }, txt));
-    }
-
-    // 数据点（可拖）
-    function drawDots(data, upto, series) {
-      const n = data.length;
-      for (let i = 0; i < upto; i++) {
-        const x = indexToX(i, n), y = valueToY(data[i]);
-        // 数值标签（错开：偏上）
-        chart.appendChild(el("text", { class: "val-label val-" + series, x: x, y: y - 13, "text-anchor": "middle" }, data[i] + ""));
-        const dot = el("circle", { class: "dot " + series, cx: x, cy: y, r: 6.4, "data-i": i, "data-series": series });
-        chart.appendChild(dot);
-      }
-    }
-
-    // ============ 结论区渲染 ============
-    function trendWord(t) { return t === "up" ? "上升 ↑" : t === "down" ? "下降 ↓" : "平稳 →"; }
-    function trendClass(t) { return t; }
-
-    function renderReadoutSingle(data, labels) {
-      const iMax = argmax(data), iMin = argmin(data);
-      const ov = overallTrend(data);
-      const steep = steepestRise(data);
-      let segUp = 0, segDown = 0, segFlat = 0;
-      for (let i = 0; i < data.length - 1; i++) {
-        const t = segTrend(data[i], data[i + 1]);
-        if (t === "up") segUp++; else if (t === "down") segDown++; else segFlat++;
-      }
-      const steepTxt = steep >= 0
-        ? `${labels[steep]}→${labels[steep + 1]} 升了 <b>${data[steep + 1] - data[steep]}</b>${state.unit}`
-        : "整周没有上升的一段";
-
-      readout.innerHTML = `
-        <div class="read-row">
-          <div class="read-card"><div class="lab">整体趋势</div><div class="big ${trendClass(ov)}">${trendWord(ov)}</div><div class="sm">从 ${labels[0]}(${data[0]}) 到 ${labels[data.length-1]}(${data[data.length-1]})</div></div>
-          <div class="read-card"><div class="lab">最高点</div><div class="big accent">${data[iMax]}${state.unit}</div><div class="sm">在 ${labels[iMax]}</div></div>
-          <div class="read-card"><div class="lab">最低点</div><div class="big blue">${data[iMin]}${state.unit}</div><div class="sm">在 ${labels[iMin]}</div></div>
-          <div class="read-card"><div class="lab">升 / 平 / 降 段数</div><div class="big">${segUp} / ${segFlat} / ${segDown}</div><div class="sm">共 ${data.length-1} 段</div></div>
-        </div>
-        <div class="narrate">上升最快的一段：<span class="g">${steepTxt}</span>。整体来看这一周气温 <b>${trendWord(ov).replace(/[↑↓→]/g,'').trim()}</b>。</div>
-      `;
-    }
-
-    function renderReadoutDouble(a, b, labels) {
-      // 逐点比较
-      let aWin = 0, bWin = 0, tie = 0, maxGap = -1, maxGapDay = 0;
-      for (let i = 0; i < a.length; i++) {
-        if (a[i] > b[i]) aWin++; else if (a[i] < b[i]) bWin++; else tie++;
-        const g = Math.abs(a[i] - b[i]);
-        if (g > maxGap) { maxGap = g; maxGapDay = i; }
-      }
-      const ovA = overallTrend(a), ovB = overallTrend(b);
-      const hotDay = a[maxGapDay] >= b[maxGapDay]
-        ? `${labels[maxGapDay]} 甲城比乙城高 <b>${maxGap}</b>${state.unit}`
-        : `${labels[maxGapDay]} 乙城比甲城高 <b>${maxGap}</b>${state.unit}`;
-      const whoMore = aWin > bWin ? "多数日子<span class='bl'>甲城</span>更热" : bWin > aWin ? "多数日子<span class='ac'>乙城</span>更热" : "两城互有高低";
-
-      readout.innerHTML = `
-        <div class="read-row">
-          <div class="read-card"><div class="lab">谁更热的天数</div><div class="big"><span class="blue">甲 ${aWin}</span> <span style="color:var(--ink-faint)">/</span> <span class="accent">乙 ${bWin}</span></div><div class="sm">相等 ${tie} 天</div></div>
-          <div class="read-card"><div class="lab">甲城趋势</div><div class="big ${trendClass(ovA)}">${trendWord(ovA)}</div><div class="sm">${labels[0]}(${a[0]}) → ${labels[a.length-1]}(${a[a.length-1]})</div></div>
-          <div class="read-card"><div class="lab">乙城趋势</div><div class="big ${trendClass(ovB)}">${trendWord(ovB)}</div><div class="sm">${labels[0]}(${b[0]}) → ${labels[b.length-1]}(${b[b.length-1]})</div></div>
-          <div class="read-card"><div class="lab">差距最大的一天</div><div class="big accent">${maxGap}${state.unit}</div><div class="sm">在 ${labels[maxGapDay]}</div></div>
-        </div>
-        <div class="narrate">${whoMore}；差得最多的是 <span class="g">${hotDay}</span>。两条线离得越远，说明那天温差越大。</div>
-      `;
-    }
-
-    // ============ 完整重绘 ============
-    function render() {
-      if (animTimer) { clearInterval(animTimer); animTimer = null; }
-      chart.innerHTML = "";
-      drawAxes();
-
-      if (state.mode === "double") {
-        drawXLabels(state.dataA.length);
-        // 两条线（复式）— 蓝=甲，橙=乙
-        chart.appendChild(el("path", { class: "series-line series-a", d: polyPath(state.dataA, state.dataA.length) }));
-        chart.appendChild(el("path", { class: "series-line series-b", d: polyPath(state.dataB, state.dataB.length) }));
-        drawDots(state.dataA, state.dataA.length, "a");
-        drawDots(state.dataB, state.dataB.length, "b");
-        renderReadoutDouble(state.dataA, state.dataB, state.labels);
-      } else {
-        const data = state.data;
-        drawXLabels(data.length);
-        chart.appendChild(el("path", { class: "series-line series-a", d: polyPath(data, state.revealN) }));
-
-        if (state.mode === "trend") {
-          // 高亮最陡上升段
-          const steep = steepestRise(data);
-          if (steep >= 0) {
-            const x1 = indexToX(steep, data.length), y1 = valueToY(data[steep]);
-            const x2 = indexToX(steep + 1, data.length), y2 = valueToY(data[steep + 1]);
-            chart.appendChild(el("path", { class: "steep-hi", d: `M${x1} ${y1} L${x2} ${y2}` }));
-          }
-        }
-
-        // 段徽标（描点：只标已描出的段；趋势/静态：全标）
-        const segUpto = state.mode === "draw" ? state.revealN : data.length;
-        for (let i = 0; i < segUpto - 1; i++) drawSegBadge(data, i, data.length);
-
-        drawDots(data, state.revealN, "a");
-
-        if (state.mode === "trend") {
-          const iMax = argmax(data), iMin = argmin(data);
-          const xMax = indexToX(iMax, data.length), yMax = valueToY(data[iMax]);
-          const xMin = indexToX(iMin, data.length), yMin = valueToY(data[iMin]);
-          chart.appendChild(el("circle", { class: "peak-ring", cx: xMax, cy: yMax, r: 12 }));
-          chart.appendChild(el("text", { class: "peak-tag", x: xMax, y: yMax - 26, "text-anchor": "middle" }, "最高 ↑"));
-          chart.appendChild(el("circle", { class: "valley-ring", cx: xMin, cy: yMin, r: 12 }));
-          chart.appendChild(el("text", { class: "valley-tag", x: xMin, y: yMin + 34, "text-anchor": "middle" }, "最低 ↓"));
-        }
-
-        renderReadoutSingle(data, state.labels);
-      }
-
-      attachDrag();
-    }
-
-    // ============ 拖动 ============
-    function attachDrag() {
-      const dots = chart.querySelectorAll(".dot");
-      dots.forEach(dot => {
-        dot.addEventListener("pointerdown", startDrag);
-      });
-    }
-    let dragging = null;
-    function svgPoint(evt) {
-      const rect = chart.getBoundingClientRect();
-      const sx = (evt.clientX - rect.left) / rect.width * VB_W;
-      const sy = (evt.clientY - rect.top) / rect.height * VB_H;
-      return { x: sx, y: sy };
-    }
-    function startDrag(evt) {
-      evt.preventDefault();
-      const i = +this.getAttribute("data-i");
-      const series = this.getAttribute("data-series");
-      dragging = { i, series, node: this };
-      this.classList.add("grab");
-      // 拖动时若在描点动画中，直接显示全部
-      state.revealN = state.mode === "double" ? state.dataA.length : state.data.length;
-      if (animTimer) { clearInterval(animTimer); animTimer = null; }
-      window.addEventListener("pointermove", moveDrag);
-      window.addEventListener("pointerup", endDrag);
-    }
-    function moveDrag(evt) {
-      if (!dragging) return;
-      const p = svgPoint(evt);
-      const v = clampVal(yToValue(p.y));
-      const arr = dragging.series === "b" ? state.dataB : (state.mode === "double" ? state.dataA : state.data);
-      if (arr[dragging.i] !== v) {
-        arr[dragging.i] = v;
-        // 拖动使当前 preset 失效
-        clearPresetActive();
-        render();
-        // 重新抓住同一个点，继续拖
-        const sel = `.dot[data-series="${dragging.series}"][data-i="${dragging.i}"]`;
-        const again = chart.querySelector(sel);
-        if (again) { again.classList.add("grab"); dragging.node = again; }
-      }
-    }
-    function endDrag() {
-      if (dragging && dragging.node) dragging.node.classList.remove("grab");
-      dragging = null;
-      window.removeEventListener("pointermove", moveDrag);
-      window.removeEventListener("pointerup", endDrag);
-    }
-
-    // ============ 描点动画 ============
-    function playReveal() {
-      if (animTimer) clearInterval(animTimer);
-      state.revealN = 0;
-      render();
-      animTimer = setInterval(() => {
-        state.revealN++;
-        render();
-        if (state.revealN >= state.data.length) { clearInterval(animTimer); animTimer = null; }
-      }, 620);
-    }
-
-    // ============ 控制区 ============
-    function clearPresetActive() {
-      state.activePreset = null;
-      controls.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-    }
-
-    function renderControls() {
-      if (state.mode === "double") {
-        controls.innerHTML = `
-          <div class="control-box">
-            <h3 class="cb-title">复式折线：两城对比</h3>
-            <p class="cb-hint">两条线画在同一刻度上。蓝线=甲城，橙线=乙城。拖任意圆点改数据，比较实时更新。</p>
-            <div class="legend">
-              <div class="item"><span class="swatch a"></span><span class="name a">甲城</span></div>
-              <div class="item"><span class="swatch b"></span><span class="name b">乙城</span></div>
+        <div class="lesson-stamp">横轴看时间<br />折线看趋势</div>
+      </header>
+      <main>
+        <section class="lesson-section reveal" aria-labelledby="single-title">
+          <div class="section-heading">
+            <div class="section-number">01</div>
+            <div>
+              <h2 id="single-title">直接拖动数据点，折线的趋势随之改变</h2>
+              <p>
+                横轴通常表示时间，纵轴表示数量；点越高数量越大，相邻点连线显示这段时间怎样变化。
+              </p>
             </div>
           </div>
-          <div class="control-box">
-            <h3 class="cb-title">操作</h3>
-            <p class="cb-hint">恢复到预置的一周气温数据。</p>
-            <div class="btn-row">
-              <button class="action ghost" id="resetBtn">↺ 恢复原始数据</button>
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>一周气温记录</h3>
+              <p>直接点击右侧任意数据点，每次升高5℃，超过30℃后回到5℃。</p>
+              <div class="control-tabs" id="trendPresets">
+                <button type="button" data-preset="rise">连续上升</button
+                ><button type="button" data-preset="mixed" class="active">
+                  有升有降</button
+                ><button type="button" data-preset="flat">保持平稳</button>
+              </div>
+              <div class="control-note">
+                绘图顺序：写标题与单位 → 根据数据描点 →
+                按时间顺序连线。不能随意跨点连接。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>周一至周六 · 单位：℃</span
+                ><b id="singleStage">有升有降</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="line-chart-point-adjustment"
+              >
+                <div class="upper-workbench">
+                  <div class="line-chart" id="lineChart"></div>
+                  <div class="formula-proof" id="trendReading">
+                    周一到周二上升，周三到周四下降
+                  </div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>最高</span><b id="maxValue">25℃</b></div>
+                <div><span>最低</span><b id="minValue">10℃</b></div>
+                <div><span>最大变化</span><b id="changeValue">10℃</b></div>
+              </div>
+              <div class="stage-message" id="singleMessage">
+                点一个数据点，观察前后两段折线如何改变。
+              </div>
             </div>
-          </div>`;
-        document.getElementById("resetBtn").addEventListener("click", () => {
-          state.dataA = cityA.slice(); state.dataB = cityB.slice(); render();
-        });
-        return;
-      }
-
-      // 单式（描点 / 趋势 共用）
-      const presetChips = [
-        { key: "week", label: "本周气温" },
-        { key: "up", label: "持续上升" },
-        { key: "down", label: "持续下降" },
-        { key: "wave", label: "忽高忽低" },
-      ];
-      const playBtn = state.mode === "draw"
-        ? `<button class="action" id="playBtn">▶ 播放描点</button>`
-        : `<button class="action ghost" id="playBtn">▶ 重新描一遍</button>`;
-
-      controls.innerHTML = `
-        <div class="control-box">
-          <h3 class="cb-title">换一组数据</h3>
-          <p class="cb-hint">选一组预置数据，看折线的形状和趋势怎么变。</p>
-          <div class="chips" id="presetChips">
-            ${presetChips.map(p => `<button class="chip ${state.activePreset === p.key ? "active" : ""}" data-preset="${p.key}">${p.label}</button>`).join("")}
           </div>
-        </div>
-        <div class="control-box">
-          <h3 class="cb-title">操作</h3>
-          <p class="cb-hint">${state.mode === "draw" ? "逐个描点、连线，看每段升降。" : "折线已画好，重点看高亮的趋势。"}</p>
-          <div class="btn-row">
-            ${playBtn}
-            <button class="action ghost" id="resetBtn">↺ 恢复本周气温</button>
+        </section>
+        <section class="lesson-section reveal" aria-labelledby="double-title">
+          <div class="section-heading">
+            <div class="section-number">02</div>
+            <div>
+              <h2 id="double-title">两条折线放一起，不只比较谁高</h2>
+              <p>
+                复式折线统计图用不同颜色或线型区分两组数据，可以比较谁高谁低，也能比较谁变得快。
+              </p>
+            </div>
           </div>
-        </div>`;
-
-      controls.querySelectorAll(".chip").forEach(c => {
-        c.addEventListener("click", () => {
-          const k = c.getAttribute("data-preset");
-          state.data = preset[k].slice();
-          state.activePreset = k;
-          state.revealN = state.data.length;
-          renderControls();
-          if (state.mode === "draw") playReveal(); else render();
+          <div class="lab-grid">
+            <aside class="lab-controls">
+              <h3>甲乙两组阅读量</h3>
+              <p>直接点击右侧某一天，查看两组差值和变化速度。</p>
+              <div class="control-note">
+                读复式图先看图例，确认每条线代表谁；再按同一时间对齐比较，避免把不同日期的数据混在一起。
+              </div>
+            </aside>
+            <div class="lab-stage">
+              <div class="stage-topline">
+                <span>蓝色甲组 · 橙色乙组</span
+                ><b id="doubleStage">点击某天比较</b>
+              </div>
+              <div
+                class="stage-canvas"
+                data-direct-manipulation="double-line-comparison"
+              >
+                <div class="upper-workbench">
+                  <div class="double-lines" id="doubleLineChart"></div>
+                  <div class="formula-proof" id="doubleReading">
+                    同一横坐标，才能公平比较两组
+                  </div>
+                </div>
+              </div>
+              <div class="stat-strip">
+                <div><span>甲组末值</span><b>18本</b></div>
+                <div><span>乙组末值</span><b>21本</b></div>
+                <div><span>增长更快</span><b>乙组</b></div>
+              </div>
+              <div class="stage-message" id="doubleMessage">
+                点击第1～5天的任意卡片。
+              </div>
+            </div>
+          </div>
+        </section>
+        <section
+          class="lesson-section reveal"
+          aria-labelledby="quiz-title"
+          data-quiz
+        >
+          <div class="section-heading">
+            <div class="section-number">03</div>
+            <div>
+              <h2 id="quiz-title">三关：趋势、极值、两组比较</h2>
+              <p>先找横轴时间，再读纵轴数量。</p>
+            </div>
+          </div>
+          <div class="challenge-grid">
+            <article
+              class="challenge-card"
+              data-answer="上升"
+              data-explain="折线从低处向高处走，表示数量随时间上升。"
+            >
+              <span class="challenge-level">LEVEL 1 · 看趋势</span>
+              <h3>相邻两点从10升到15，这段折线表示什么趋势？</h3>
+              <p>填写上升、下降或平稳。</p>
+              <div class="answer-row">
+                <input placeholder="填写趋势" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">后一个数更大。</div>
+            </article>
+            <article
+              class="challenge-card"
+              data-answer="4"
+              data-explain="数据12、16、14、20、18中，第4天的20最大。"
+            >
+              <span class="challenge-level">LEVEL 2 · 找最高点</span>
+              <h3>12、16、14、20、18中，第几天最高？</h3>
+              <p>最高点对应最大数量。</p>
+              <div class="answer-row">
+                <input inputmode="numeric" placeholder="填写天数" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">20出现在第几项？</div>
+            </article>
+            <article
+              class="challenge-card"
+              data-answer="乙"
+              data-explain="甲从10增到18，增加8；乙从8增到21，增加13，所以乙增长更快。"
+            >
+              <span class="challenge-level">LEVEL 3 · 复式比较</span>
+              <h3>甲从10增到18，乙从8增到21，谁增长更快？</h3>
+              <p>比较增加量。</p>
+              <div class="answer-row">
+                <input placeholder="填写甲或乙" /><button
+                  class="check-answer"
+                  type="button"
+                >
+                  判断
+                </button>
+              </div>
+              <div class="answer-feedback"></div>
+              <button class="hint-toggle" type="button">给一点提示</button>
+              <div class="challenge-hint">分别用末值减初值。</div>
+            </article>
+          </div>
+          <div class="score-bar">
+            <strong>本页得分：<b data-score>0</b> / 3</strong
+            ><span data-score-text></span
+            ><button class="reset-quiz" type="button">重新作答</button>
+          </div>
+        </section>
+      </main>
+      <footer class="lesson-footer">
+        <span
+          ><b>一句话记住：</b>数据点告诉你多少，折线方向告诉你怎样变化。</span
+        ><span>五年级下册 · 折线统计图</span>
+      </footer>
+    </div>
+    <script src="../assets/ordinary-lesson.js"></script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+        let values = [10, 20, 25, 15, 20, 25];
+        const labels = ["一", "二", "三", "四", "五", "六"],
+          presets = {
+            rise: [5, 10, 15, 20, 25, 30],
+            mixed: [10, 20, 25, 15, 20, 25],
+            flat: [15, 15, 15, 15, 15, 15],
+          },
+          points = (data, max) =>
+            data
+              .map(
+                (value, i) =>
+                  `${(i / (data.length - 1)) * 100},${100 - (value / max) * 100}`,
+              )
+              .join(" ");
+        function renderLine() {
+          $("lineChart").innerHTML =
+            `<svg class="line-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points(values, 30)}"></polyline></svg>` +
+            values
+              .map(
+                (value, i) =>
+                  `<div class="line-point-column"><button type="button" class="line-point" data-point="${i}" style="bottom:${(value / 30) * 100}%" title="${value}℃"></button><span class="line-label">周${labels[i]}</span></div>`,
+              )
+              .join("");
+          const changes = values
+            .slice(1)
+            .map((v, i) => Math.abs(v - values[i]));
+          $("maxValue").textContent = `${Math.max(...values)}℃`;
+          $("minValue").textContent = `${Math.min(...values)}℃`;
+          $("changeValue").textContent = `${Math.max(...changes)}℃`;
+          $("trendReading").textContent = values
+            .slice(1)
+            .map((v, i) =>
+              v > values[i] ? "上升" : v < values[i] ? "下降" : "平稳",
+            )
+            .join(" → ");
+        }
+        $("trendPresets").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-preset]");
+          if (!button) return;
+          values = [...presets[button.dataset.preset]];
+          document
+            .querySelectorAll("[data-preset]")
+            .forEach((item) =>
+              item.classList.toggle("active", item === button),
+            );
+          $("singleStage").textContent = button.textContent;
+          renderLine();
         });
-      });
-      document.getElementById("playBtn").addEventListener("click", playReveal);
-      document.getElementById("resetBtn").addEventListener("click", () => {
-        state.data = preset.week.slice(); state.activePreset = "week";
-        state.revealN = state.data.length; renderControls(); render();
-      });
-    }
-
-    // ============ 模式切换 ============
-    function setMode(m) {
-      state.mode = m;
-      modes.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-mode") === m));
-      modeDesc.innerHTML = modeDescs[m];
-      state.revealN = (m === "double") ? state.dataA.length : state.data.length;
-      renderControls();
-      if (m === "draw") { playReveal(); } else { render(); }
-    }
-    modes.querySelectorAll(".mode-btn").forEach(b => {
-      b.addEventListener("click", () => setMode(b.getAttribute("data-mode")));
-    });
-
-    // ============ 启动 ============
-    modeDesc.innerHTML = modeDescs.draw;
-    renderControls();
-    playReveal();
-  })();
-  </script>
-<script src="侧边目录.js"></script>
-</body>
+        $("lineChart").addEventListener("click", (event) => {
+          const point = event.target.closest("[data-point]");
+          if (!point) return;
+          const i = Number(point.dataset.point),
+            before = values[i];
+          values[i] = before >= 30 ? 5 : before + 5;
+          renderLine();
+          $("singleMessage").textContent =
+            `周${labels[i]}从${before}℃调到${values[i]}℃，与前后数据形成的新趋势已经更新。`;
+        });
+        const a = [10, 12, 15, 17, 18],
+          b = [8, 11, 15, 18, 21];
+        $("doubleLineChart").innerHTML =
+          `<svg class="double-chart-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="甲乙两组复式折线"><polyline points="${points(a, 21)}"></polyline><polyline points="${points(b, 21)}"></polyline></svg>` +
+          a
+            .map(
+              (value, i) =>
+                `<button type="button" class="double-point" data-day="${i}"><b>第${i + 1}天</b><span>甲 ${value}</span><i style="width:${(value / 21) * 100}%"></i><span>乙 ${b[i]}</span><i class="series-b" style="width:${(b[i] / 21) * 100}%"></i></button>`,
+            )
+            .join("");
+        $("doubleLineChart").addEventListener("click", (event) => {
+          const card = event.target.closest("[data-day]");
+          if (!card) return;
+          const i = Number(card.dataset.day),
+            diff = Math.abs(a[i] - b[i]),
+            higher =
+              a[i] === b[i]
+                ? "两组相同"
+                : a[i] > b[i]
+                  ? "甲组更高"
+                  : "乙组更高";
+          document
+            .querySelectorAll("[data-day]")
+            .forEach((item) => item.classList.toggle("active", item === card));
+          $("doubleStage").textContent = `第${i + 1}天差${diff}本`;
+          $("doubleReading").textContent =
+            `第${i + 1}天：甲${a[i]}本，乙${b[i]}本，${higher}`;
+          $("doubleMessage").textContent =
+            `对齐第${i + 1}天比较，差值是${diff}本。`;
+        });
+        renderLine();
+      })();
+    </script>
+    <script src="侧边目录.js"></script>
+  </body>
 </html>
