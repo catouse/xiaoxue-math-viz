@@ -120,6 +120,38 @@ const pilots = [
     marker: 'data-direct-manipulation="duration-timeline"',
     contracts: ["setFromPointer", 'timeline").addEventListener("pointerdown"', 'timeline").addEventListener("pointermove"', "setPointerCapture"],
   },
+  {
+    file: "小学/认识图形一.html",
+    marker: 'data-direct-manipulation="solid-property-tests"',
+    contracts: ["data-solid-test", "tested={roll:false,stack:false}", 'solidShelf").addEventListener("pointerdown"', "elementFromPoint"],
+    forbidden: ['id="rollStat">不能', 'id="stackStat">能'],
+  },
+  {
+    file: "小学/认识图形二.html",
+    marker: 'data-direct-manipulation="shape-classification-bins"',
+    contracts: ["data-shape-bin", "sorted=new Set", 'shapeSorter").addEventListener("pointerdown"', "elementFromPoint"],
+    forbidden: ['id="sideStat">3', 'id="cornerStat">3'],
+  },
+  {
+    file: "小学/角的初步认识.html",
+    marker: 'data-direct-manipulation="angle-arm-drag"',
+    contracts: ["angleHandle", "setFromPointer", 'handle.addEventListener("pointerdown"', 'handle.addEventListener("keydown"', "setPointerCapture"],
+  },
+  {
+    file: "小学/长方形和正方形.html",
+    marker: 'data-direct-manipulation="rectangle-corner-resize"',
+    contracts: ["sizeHandle", "resizing", 'handle.addEventListener("pointermove"', 'handle.addEventListener("keydown"', "setPointerCapture"],
+  },
+  {
+    file: "小学/图形的运动一.html",
+    marker: 'data-direct-manipulation="shape-motion-drag"',
+    contracts: ["motionPiece", 'piece.addEventListener("pointerdown"', 'piece.addEventListener("keydown"', "setPointerCapture"],
+  },
+  {
+    file: "小学/观察物体一.html",
+    marker: 'data-direct-manipulation="projection-turntable"',
+    contracts: ["data-stage-view", 'viewDial").addEventListener("click"', 'cubeStack").addEventListener("pointerdown"', 'cubeStack").addEventListener("keydown"'],
+  },
 ];
 
 let failures = 0;
