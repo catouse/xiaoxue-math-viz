@@ -67,7 +67,7 @@ const pilots = [
   {
     file: "小学/表内乘法二.html",
     marker: 'data-direct-manipulation="multiplication-ladder"',
-    contracts: ["data-rung", 'factLadder").addEventListener("click"'],
+    contracts: ["data-rung", 'factLadder").addEventListener("click"', 'data-direct-manipulation="multiplication-array-table"', 'multiplicationWorkbench").addEventListener("click"'],
   },
   {
     file: "小学/表内除法一.html",
@@ -108,7 +108,7 @@ const pilots = [
   {
     file: "小学/认识人民币.html",
     marker: 'data-direct-manipulation="cash-tray"',
-    contracts: ["data-denom", "data-remove-wallet", 'walletTotal").addEventListener("click"'],
+    contracts: ["data-denom", "data-remove-wallet", 'walletTotal").addEventListener("click"', 'data-direct-manipulation="money-equivalent-exchange"', 'moneyExchangeBoard").addEventListener("click"'],
   },
   {
     file: "小学/认识时间.html",
@@ -129,7 +129,7 @@ const pilots = [
   {
     file: "小学/认识图形二.html",
     marker: 'data-direct-manipulation="shape-classification-bins"',
-    contracts: ["data-shape-bin", "sorted=new Set", 'shapeSorter").addEventListener("pointerdown"', "elementFromPoint"],
+    contracts: ["data-shape-bin", "sorted=new Set", 'shapeSorter").addEventListener("pointerdown"', "elementFromPoint", 'data-direct-manipulation="solid-face-print-and-compose"', 'shapePrintWorkbench").addEventListener("click"'],
     forbidden: ['id="sideStat">3', 'id="cornerStat">3'],
   },
   {
@@ -196,7 +196,7 @@ const pilots = [
   {
     file: "小学/三位数乘两位数.html",
     marker: 'data-direct-manipulation="partial-product-stack"',
-    contracts: ["data-partial-step", "progress=0", 'partialStack").addEventListener("click"'],
+    contracts: ["data-partial-step", "progress=0", 'partialStack").addEventListener("click"', 'data-direct-manipulation="three-digit-area-model"', 'threeDigitArea").addEventListener("click"'],
     forbidden: ['id="productResult">1740', 'id="productStat">1740'],
   },
   {
@@ -249,7 +249,7 @@ const pilots = [
   {
     file: "小学/分数除法.html",
     marker: 'data-direct-manipulation="reciprocal-card-workflow"',
-    contracts: ["data-division-calculate", "flipped=false", "solved=false", 'divisorCard").addEventListener("click"', 'divisionChain").addEventListener("click"'],
+    contracts: ["data-division-calculate", "flipped=false", "solved=false", 'divisorCard").addEventListener("click"', 'divisionChain").addEventListener("click"', 'data-direct-manipulation="fraction-containing-division"', 'containmentStrip").addEventListener("click"'],
     forbidden: ['id="fractionResult">5/6', 'id="resultStat">5/6'],
   },
   {
@@ -276,7 +276,7 @@ const pilots = [
   {
     file: "小学/小数乘法.html",
     marker: 'data-direct-manipulation="decimal-product-point-placement"',
-    contracts: ["data-point-slot", "solved=false", 'integerRibbon").addEventListener("click"'],
+    contracts: ["data-point-slot", "solved=false", 'integerRibbon").addEventListener("click"', 'data-direct-manipulation="decimal-product-numberline-area"', 'decimalModelWorkbench").addEventListener("click"'],
     forbidden: ['id="decimalResult">3.6', 'id="resultStat">3.6'],
   },
   {
@@ -353,7 +353,7 @@ const pilots = [
   {
     file: "小学/角的度量.html",
     marker: 'data-direct-manipulation="protractor-degree-choice"',
-    contracts: ["data-degree", "chosen=null", "protractor').addEventListener('click'"],
+    contracts: ["data-degree", "chosen=null", "protractor').addEventListener('click'", 'data-direct-manipulation="protractor-angle-drawing"', 'board.addEventListener("pointerdown"', "setPointerCapture"],
   },
   {
     file: "小学/平行四边形和梯形.html",
@@ -363,7 +363,7 @@ const pilots = [
   {
     file: "小学/条形统计图.html",
     marker: 'data-direct-manipulation="bar-height-builder"',
-    contracts: ["data-bar-value", "heights=[0,0,0,0]", "barChart').addEventListener('click'"],
+    contracts: ["data-bar-value", "heights=[0,0,0,0]", "barChart').addEventListener('click'", 'data-direct-manipulation="bar-variable-scale"', 'scaleWorkbench").addEventListener("click"'],
   },
   {
     file: "小学/优化.html",
