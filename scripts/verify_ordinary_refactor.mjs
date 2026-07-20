@@ -33,6 +33,12 @@ const pages = [
   { file: "小学/长方形和正方形.html", answers: ["20", "24", "4"] },
   { file: "小学/图形的运动一.html", answers: ["对称|轴对称", "平移", "旋转"] },
   { file: "小学/观察物体一.html", answers: ["3", "3", "前面|正面"] },
+  { file: "小学/万以内数的认识.html", answers: ["4", "3050", "5000"] },
+  { file: "小学/大数的认识.html", answers: ["4", "3005", "8"] },
+  { file: "小学/万以内加减法一.html", answers: ["630", "310", "700"] },
+  { file: "小学/万以内加减法二.html", answers: ["713", "247", "782"] },
+  { file: "小学/多位数乘一位数.html", answers: ["936", "1208", "2400"] },
+  { file: "小学/除数是一位数的除法.html", answers: ["312", "101", "2"] },
 ];
 
 let failures = 0;
@@ -208,6 +214,32 @@ for (const heights of [[1, 3, 2], [2, 2, 1], [3, 1, 3]]) {
   const frontCount = heights.reduce((sum, height) => sum + height, 0);
   const topCount = heights.length, sideCount = Math.max(...heights);
   assert(frontCount >= topCount && sideCount <= frontCount, `${heights.join("-")} projections should respect occlusion`);
+}
+
+// Larger place value and written algorithm contracts.
+for (let number = 0; number <= 9999; number++) {
+  const thousands = Math.floor(number / 1000), hundreds = Math.floor(number % 1000 / 100);
+  const tens = Math.floor(number % 100 / 10), ones = number % 10;
+  assert(thousands * 1000 + hundreds * 100 + tens * 10 + ones === number, `${number} should reconstruct from four place values`);
+}
+const splitFour = value => {
+  const groups = [];
+  for (let end = value.length; end > 0; end -= 4) groups.push(value.slice(Math.max(0, end - 4), end));
+  return groups;
+};
+for (const value of ["123456789", "30050000", "708020400", "560000000012"]) {
+  assert(splitFour(value).reverse().join("").replace(/^0+/, "") === value.replace(/^0+/, ""), `${value} four-digit levels should reconstruct the source`);
+}
+for (const [left, right, result] of [[350, 280, 630], [640, -330, 310], [468, 245, 713], [503, -256, 247]]) {
+  assert(left + right === result, `${left} ${right < 0 ? "-" : "+"} ${Math.abs(right)} should equal ${result}`);
+}
+for (let number = 100; number <= 999; number++) for (let factor = 2; factor <= 9; factor++) {
+  const hundreds = Math.floor(number / 100) * 100, tens = Math.floor(number % 100 / 10) * 10, ones = number % 10;
+  assert(hundreds * factor + tens * factor + ones * factor === number * factor, `${number}×${factor} partial products should recombine`);
+}
+for (let dividend = 100; dividend <= 999; dividend++) for (let divisor = 2; divisor <= 9; divisor++) {
+  const quotient = Math.floor(dividend / divisor), remainder = dividend % divisor;
+  assert(divisor * quotient + remainder === dividend && remainder < divisor, `${dividend}÷${divisor} should reconstruct from quotient and remainder`);
 }
 
 if (failures) process.exit(1);
