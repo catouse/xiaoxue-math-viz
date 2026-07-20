@@ -103,7 +103,7 @@ const pilots = [
   {
     file: "小学/克和千克.html",
     marker: 'data-direct-manipulation="balance-weights"',
-    contracts: ["data-add-weight", "data-remove-weight", "placed", 'weightRack").addEventListener("click"'],
+    contracts: ["data-add-weight", "data-remove-weight", "placed", 'weightRack").addEventListener("click"', 'data-direct-manipulation="mass-unit-estimation"', "massObjects').addEventListener('click'"],
   },
   {
     file: "小学/认识人民币.html",
@@ -118,7 +118,7 @@ const pilots = [
   {
     file: "小学/时分秒.html",
     marker: 'data-direct-manipulation="duration-timeline"',
-    contracts: ["setFromPointer", 'timeline").addEventListener("pointerdown"', 'timeline").addEventListener("pointermove"', "setPointerCapture"],
+    contracts: ["setFromPointer", 'timeline").addEventListener("pointerdown"', 'timeline").addEventListener("pointermove"', "setPointerCapture", 'data-direct-manipulation="clock-second-minute-carry"', 'data-direct-manipulation="elapsed-time-interval"', "clockSecondActions').addEventListener('click'"],
   },
   {
     file: "小学/认识图形一.html",
@@ -255,7 +255,7 @@ const pilots = [
   {
     file: "小学/百分数二.html",
     marker: 'data-direct-manipulation="hundred-grid-rate-picker"',
-    contracts: ["data-percent-rate", 'percentGrid").addEventListener("click"'],
+    contracts: ["data-percent-rate", 'percentGrid").addEventListener("click"', 'data-direct-manipulation="percent-four-scenarios"', "percentScenarios').addEventListener('click'"],
   },
   {
     file: "小学/小数的初步认识.html",
@@ -282,13 +282,13 @@ const pilots = [
   {
     file: "小学/小数除法.html",
     marker: 'data-direct-manipulation="synchronized-decimal-shift"',
-    contracts: ["data-shift-calculate", "dividendShift=0", "divisorShift=0", 'dividendLane").addEventListener("click"', 'divisorLane").addEventListener("click"'],
+    contracts: ["data-shift-calculate", "dividendShift=0", "divisorShift=0", 'dividendLane").addEventListener("click"', 'divisorLane").addEventListener("click"', 'data-direct-manipulation="decimal-long-division-steps"', "divisionWork').addEventListener('click'"],
     forbidden: ['id="decimalResult">4', 'id="resultStat">4'],
   },
   {
     file: "小学/负数.html",
     marker: 'data-direct-manipulation="signed-number-line-drag"',
-    contracts: ["setFromPointer", 'axis.addEventListener("pointerdown"', 'axis.addEventListener("pointermove"', "setPointerCapture", 'marker.addEventListener("keydown"'],
+    contracts: ["setFromPointer", 'axis.addEventListener("pointerdown"', 'axis.addEventListener("pointermove"', "setPointerCapture", 'marker.addEventListener("keydown"', 'data-direct-manipulation="negative-life-contexts"', "lifeContexts').addEventListener('click'"],
   },
   {
     file: "小学/分类与整理.html",
@@ -308,7 +308,7 @@ const pilots = [
   {
     file: "小学/数据收集整理.html",
     marker: 'data-direct-manipulation="tally-data-collector"',
-    contracts: ["data-record", "data-tally-bin", "placed=new Set", "dataPool').addEventListener('click'", "tallyBoard').addEventListener('click'"],
+    contracts: ["data-record", "data-tally-bin", "placed=new Set", "dataPool').addEventListener('click'", "tallyBoard').addEventListener('click'", 'data-direct-manipulation="tally-method-switch"', "tallyMethods').addEventListener('click'"],
   },
   {
     file: "小学/推理.html",
@@ -318,7 +318,7 @@ const pilots = [
   {
     file: "小学/集合.html",
     marker: 'data-direct-manipulation="venn-set-placement"',
-    contracts: ["data-venn-number", "data-venn-zone", "placed=new Map", "vennPool').addEventListener('click'", "vennBoard').addEventListener('click'"],
+    contracts: ["data-venn-number", "data-venn-zone", "placed=new Map", "vennPool').addEventListener('click'", "vennBoard').addEventListener('click'", 'data-direct-manipulation="venn-inclusion-exclusion"', "overlapCases').addEventListener('click'"],
   },
   {
     file: "小学/位置与方向一.html",
@@ -348,7 +348,7 @@ const pilots = [
   {
     file: "小学/公顷和平方千米.html",
     marker: 'data-direct-manipulation="land-scale-strips"',
-    contracts: ["data-land-strip", "filled=new Set", "landGrid').addEventListener('click'"],
+    contracts: ["data-land-strip", "filled=new Set", "landGrid').addEventListener('click'", 'data-direct-manipulation="land-scale-comparison"', 'data-direct-manipulation="land-unit-ladder"', "landComparisons').addEventListener('click'"],
   },
   {
     file: "小学/角的度量.html",
