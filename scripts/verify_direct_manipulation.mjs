@@ -423,7 +423,7 @@ const pilots = [
   {
     file: "小学/观察物体三.html",
     marker: 'data-direct-manipulation="three-view-cube-builder"',
-    contracts: ['heightGrid").addEventListener("click"', 'data-direct-manipulation="view-ambiguity-cases"', 'ambiguityBuilds").addEventListener("click"'],
+    contracts: ['heightGrid").addEventListener("click"', 'ordinaryCubeCanvas', 'renderCubeScene', 'data-cube-layer', 'data-cube-view', 'canvas.addEventListener("pointerdown"', 'data-direct-manipulation="view-ambiguity-cases"', 'ambiguityBuilds").addEventListener("click"'],
   },
   {
     file: "小学/因数与倍数.html",
