@@ -73,6 +73,14 @@ const pages = [
   { file: "小学/平行四边形和梯形.html", answers: ["2", "1", "2"] },
   { file: "小学/条形统计图.html", answers: ["8", "23", "4"] },
   { file: "小学/优化.html", answers: ["14", "9", "9"] },
+  { file: "小学/观察物体二.html", answers: ["6", "3", "3"] },
+  { file: "小学/三角形.html", answers: ["不能|不可以|否", "等边三角形", "180"] },
+  { file: "小学/图形的运动二.html", answers: ["平移", "180", "2"] },
+  { file: "小学/平均数与条形统计图.html", answers: ["6", "24", "5"] },
+  { file: "小学/鸡兔同笼.html", answers: ["3", "5", "22"] },
+  { file: "小学/位置数对.html", answers: ["3", "4", "5"] },
+  { file: "小学/可能性.html", answers: ["不可能", "一定", "可能"] },
+  { file: "小学/简易方程.html", answers: ["5", "6", "9"] },
 ];
 
 let failures = 0;

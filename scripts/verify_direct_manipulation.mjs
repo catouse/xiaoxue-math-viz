@@ -370,6 +370,46 @@ const pilots = [
     marker: 'data-direct-manipulation="shortest-job-first-order"',
     contracts: ["data-job", "order=[]", "orderCards').addEventListener('click'"],
   },
+  {
+    file: "小学/观察物体二.html",
+    marker: 'data-direct-manipulation="multi-view-projection"',
+    contracts: ["data-view", "visited=new Set", "viewPoints').addEventListener('click'"],
+  },
+  {
+    file: "小学/三角形.html",
+    marker: 'data-direct-manipulation="triangle-stick-builder"',
+    contracts: ["data-stick", "selected=[]", "stickPalette').addEventListener('click'"],
+  },
+  {
+    file: "小学/图形的运动二.html",
+    marker: 'data-direct-manipulation="grid-motion-sequence"',
+    contracts: ["data-motion", "progress=0", "motionActions').addEventListener('click'"],
+  },
+  {
+    file: "小学/平均数与条形统计图.html",
+    marker: 'data-direct-manipulation="mean-unit-redistribution"',
+    contracts: ["data-mean-source", "data-mean-target", "values=[4,8,5,7]", "meanBoard').addEventListener('click'"],
+  },
+  {
+    file: "小学/鸡兔同笼.html",
+    marker: 'data-direct-manipulation="chicken-rabbit-toggle"',
+    contracts: ["data-animal", "rabbits=new Set", "animalPen').addEventListener('click'"],
+  },
+  {
+    file: "小学/位置数对.html",
+    marker: 'data-direct-manipulation="coordinate-point-plot"',
+    contracts: ["data-coordinate", "progress=0", "coordinateGrid').addEventListener('click'"],
+  },
+  {
+    file: "小学/可能性.html",
+    marker: 'data-direct-manipulation="probability-bag-draw"',
+    contracts: ["data-probability", "prediction=null", "probabilityBag').addEventListener('click'"],
+  },
+  {
+    file: "小学/简易方程.html",
+    marker: 'data-direct-manipulation="equation-balance-removal"',
+    contracts: ["data-paired-remove", "removed=0", "balanceBoard').addEventListener('click'"],
+  },
 ];
 
 let failures = 0;
