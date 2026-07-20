@@ -88,7 +88,7 @@ const pilots = [
   {
     file: "小学/倍的认识.html",
     marker: 'data-direct-manipulation="multiple-segments"',
-    contracts: ["data-add-segment", "data-remove-segment", 'compareTrack").addEventListener("click"'],
+    contracts: ["data-add-segment", "data-remove-segment", 'compareTrack").addEventListener("click"', 'data-direct-manipulation="multiple-three-relations"', "multipleRelations').addEventListener('click'"],
   },
   {
     file: "小学/长度单位.html",
@@ -231,7 +231,7 @@ const pilots = [
   {
     file: "小学/分数的意义和性质.html",
     marker: 'data-direct-manipulation="equivalent-fraction-factor"',
-    contracts: ["data-equivalent-factor", "applied=false", 'equivalentStack").addEventListener("click"'],
+    contracts: ["data-equivalent-factor", "applied=false", 'equivalentStack").addEventListener("click"', 'data-direct-manipulation="fraction-unit-one"', 'data-direct-manipulation="fraction-numberline-kind"', "fractionWorld').addEventListener('click'"],
     forbidden: ['id="fractionResult">6/9', 'id="newStat">6/9'],
   },
   {
@@ -260,12 +260,12 @@ const pilots = [
   {
     file: "小学/小数的初步认识.html",
     marker: 'data-direct-manipulation="decimal-tenths-paint"',
-    contracts: ["data-tenths-cell", "selected=new Set", 'tenthsStrip").addEventListener("click"'],
+    contracts: ["data-tenths-cell", "selected=new Set", 'tenthsStrip").addEventListener("click"', 'data-direct-manipulation="decimal-money-coins"', 'data-direct-manipulation="tenths-arithmetic"', "moneyStrip').addEventListener('click'"],
   },
   {
     file: "小学/小数的意义和性质.html",
     marker: 'data-direct-manipulation="decimal-place-value-builder"',
-    contracts: ["data-place-value", 'decimalHouse").addEventListener("click"'],
+    contracts: ["data-place-value", 'decimalHouse").addEventListener("click"', 'data-direct-manipulation="decimal-hundred-grid"', 'data-direct-manipulation="decimal-point-shift"', "decimalHundredGrid').addEventListener('click'"],
   },
   {
     file: "小学/小数加减法.html",
@@ -333,12 +333,12 @@ const pilots = [
   {
     file: "小学/面积.html",
     marker: 'data-direct-manipulation="area-unit-square-paint"',
-    contracts: ["data-area-cell", "painted=new Set", "areaGrid').addEventListener('click'"],
+    contracts: ["data-area-cell", "painted=new Set", "areaGrid').addEventListener('click'", 'data-direct-manipulation="area-perimeter-comparison"', 'data-direct-manipulation="area-unit-conversion"', "measureCompare').addEventListener('click'"],
   },
   {
     file: "小学/年月日.html",
     marker: 'data-direct-manipulation="calendar-month-sort"',
-    contracts: ["data-month-bin", "placed=new Map", "monthPool').addEventListener('click'", "monthBins').addEventListener('click'"],
+    contracts: ["data-month-bin", "placed=new Map", "monthPool').addEventListener('click'", "monthBins').addEventListener('click'", 'data-direct-manipulation="leap-year-judge"', 'data-direct-manipulation="twenty-four-hour-converter"', "yearCases').addEventListener('click'"],
   },
   {
     file: "小学/搭配二.html",
@@ -358,7 +358,7 @@ const pilots = [
   {
     file: "小学/平行四边形和梯形.html",
     marker: 'data-direct-manipulation="parallel-side-pairs"',
-    contracts: ["data-side", "completed=new Set", "parallelShape').addEventListener('click'"],
+    contracts: ["data-side", "completed=new Set", "parallelShape').addEventListener('click'", 'data-direct-manipulation="parallelogram-height-slide"', 'data-direct-manipulation="quadrilateral-family-tree"', "heightPositions').addEventListener('click'"],
   },
   {
     file: "小学/条形统计图.html",
@@ -368,7 +368,7 @@ const pilots = [
   {
     file: "小学/优化.html",
     marker: 'data-direct-manipulation="shortest-job-first-order"',
-    contracts: ["data-job", "order=[]", "orderCards').addEventListener('click'"],
+    contracts: ["data-job", "order=[]", "orderCards').addEventListener('click'", 'data-direct-manipulation="tea-parallel-timeline"', 'data-direct-manipulation="tianji-race-order"', "teaPlans').addEventListener('click'"],
   },
   {
     file: "小学/观察物体二.html",
